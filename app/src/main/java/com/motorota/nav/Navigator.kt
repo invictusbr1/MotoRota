@@ -165,16 +165,19 @@ class Navigator(val route: RouteResult) {
 }
 
 object Instructions {
-    fun text(h: RouteHint): String = when (h.cmd) {
+    /** frase da manobra + placa (sentido/rua) quando o mapa informa */
+    fun text(h: RouteHint): String = base(h) + if (h.sign.isNotBlank() && h.cmd != 1) ", ${h.sign}" else ""
+
+    private fun base(h: RouteHint): String = when (h.cmd) {
         1 -> "siga em frente"
         2 -> "vire à esquerda"
-        3 -> "mantenha-se levemente à esquerda"
+        3 -> "fique na pista da esquerda"
         4 -> "curva acentuada à esquerda"
         5 -> "vire à direita"
-        6 -> "mantenha-se levemente à direita"
+        6 -> "fique na pista da direita"
         7 -> "curva acentuada à direita"
-        8 -> "mantenha-se à esquerda"
-        9 -> "mantenha-se à direita"
+        8 -> "fique à esquerda na bifurcação"
+        9 -> "fique à direita na bifurcação"
         10, 11, 15 -> "faça o retorno"
         13, 14 -> if (h.exit > 0) "na rotatória, pegue a ${h.exit}ª saída" else "entre na rotatória"
         17 -> "pegue a saída à esquerda"

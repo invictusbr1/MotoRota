@@ -142,6 +142,12 @@ object TomTomRouter {
         val rBase = risky(base, known, zones, corridors)
         val rTt = risky(tt, known, zones, corridors)
         val blockedHit = tt.points.any { p -> risks.any { p.distanceTo(it.point) < it.radiusM } }
+        // os dois caminhos são praticamente iguais: fica o do mapa offline (desenhado em cima das mesmas
+        // ruas do mapa da tela, sem linha "fora da pista"), só com as placas da TomTom nas manobras
+        if (sameWay(base, tt)) {
+            Http.report("rota-desvio", "${base.mode.label}: caminhos iguais, mantém o desenho do mapa com as placas da TomTom")
+            return@withContext enrichHints(base, tt)
+        }
         if (!blockedHit && rTt <= rBase + margin && tt.cumDist.last() <= base.cumDist.last() * 1.15) {
             Http.report(
                 "rota-desvio",
@@ -246,6 +252,21 @@ object TomTomRouter {
         if (windowCache.size > 200) windowCache.clear()
         windowCache[key] = r
         return r
+    }
+
+    /** 95% do caminho da TomTom passa a menos de 60 m do caminho offline e a distância difere < 4% */
+    private fun sameWay(base: RouteResult, tt: RouteResult): Boolean {
+        val lb = base.cumDist.last(); val lt = tt.cumDist.last()
+        if (lt < lb * 0.96 || lt > lb * 1.04) return false
+        var n = 0; var near = 0; var hint = 0; var next = 0.0
+        for (i in tt.points.indices) {
+            if (tt.cumDist[i] < next) continue
+            next = tt.cumDist[i] + 100
+            val (d, at) = nearest(base.points, tt.points[i], hint)
+            hint = at; n++
+            if (d < 60) near++
+        }
+        return n > 0 && near >= n * 0.95
     }
 
     /** Pedaço a..b de uma rota, recomeçando distância/tempo/manobras do zero. */
@@ -482,7 +503,7 @@ object TomTomRouter {
                 val o = ins.getJSONObject(i)
                 val cmd = cmdFor(o.optString("maneuver")) ?: continue
                 val idx = o.optInt("pointIndex").coerceIn(0, pts.size - 1)
-                hints.add(RouteHint(idx, cmd, if (cmd == 13) o.optInt("roundaboutExitNumber", 0) else 0))
+                hints.add(RouteHint(idx, cmd, if (cmd == 13) o.optInt("roundaboutExitNumber", 0) else 0, signOf(o)))
             }
         }
 
@@ -500,6 +521,36 @@ object TomTomRouter {
             speedLimits = limits.sortedBy { it.startM },
             source = "TomTom",
         )
+    }
+
+    /** "sentido Barra da Tijuca" / "pela Linha Amarela" a partir da placa e do nome da via */
+    private fun signOf(o: JSONObject): String {
+        val sign = o.optString("signpostText").trim()
+        val roads = o.optJSONArray("roadNumbers")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty()
+        val street = o.optString("street").trim()
+        val exit = o.optString("exitNumber").trim()
+        val parts = ArrayList<String>()
+        if (exit.isNotBlank()) parts.add("saída $exit")
+        if (sign.isNotBlank()) parts.add("sentido $sign")
+        val via = (roads.firstOrNull()?.let { r -> if (street.isNotBlank() && !street.contains(r)) "$r $street" else r } ?: street).trim()
+        if (via.isNotBlank() && !sign.contains(via)) parts.add("pela $via")
+        return parts.joinToString(", ").take(70)
+    }
+
+    /**
+     * Passa a placa/rua das manobras da TomTom para as manobras da rota do mapa offline que ficam
+     * no mesmo lugar (até 80 m), para a instrução dizer "sentido Barra" em vez de só "à direita".
+     */
+    fun enrichHints(base: RouteResult, tt: RouteResult): RouteResult {
+        val withSign = tt.hints.filter { it.sign.isNotBlank() }
+        if (withSign.isEmpty()) return base
+        val hints = base.hints.map { h ->
+            if (h.sign.isNotBlank() || h.cmd == 1) return@map h
+            val p = base.points[h.index.coerceIn(0, base.points.size - 1)]
+            val m = withSign.minByOrNull { tt.points[it.index.coerceIn(0, tt.points.size - 1)].distanceTo(p) }
+            if (m != null && tt.points[m.index.coerceIn(0, tt.points.size - 1)].distanceTo(p) < 80) h.copy(sign = m.sign) else h
+        }
+        return base.copy(hints = hints)
     }
 
     /** Converte a manobra da TomTom no código usado pelas instruções de voz (padrão BRouter). */

@@ -262,7 +262,12 @@ object MapLayers {
         style.addSource(GeoJsonSource(SRC_HAZARDS))
         style.addSource(GeoJsonSource(SRC_POIS))
 
-        val labelAnchor = style.layers.firstOrNull { it is SymbolLayer && !it.id.startsWith("mr-") }?.id
+        // a rota vai por CIMA de viadutos e pontes (bridge_*), senão some em cima do viaduto;
+        // e abaixo dos nomes das ruas
+        val layers = style.layers
+        val lastBridge = layers.indexOfLast { it.id.startsWith("bridge") || it.id.contains("_bridge") }
+        val labelAnchor = layers.withIndex()
+            .firstOrNull { (i, l) -> i > lastBridge && l is SymbolLayer && !l.id.startsWith("mr-") }?.value?.id
         fun below(layer: Layer) {
             if (labelAnchor != null) style.addLayerBelow(layer, labelAnchor) else style.addLayer(layer)
         }

@@ -391,6 +391,12 @@ private fun follow(m: MapLibreMap, zoom: Double) {
 private fun navZoom(speedKmh: Int, distToManeuverM: Double?): Double {
     // mais aberto (estilo Waze): cidade ~16,6; estrada rápida ~15,4; chegando na curva aproxima um pouco
     val base = 16.6 - ((speedKmh - 30).coerceIn(0, 80) / 80.0) * 1.2
-    val nearTurn = distToManeuverM != null && distToManeuverM < 300
-    return (base + if (nearTurn) 0.6 else 0.0).coerceAtMost(17.3)
+    // chegando na manobra aproxima bem, para dar para ver qual pista/saída pegar
+    val z = when {
+        distToManeuverM == null -> 0.0
+        distToManeuverM < 180 -> 1.3
+        distToManeuverM < 350 -> 0.7
+        else -> 0.0
+    }
+    return (base + z).coerceAtMost(18.0)
 }

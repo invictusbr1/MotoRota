@@ -42,6 +42,8 @@ data class RouteHint(
     /** Comando do BRouter (1=siga, 2=esquerda, 5=direita, 13=rotatória ...) */
     val cmd: Int,
     val exit: Int,
+    /** placa/rua da manobra (mapa da TomTom): "Linha Amarela / Barra", "BR-040" ... */
+    val sign: String = "",
 )
 
 data class RouteResult(
