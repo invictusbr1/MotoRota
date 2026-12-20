@@ -1,5 +1,7 @@
 package com.motorota.routing
 
+import kotlin.math.abs
+import kotlin.math.acos
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
@@ -79,6 +81,40 @@ fun haversine(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
     val a = sin(dLat / 2) * sin(dLat / 2) +
         cos(Math.toRadians(lat1)) * cos(Math.toRadians(lat2)) * sin(dLon / 2) * sin(dLon / 2)
     return 2 * r * atan2(sqrt(a), sqrt(1 - a))
+}
+
+/**
+ * Só para DESENHAR: troca cada quina da linha por um arco (Bézier quadrática com controle na quina),
+ * para a rota fazer curva como a estrada em vez de "pedaços retos". O arco nunca passa a mais de
+ * [maxDevM] do ponto original, então não sai da pista em cruzamento. A navegação usa os pontos crus.
+ */
+fun smoothForDrawing(pts: List<GeoPoint>, maxDevM: Double = 1.5): List<GeoPoint> {
+    if (pts.size < 3) return pts
+    val out = ArrayList<GeoPoint>(pts.size * 3)
+    out.add(pts[0])
+    for (i in 1 until pts.size - 1) {
+        val a = pts[i - 1]; val p = pts[i]; val b = pts[i + 1]
+        val k = cos(Math.toRadians(p.lat)) * 111_320.0
+        val ax = (a.lon - p.lon) * k; val ay = (a.lat - p.lat) * 110_540.0
+        val bx = (b.lon - p.lon) * k; val by = (b.lat - p.lat) * 110_540.0
+        val la = sqrt(ax * ax + ay * ay); val lb = sqrt(bx * bx + by * by)
+        val turn = if (la < 0.5 || lb < 0.5) 0.0 else acos((-(ax * bx + ay * by) / (la * lb)).coerceIn(-1.0, 1.0))
+        // quase reta: não precisa; retorno (>150°): fica a ponta, senão o arco vira um "bico" fora da rua
+        if (turn < Math.toRadians(2.0) || turn > Math.toRadians(150.0)) { out.add(p); continue }
+        // metade de cada trecho: arcos vizinhos se encontram no meio e a linha fica contínua
+        val cut = minOf(la * 0.5, lb * 0.5, 2 * maxDevM / sin(turn / 2))
+        val sx = ax / la * cut; val sy = ay / la * cut
+        val ex = bx / lb * cut; val ey = by / lb * cut
+        val n = 2 + (Math.toDegrees(turn) / 8).toInt()
+        for (j in 0..n) {
+            val t = j.toDouble() / n; val u = 1 - t
+            val q = GeoPoint(p.lat + (u * u * sy + t * t * ey) / 110_540.0, p.lon + (u * u * sx + t * t * ex) / k)
+            val last = out.last() // o fim de um arco pode cair no começo do próximo: não repete o ponto
+            if (abs(q.lat - last.lat) > 1e-7 || abs(q.lon - last.lon) > 1e-7) out.add(q)
+        }
+    }
+    out.add(pts.last())
+    return out
 }
 
 fun formatDistance(m: Double): String = when {

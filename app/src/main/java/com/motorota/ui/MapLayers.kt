@@ -14,6 +14,7 @@ import com.motorota.routing.Mode
 import com.motorota.routing.RiskArea
 import com.motorota.routing.RouteResult
 import com.motorota.routing.Waypoint
+import com.motorota.routing.smoothForDrawing
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.layers.BackgroundLayer
@@ -352,7 +353,7 @@ object MapLayers {
         below(
             LineLayer("mr-route-alt", SRC_ROUTES).withProperties(
                 PropertyFactory.lineColor("#8E96A0"),
-                PropertyFactory.lineWidth(6f),
+                PropertyFactory.lineWidth(zoomWidth(3f, 6f, 13f)),
                 PropertyFactory.lineOpacity(0.82f),
                 PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
                 PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
@@ -361,7 +362,7 @@ object MapLayers {
         below(
             LineLayer("mr-route-casing", SRC_ROUTES).withProperties(
                 PropertyFactory.lineColor("#0D47A1"),
-                PropertyFactory.lineWidth(12.5f),
+                PropertyFactory.lineWidth(zoomWidth(5.5f, 12.5f, 22f)),
                 PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
                 PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
             ).withFilter(selected)
@@ -369,7 +370,7 @@ object MapLayers {
         below(
             LineLayer("mr-route-main", SRC_ROUTES).withProperties(
                 PropertyFactory.lineColor(ROUTE_BLUE),
-                PropertyFactory.lineWidth(9.5f),
+                PropertyFactory.lineWidth(zoomWidth(3.5f, 9.5f, 17f)),
                 PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
                 PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
             ).withFilter(selected)
@@ -456,13 +457,19 @@ object MapLayers {
         )
     }
 
+    /** Espessura que acompanha o zoom: fina de longe (dá para ver as curvas), grossa de perto. */
+    private fun zoomWidth(z10: Float, z14: Float, z18: Float) = Expression.interpolate(
+        Expression.exponential(1.5f), Expression.zoom(),
+        Expression.stop(10, z10), Expression.stop(14, z14), Expression.stop(18, z18),
+    )
+
     fun updateRoutes(style: Style, routes: Map<Mode, RouteResult>, selected: Mode, navigating: Boolean) {
         val src = style.getSourceAs<GeoJsonSource>(SRC_ROUTES) ?: return
         val feats = routes.values
             .filter { !navigating || it.mode == selected }
             .sortedBy { it.mode == selected }
             .map { r ->
-                Feature.fromGeometry(LineString.fromLngLats(r.points.map { Point.fromLngLat(it.lon, it.lat) })).apply {
+                Feature.fromGeometry(LineString.fromLngLats(smoothForDrawing(r.points).map { Point.fromLngLat(it.lon, it.lat) })).apply {
                     addStringProperty("color", r.mode.colorHex)
                     addBooleanProperty("sel", r.mode == selected)
                 }
@@ -473,14 +480,13 @@ object MapLayers {
     /** Em navegação: desenha apenas o trecho restante a partir da posição projetada da moto. */
     fun updateRemaining(style: Style, route: RouteResult, fromIndex: Int, start: GeoPoint) {
         val src = style.getSourceAs<GeoJsonSource>(SRC_ROUTES) ?: return
-        val pts = ArrayList<Point>(route.points.size - fromIndex + 1)
-        pts.add(Point.fromLngLat(start.lon, start.lat))
-        for (i in (fromIndex + 1) until route.points.size) {
-            val p = route.points[i]
-            pts.add(Point.fromLngLat(p.lon, p.lat))
-        }
-        if (pts.size < 2) return
-        val f = Feature.fromGeometry(LineString.fromLngLats(pts)).apply { addBooleanProperty("sel", true) }
+        val rest = route.points.subList((fromIndex + 1).coerceAtMost(route.points.size), route.points.size)
+        if (rest.isEmpty()) return
+        // shortcut: arredonda só os próximos 2.000 pontos (dezenas de km, o que aparece no zoom de navegação);
+        // o resto vai cru para não pesar a cada segundo de GPS. Subir se a linha distante parecer quebrada.
+        val near = smoothForDrawing(listOf(start) + rest.take(2000)) + rest.drop(2000)
+        val f = Feature.fromGeometry(LineString.fromLngLats(near.map { Point.fromLngLat(it.lon, it.lat) }))
+            .apply { addBooleanProperty("sel", true) }
         src.setGeoJson(FeatureCollection.fromFeatures(listOf(f)))
     }
 

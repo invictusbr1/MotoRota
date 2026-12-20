@@ -72,6 +72,7 @@ android {
 
 dependencies {
     implementation(project(":brouter"))
+    testImplementation("junit:junit:4.13.2")
 
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
     implementation("androidx.compose.ui:ui")
