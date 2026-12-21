@@ -41,5 +41,6 @@ for prod, (s, n) in tot.items():
         out["brasil"][prod] = round(s / n, 2)
 if len(out["estados"]) < 20:
     sys.exit("poucos estados lidos: %d" % len(out["estados"]))
+import os; os.makedirs("dados", exist_ok=True)  # a pasta não existia no repositório: o script falhava toda semana
 json.dump(out, open("dados/combustivel.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 print(out["semana"], out["brasil"], "RJ", out["estados"].get("RJ"))
