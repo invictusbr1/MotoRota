@@ -13,6 +13,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -169,6 +171,7 @@ fun CockpitChip(icon: ImageVector, value: String, highlight: Color? = null) {
 }
 
 /** HUD completo durante a navegação ativa. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun NavigationHud(
     vm: AppViewModel,
@@ -334,7 +337,8 @@ fun NavigationHud(
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.Bottom,
             ) {
-                SpeedLimitSign(limit)
+                // sem limite conhecido: nada (um círculo vazio com "--" só tapava o mapa)
+                if (limit != null) SpeedLimitSign(limit)
                 Spacer(Modifier.weight(1f))
                 PinnedButtons(vm, nav = true, maxVisible = 3, buttonSize = 50.dp, onAction = onAction)
             }
@@ -397,7 +401,8 @@ fun NavigationHud(
                             )
                         }
                         Spacer(Modifier.height(6.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        // FlowRow: o 3º chip (combustível) ia cortado no fim da linha; agora desce para a de baixo
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             CockpitChip(Icons.Rounded.Route, formatDistance(vm.tripDistM))
                             if (vm.tripAvgKmh > 0) CockpitChip(Icons.Rounded.Speed, "${vm.tripAvgKmh} km/h")
                             vm.fuelLeftKm?.let { left ->
