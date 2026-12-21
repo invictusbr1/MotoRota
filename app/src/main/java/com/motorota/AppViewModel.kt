@@ -558,6 +558,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private var lastGpsFix = 0L
     private var lastFix: Pair<GeoPoint, Long>? = null
     private var smoothSpeed = -1.0
+    /** Última posição em que a moto REALMENTE se moveu: base da velocidade, distância e tempo em movimento. */
+    private var moveAnchor: Pair<GeoPoint, Long>? = null
 
     fun onLocation(loc: Location) {
         val nowWall = System.currentTimeMillis()
@@ -569,10 +571,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (prev != null && nowMs - prev.second < 250) return // evita duplicidade entre Activity e Service
 
         val p = GeoPoint(loc.latitude, loc.longitude)
-        val dt = prev?.let { (nowMs - it.second) / 1000.0 } ?: 0.0
-        val moved = prev?.first?.distanceTo(p) ?: 0.0
+        // o GPS repete a mesma posição entre leituras: medir a partir da repetição dava 28 m em 0,35 s
+        // (= 288 km/h de "máxima" e tempo em movimento zerado). Mede desde a última posição diferente.
+        val anchor = moveAnchor
+        val dt = anchor?.let { (nowMs - it.second) / 1000.0 } ?: 0.0
+        val moved = anchor?.first?.distanceTo(p) ?: 0.0
 
-        val derived = (if (prev != null && dt in 0.3..10.0) moved / dt else -1.0).let { if (it > 90) -1.0 else it }
+        val derived = (if (anchor != null && dt in 0.3..10.0) moved / dt else -1.0).let { if (it > 90) -1.0 else it }
         val gpsSpeedBad = !loc.hasSpeed() || loc.speed > 90f ||
             (loc.speed < 0.5f && derived > 3) ||
             (derived >= 0 && abs(loc.speed - derived) > 15)
@@ -582,15 +587,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             smoothSpeed = if (smoothSpeed < 0) limited else smoothSpeed * 0.6 + limited * 0.4
             loc.speed = smoothSpeed.toFloat()
         }
-        if ((!loc.hasBearing() || loc.bearing == 0f) && prev != null && moved > 3) {
+        if ((!loc.hasBearing() || loc.bearing == 0f) && anchor != null && moved > 3) {
             val k = cos(Math.toRadians(p.lat))
-            loc.bearing = ((Math.toDegrees(atan2((p.lon - prev.first.lon) * k, p.lat - prev.first.lat)) + 360) % 360).toFloat()
+            loc.bearing = ((Math.toDegrees(atan2((p.lon - anchor.first.lon) * k, p.lat - anchor.first.lat)) + 360) % 360).toFloat()
         }
 
         lastFix = p to nowMs
+        if (anchor == null || moved >= 0.5) moveAnchor = p to nowMs
         gpsLost = false
 
-        if (prev != null && dt in 0.3..10.0 && derived in 1.0..90.0 && moved < 900) {
+        if (anchor != null && dt in 0.3..10.0 && derived in 1.0..90.0 && moved < 900) {
             addRiddenKm(moved / 1000.0, derived * 3.6)
             if (navigating) {
                 tripDistM += moved
