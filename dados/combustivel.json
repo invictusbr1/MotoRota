@@ -1,0 +1,145 @@
+{
+ "fonte": "ANP - Levantamento de Preços de Combustíveis (semanal)",
+ "estados": {
+  "AC": {
+   "etanol": 4.88,
+   "aditivada": 7.38,
+   "comum": 7.37
+  },
+  "AL": {
+   "etanol": 4.86,
+   "aditivada": 6.72,
+   "comum": 6.46
+  },
+  "AM": {
+   "etanol": 4.64,
+   "aditivada": 6.55,
+   "comum": 6.45
+  },
+  "BA": {
+   "etanol": 4.69,
+   "aditivada": 6.61,
+   "comum": 6.46
+  },
+  "CE": {
+   "etanol": 4.86,
+   "aditivada": 6.89,
+   "comum": 6.73
+  },
+  "DF": {
+   "etanol": 4.46,
+   "aditivada": 6.64,
+   "comum": 6.5
+  },
+  "ES": {
+   "etanol": 4.95,
+   "aditivada": 6.62,
+   "comum": 6.44
+  },
+  "GO": {
+   "etanol": 4.45,
+   "aditivada": 6.71,
+   "comum": 6.46
+  },
+  "MA": {
+   "etanol": 4.92,
+   "aditivada": 6.26,
+   "comum": 6.17
+  },
+  "MT": {
+   "etanol": 4.29,
+   "aditivada": 6.88,
+   "comum": 6.7
+  },
+  "MS": {
+   "etanol": 4.17,
+   "aditivada": 6.59,
+   "comum": 6.41
+  },
+  "MG": {
+   "etanol": 4.4,
+   "aditivada": 6.61,
+   "comum": 6.36
+  },
+  "PA": {
+   "etanol": 4.65,
+   "aditivada": 6.66,
+   "comum": 6.34
+  },
+  "PB": {
+   "etanol": 4.43,
+   "aditivada": 6.47,
+   "comum": 6.23
+  },
+  "PR": {
+   "etanol": 4.49,
+   "aditivada": 6.83,
+   "comum": 6.67
+  },
+  "PE": {
+   "etanol": 4.92,
+   "aditivada": 6.83,
+   "comum": 6.64
+  },
+  "PI": {
+   "etanol": 4.69,
+   "aditivada": 6.67,
+   "comum": 6.47
+  },
+  "RJ": {
+   "etanol": 4.96,
+   "aditivada": 6.82,
+   "comum": 6.6
+  },
+  "RN": {
+   "etanol": 4.6,
+   "aditivada": 6.03,
+   "comum": 5.99
+  },
+  "RS": {
+   "etanol": 4.84,
+   "aditivada": 6.52,
+   "comum": 6.32
+  },
+  "RO": {
+   "etanol": 5.13,
+   "aditivada": 7.5,
+   "comum": 7.4
+  },
+  "RR": {
+   "etanol": 5.37,
+   "aditivada": 7.61,
+   "comum": 7.57
+  },
+  "SC": {
+   "etanol": 4.66,
+   "aditivada": 6.48,
+   "comum": 6.33
+  },
+  "SP": {
+   "etanol": 4.23,
+   "aditivada": 6.68,
+   "comum": 6.37
+  },
+  "SE": {
+   "etanol": 5.12,
+   "aditivada": 6.9,
+   "comum": 6.83
+  },
+  "TO": {
+   "etanol": 4.97,
+   "aditivada": 6.91,
+   "comum": 6.79
+  },
+  "AP": {
+   "aditivada": 6.73,
+   "comum": 6.44
+  }
+ },
+ "brasil": {
+  "etanol": 4.52,
+  "aditivada": 6.69,
+  "comum": 6.46
+ },
+ "semana": "13/12 a 19/12/2026"
+}
