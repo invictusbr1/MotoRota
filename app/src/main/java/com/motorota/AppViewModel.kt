@@ -281,7 +281,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 } catch (_: Throwable) {
                 }
                 try {
-                    if (base.source != "TomTom") tt.refine(pts, base, known(), zones())?.let { return it }
+                    if (base.source != "TomTom") tt.refine(pts, base, blocked(), known(), zones())?.let { return it }
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     throw e
                 } catch (_: Throwable) {
@@ -498,13 +498,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             riskDataReady.complete(Unit)
             withContext(Dispatchers.Main) { knownRisksVersion++ }
             radarStore.load()
-            withContext(Dispatchers.Main) { radarsVersion++ }
+            // navegação já começou antes dos radares carregarem: refaz os avisos da rota
+            withContext(Dispatchers.Main) { radarsVersion++; navigator?.route?.let { refreshAlertsAsync(it) } }
             // preço da gasolina da semana (ANP)
             runCatching { com.motorota.data.FuelPrices.init(app); com.motorota.data.FuelPrices.refresh() }
             // lista de radares da semana + os que a turma marcou
             if (runCatching { radarStore.refreshOnline() }.getOrDefault(false)) {
                 radarStore.load()
-                withContext(Dispatchers.Main) { radarsVersion++ }
+                withContext(Dispatchers.Main) { radarsVersion++; navigator?.route?.let { refreshAlertsAsync(it) } }
             }
         }
         // Watchdog: zera velocidade travada se perder GPS (ex.: túnel ou parada completa)
@@ -632,7 +633,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
 
-        if (stops.isNotEmpty() && p.distanceTo(stops.first().point) < 100) {
+        // 50 m: passar pela rodovia ao lado do posto (acesso mais à frente) não conta como ter parado
+        if (stops.isNotEmpty() && p.distanceTo(stops.first().point) < 50) {
             stops = stops.drop(1)
             say("Parada alcançada.", urgent = false)
         }
@@ -648,7 +650,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         currentLimit = nav.limitAt(st.alongM)
         val ahead = alongAlerts.firstOrNull { it.posM > st.alongM + 5 && it.posM - st.alongM < 2000 }
         nextAlert = ahead?.let { it to (it.posM - st.alongM).coerceAtLeast(0.0) }
-        ahead?.let { a -> nav.alertSpeech(a, a.posM - st.alongM, loc.speed)?.let { say(it, urgent = false) } }
+        // todos da janela, não só o primeiro: um buraco a 100 m não pode esconder o radar a 130 m
+        alongAlerts.asSequence()
+            .filter { it.posM > st.alongM + 5 && it.posM - st.alongM < 2000 }
+            .firstNotNullOfOrNull { a -> nav.alertSpeech(a, a.posM - st.alongM, loc.speed) }
+            ?.let { say(it, urgent = false) }
 
         // Atualiza notificação de 1º plano a cada ~5s
         if (nowMs - lastNotifUpdateMs > 5000) {
@@ -815,6 +821,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         routeErrors = emptyMap()
         calculating = emptySet()
         resetTraffic()
+        routeJob?.cancel() // libera o motor de rota na hora para o próximo destino
         generation++
     }
 
@@ -1019,10 +1026,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         say("Recalculando.", urgent = true)
         val pts = listOf(from) + stops.map { it.point } + dest.point
         val m = mode
+        val gen = generation
         viewModelScope.launch {
             try {
                 riskDataReady.await()
                 val r = computeRoute(pts, m)
+                // encerrou ou trocou de destino enquanto calculava: o resultado é de outra viagem
+                if (gen != generation || !navigating) return@launch
                 routes = mapOf(m to r)
                 routeErrors = emptyMap()
                 navigator = Navigator(r)
@@ -1043,10 +1053,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (speechLock.isLocked) {
             if (!urgent) {
                 // o Jarvis está falando: o aviso espera ele terminar (em vez de falar por cima)
-                viewModelScope.launch { speechLock.withLock { sayNow(text, false) } }
+                val queuedAt = SystemClock.elapsedRealtime()
+                viewModelScope.launch {
+                    speechLock.withLock {
+                        // esperou demais (o radar já passou) ou a voz foi desligada nesse meio-tempo: descarta
+                        if (voiceOn && SystemClock.elapsedRealtime() - queuedAt < 8_000) sayNow(text, false)
+                    }
+                }
                 return
             }
-            // manobra agora: corta o Jarvis e fala a curva
+            // manobra agora: corta o Jarvis e fala a curva (jarvisCut faz as frases seguintes desistirem)
+            jarvisCut++
             JarvisVoice.stopAll()
         }
         sayNow(text, urgent)
@@ -1627,6 +1644,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
         val parts = text.split(Regex("(?<=[.!?…;:])\\s+")).map { it.trim() }.filter { it.isNotEmpty() }
         if (parts.isEmpty()) return false
+        val cut0 = jarvisCut
         tts?.stop()
         lastUrgentSpeechMs = SystemClock.elapsedRealtime()
         return kotlinx.coroutines.coroutineScope {
@@ -1634,6 +1652,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             var spoke = false
             for (i in parts.indices) {
                 val audio = next.await()
+                if (jarvisCut != cut0) { next.cancel(); return@coroutineScope true } // cortado por instrução de curva: não fala mais nada (nem por outra voz)
                 if (i + 1 < parts.size) {
                     val t = parts[i + 1]
                     next = async { PiperVoice.synth(ctx, id, t, speed = 0.9f) }
@@ -1650,6 +1669,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Uma fala por vez: resposta do Jarvis, recado, aviso de mensagem e dica do copiloto entram em fila. */
     private val speechLock = kotlinx.coroutines.sync.Mutex()
+    /** Sobe a cada vez que uma instrução urgente corta o Jarvis. */
+    @Volatile private var jarvisCut = 0
     val speakingNow get() = speechLock.isLocked
 
     suspend fun speakAndWait(text: String) {
@@ -1665,11 +1686,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
         // Voz natural do Google; se não der (sem internet, limite), cai na voz do celular
         if (!jarvisVoice.startsWith("piper:") && jarvisVoice != "celular" && Keys.gemini.isNotBlank()) {
+            val cut0 = jarvisCut
             val audio = runCatching { JarvisVoice.synth(Keys.gemini, text, jarvisVoice) }.getOrNull()
             if (audio == null && JarvisVoice.quotaHit && !voiceQuotaWarned) {
                 voiceQuotaWarned = true
                 message = "A voz do Google atingiu o limite grátis por agora. O Jarvis usa a voz do celular até liberar."
             }
+            if (jarvisCut != cut0) return // cortado enquanto gerava: o tts?.stop() calaria a instrução de curva
             if (audio != null) {
                 tts?.stop()
                 lastUrgentSpeechMs = SystemClock.elapsedRealtime()

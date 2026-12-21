@@ -42,12 +42,17 @@ class Navigator(val route: RouteResult) {
         val from = max(0, idx - 10)
         val to = min(pts.size - 2, idx + 400)
         var bestD = Double.MAX_VALUE
+        var bestScore = Double.MAX_VALUE
         var bestI = idx
         var bestT = 0.0
+        val hereM = route.cumDist[idx.coerceIn(0, pts.size - 1)]
         for (i in from..to) {
             val (d, t) = distToSegment(p, pts[i], pts[i + 1])
-            if (d < bestD) {
-                bestD = d; bestI = i; bestT = t
+            // cotovelo de serra: a perna de cima passa a 20 m. Trecho muito à frente paga +5 m a cada 100 m,
+            // senão um erro do GPS pula a rota (e as manobras) para a frente
+            val score = d + 0.05 * (route.cumDist[i] - hereM - 100).coerceAtLeast(0.0)
+            if (score < bestScore) {
+                bestScore = score; bestD = d; bestI = i; bestT = t
             }
         }
         // Se ficou longe, procura na rota inteira (ex.: GPS pulou ou pegou atalho)
@@ -90,7 +95,8 @@ class Navigator(val route: RouteResult) {
             progressIndex = safeIdx,
             // Perto do ponto final só conta como chegada depois de rodar boa parte da rota
             // (em "ida e volta" a partida e o destino são o mesmo lugar)
-            arrived = remaining < 40 || (p.distanceTo(pts.last()) < 40 && along > total * 0.6),
+            // "remaining < 40" só vale com a moto de fato na rota (sem projeção, along fica 0 e uma rota curta "chegava" de longe)
+            arrived = (remaining < 40 && hasSnapped && bestD < 80) || (p.distanceTo(pts.last()) < 40 && along > total * 0.6),
             alongM = along,
             snapped = GeoPoint(
                 pts[safeIdx].lat + (pts[safeIdx + 1].lat - pts[safeIdx].lat) * segT,

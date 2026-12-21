@@ -39,7 +39,8 @@ class MainActivity : ComponentActivity() {
     private val hasPermission = mutableStateOf(false)
     private var locationManager: LocationManager? = null
 
-    private val listener = LocationListener { loc: Location -> vm.onLocation(loc) }
+    // navegando, quem entrega o GPS é o NavigationService; esta fica de reserva para quando ele parar
+    private val listener = LocationListener { loc: Location -> if (!NavigationBridge.running) vm.onLocation(loc) }
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -117,7 +118,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         hasPermission.value = hasAnyLocationPermission()
-        if (hasPermission.value && !NavigationBridge.running) startGps()
+        if (hasPermission.value) startGps()
     }
 
     override fun onStop() {

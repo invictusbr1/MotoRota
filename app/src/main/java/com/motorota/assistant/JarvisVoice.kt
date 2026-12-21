@@ -6,6 +6,7 @@ import android.media.AudioTrack
 import android.util.Base64
 import com.motorota.data.Http
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -129,7 +130,8 @@ object JarvisVoice {
 
     suspend fun play(a: Audio, voiceCall: Boolean, rateFactor: Float = 1f) {
         val rate = (a.rate * rateFactor).toInt()
-        val track = withContext(Dispatchers.IO) {
+        // NonCancellable: cancelado aqui, o AudioTrack já criado se perderia sem release(); o finally abaixo cuida
+        val track = withContext(NonCancellable + Dispatchers.IO) {
             AudioTrack.Builder()
                 .setAudioAttributes(
                     AudioAttributes.Builder()

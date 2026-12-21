@@ -924,8 +924,8 @@ class Intercom(
                         Thread.sleep(500)
                         continue
                     }
+                    rec = fresh // antes de iniciar: se startRecording() falhar, o finally ainda libera o microfone
                     fresh.startRecording()
-                    rec = fresh
                 }
                 val r: AudioRecord = rec ?: continue
                 val n = r.read(frame, 0, frame.size)

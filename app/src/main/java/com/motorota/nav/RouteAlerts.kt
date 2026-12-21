@@ -95,13 +95,14 @@ object RouteAlerts {
                 AlongAlert(
                     key = "kr-${k.name}",
                     // avisa um pouco antes de entrar no circulo
-                    posM = (posM - 150).coerceAtLeast(0.0),
+                    posM = (posM - 150).coerceAtLeast(10.0),
                     emoji = if (k.avoid) "🚨" else "⚠️",
                     title = (if (k.avoid) "Área de risco · " else "Atenção · ") + curto,
                     speech = if (k.avoid) "área de risco à frente, $curto. Evite parar." else "atenção, ${k.reason}. Evite parar.",
                 )
             )
         }
+        // (piso de 10 m nos dois: o app só fala alertas a mais de 5 m à frente; com 0, risco logo na saída nunca era avisado)
         // trechos de rodovia com muitos assaltos
         for (h in corridorHits) {
             val curto = h.corridor.name.substringBefore(" (")
@@ -109,7 +110,7 @@ object RouteAlerts {
             out.add(
                 AlongAlert(
                     key = "co-${h.corridor.name}-${h.fromM.toInt()}",
-                    posM = (h.fromM - 300).coerceAtLeast(0.0),
+                    posM = (h.fromM - 300).coerceAtLeast(10.0),
                     emoji = "🚨",
                     title = "Trecho perigoso · $curto",
                     speech = "atenção, $curto: trecho com ${h.corridor.reason}. São $km. Evite parar e mantenha distância.",

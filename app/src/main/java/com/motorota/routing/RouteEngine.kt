@@ -7,6 +7,9 @@ import btools.router.RoutingContext
 import btools.router.RoutingEngine
 import btools.router.RoutingParamCollector
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -51,8 +54,18 @@ class RouteEngine(private val ctx: Context) {
         zones: List<com.motorota.data.UrbanZone> = emptyList(),
     ): RouteResult =
         lock.withLock {
-            withContext(Dispatchers.Default) { routeBlocking(points, mode, risks, known, corridors, zones) }
+            coroutineScope {
+                // trocou de destino / cancelou: para o BRouter na hora (senão ele segura o lock por até 3 min)
+                val watcher = launch { try { awaitCancellation() } finally { running?.terminate() } }
+                try {
+                    withContext(Dispatchers.Default) { routeBlocking(points, mode, risks, known, corridors, zones) }
+                } finally {
+                    watcher.cancel()
+                }
+            }
         }
+
+    @Volatile private var running: RoutingEngine? = null
 
     private fun routeBlocking(
         points: List<GeoPoint>,
@@ -115,6 +128,7 @@ class RouteEngine(private val ctx: Context) {
             val t0 = System.currentTimeMillis()
             val engine = RoutingEngine(null, null, segmentDir, wpList, rc)
             engine.quite = true
+            running = engine
             engine.doRun(180_000)
             android.util.Log.i("MotoRota", "rota ${mode.label}: ${System.currentTimeMillis() - t0} ms, trechos=$corridorScale, erro=${engine.errorMessage}")
             return engine to rc
