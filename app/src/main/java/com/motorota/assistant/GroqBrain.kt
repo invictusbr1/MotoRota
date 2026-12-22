@@ -12,7 +12,8 @@ import org.json.JSONObject
  */
 class GroqBrain(private val tools: List<Tool>) {
     private val history = ArrayList<JSONObject>()
-    private var workingModel: String? = null
+    /** modelo que bateu no limite (ou saiu do ar) descansa até esta hora; depois o melhor volta a ser o primeiro */
+    private val restUntil = java.util.concurrent.ConcurrentHashMap<String, Long>()
     /** modelos que não aceitam o parâmetro de raciocínio */
     private val noReasoningParam = HashSet<String>()
 
@@ -82,8 +83,8 @@ class GroqBrain(private val tools: List<Tool>) {
     }
 
     private fun call(key: String, msgs: List<JSONObject>): JSONObject {
-        val models = listOfNotNull(workingModel) + MODELS.filter { it != workingModel }
-        var lastErr = "sem resposta"
+        val models = MODELS.filter { (restUntil[it] ?: 0) < System.currentTimeMillis() }
+        var lastErr = "limite por minuto"
         for (model in models) {
             var attempt = 0
             while (attempt < 2) {
@@ -94,14 +95,13 @@ class GroqBrain(private val tools: List<Tool>) {
                     .put("tools", toolsJson())
                     .put("tool_choice", "auto")
                     .put("temperature", 0.6)
-                    .put("max_completion_tokens", 1024)
+                    .put("max_completion_tokens", 700) // o qwen recusa pedido acima de 1000
                 if (model.startsWith("openai/gpt-oss") && model !in noReasoningParam) body.put("reasoning_effort", "low")
                 val r = Http.request(
                     "https://api.groq.com/openai/v1/chat/completions", "POST",
                     mapOf("Authorization" to "Bearer $key"), body.toString(), readTimeoutMs = 15_000,
                 )
                 if (r.ok) {
-                    workingModel = model
                     return JSONObject(r.text)
                 }
                 if (r.code > 0) Http.report("jarvis-groq", "$model -> ${r.code} ${r.reason()} | ${r.text.take(400)}")
@@ -113,6 +113,7 @@ class GroqBrain(private val tools: List<Tool>) {
                     r.code == 401 -> throw BrainException("A chave do Groq não é válida. Confira nos Ajustes.")
                     // modelo aposentado, sem acesso, limite ou sobrecarga: tenta o próximo modelo
                     else -> {
+                        if (r.code > 0) restUntil[model] = System.currentTimeMillis() + restMs(r.code, msg)
                         lastErr = if (r.code < 0) r.reason() else "erro ${r.code}"
                         break
                     }
@@ -136,7 +137,6 @@ class GroqBrain(private val tools: List<Tool>) {
             )
             val s = (System.currentTimeMillis() - t0) / 1000.0
             if (r.ok) {
-                workingModel = model
                 return@withContext "✓ Groq · $model funcionou (${s}s)"
             }
             if (r.code == 401) return@withContext "✗ Groq: chave recusada (401)"
@@ -145,6 +145,15 @@ class GroqBrain(private val tools: List<Tool>) {
     }
 
     companion object {
+        /** quanto o modelo descansa: o Groq diz "try again in 14m12.7s" */
+        internal fun restMs(code: Int, msg: String): Long {
+            if (code != 429) return 10 * 60_000L
+            Regex("try again in ([\\d.]+)ms").find(msg)?.let { return it.groupValues[1].toDouble().toLong() + 500 }
+            val m = Regex("try again in (?:(\\d+)h)?(?:(\\d+)m(?!s))?(?:([\\d.]+)s)?").find(msg) ?: return 30_000L
+            val (h, min, s) = m.destructured
+            return (((h.toLongOrNull() ?: 0) * 3600 + (min.toLongOrNull() ?: 0) * 60 + (s.toDoubleOrNull() ?: 0.0)) * 1000).toLong() + 500
+        }
+
         private val MODELS = listOf(
             "openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b", "llama-3.3-70b-versatile",
         )

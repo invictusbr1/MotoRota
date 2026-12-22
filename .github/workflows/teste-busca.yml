@@ -16,6 +16,7 @@ on:
 jobs:
   teste:
     runs-on: ubuntu-latest
+    if: inputs.grupo != 'app'
     steps:
       - uses: actions/checkout@v5
         with:
@@ -31,3 +32,28 @@ jobs:
           F=app/src/main/java/com/motorota/AppViewModel.kt
           [ -n "$VERSAO" ] && git show "$VERSAO:$F" > /tmp/A.kt && F=/tmp/A.kt
           python3 scripts/jarvis/bateria.py "$F" "$GRUPO" "$ALVO"
+
+  app:
+    runs-on: ubuntu-latest
+    if: inputs.grupo == 'app'
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+      - env:
+          TOMTOM_KEY: ${{ secrets.TOMTOM_KEY }}
+        run: |
+          mkdir -p app/libs; chmod +x gradlew
+          curl -sSfL -o app/libs/sherpa-onnx.aar https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.13.8/sherpa-onnx-1.13.8.aar
+          echo "modelo compilando"
+          ./gradlew testDebugUnitTest --no-daemon -q && echo TESTES_OK
+          curl -s -L -H "Accept: application/json" -A "MotoRota-Android/0.3" "https://news.google.com/rss/search?q=resultado+jogo+Flamengo+when%3A7d&hl=pt-BR&gl=BR&ceid=BR:pt-419" | head -c 1500; echo
+          python3 -c "
+          import urllib.request,urllib.parse,json,os,collections
+          f='{incidents{type,geometry{type,coordinates},properties{id,iconCategory,magnitudeOfDelay,events{description},from,to,roadNumbers,length,delay}}}'
+          u='https://api.tomtom.com/traffic/services/5/incidentDetails?key='+os.environ['TOMTOM_KEY']+'&bbox=-43.40,-22.95,-43.18,-22.60&language=pt-PT&fields='+urllib.parse.quote(f)
+          d=json.load(urllib.request.urlopen(u))['incidents']; print(len(d), collections.Counter((i['properties']['iconCategory'],i['properties']['magnitudeOfDelay']) for i in d))
+          for i in [x for x in d if x['properties']['iconCategory']==6][:8]: print(i['properties'], len(i['geometry']['coordinates']))
+          "
+          echo RESULTADO fim

@@ -319,12 +319,6 @@ class Jarvis(
         }
     }
 
-    private fun isGoodbye(t: String): Boolean {
-        val s = t.lowercase()
-        return s == "nada" || s.startsWith("nada não") || s.startsWith("deixa") || s.startsWith("cancela") ||
-            s.startsWith("esquece") || s == "obrigado" || s == "valeu" || s == "obrigado jarvis" ||
-            s == "valeu jarvis" || s.startsWith("tchau") || s == "só isso" || s == "é só isso"
-    }
 
     /** Tira marcações que ficariam estranhas faladas (asteriscos, listas...). */
     private fun clean(s: String) = s.replace(Regex("[*#_`]"), "").replace(Regex("\\s+"), " ").trim()
@@ -359,5 +353,14 @@ class Jarvis(
         busy?.cancel()
         prepareJob?.cancel()
         wake.release()
+    }
+
+    companion object {
+        private val BYE = Regex(
+            "(nada( não)?|deixa( pra lá| quieto| isso)?|cancela|esquece( isso)?|(muito )?obrigado|valeu|tchau|(é )?só isso)( jarvis)?",
+        )
+
+        /** Só a despedida inteira encerra: "cancela a rota" e "deixa eu ligar pro meu pai" são pedidos. */
+        internal fun isGoodbye(t: String): Boolean = BYE.matches(t.lowercase().replace(Regex("[.,!?]"), "").trim())
     }
 }

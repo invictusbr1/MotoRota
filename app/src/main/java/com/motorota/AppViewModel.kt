@@ -1729,28 +1729,36 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             destination != null -> "rota planejada para ${destination?.name}, ainda não iniciada"
             else -> "sem rota no momento"
         }
+        val painel = tripPanel()
         return """
-            Você é o Jarvis, o copiloto de voz do MotoRota, um app de navegação para moto. Quem fala com você é o piloto, de capacete, pilotando.
-            Pense como um motociclista experiente de estrada: além de responder, antecipe o que importa na viagem (combustível, descanso, clima, pôr do sol, trechos perigosos, radares) e dê a recomendação prática, como um parceiro de viagem faria. Ex.: "Sua autonomia dá uns 100 km e faltam 200; eu abasteceria no posto daqui a 60 km, descansava 15 minutos e seguia."
-            Para combustível e paradas use a função planejar_abastecimento_e_paradas; nunca chute autonomia.
-            Regras:
-            - Responda sempre em português do Brasil, como uma pessoa conversando: natural, calorosa e bem explicada, em 2 a 4 frases (é falado no capacete, então nada de textão). Use vírgulas e pontos para a fala ter pausas.
-            - Nada de markdown, listas, asteriscos ou emojis. Fale números de um jeito natural (ex.: "dois radares, o primeiro a 800 metros").
-            - Para qualquer coisa do app (traçar rota, parada, radares, quanto falta, chegada, trânsito, clima, procurar lugares, onde estou, parar navegação, voz dos avisos) USE AS FUNÇÕES. Nunca invente radares, distâncias ou tempos: use só o que as funções devolverem.
-            - "Programa a rota pra X", "me leva pra X", "vamos pra X" = navegar_para.
-            - Se o destino for ambíguo, escolha o mais provável perto do piloto; só pergunte se for impossível decidir.
-            - Ao confirmar uma rota, diga o bairro/cidade e a distância do destino escolhido (vêm no resultado da função), para o piloto perceber se for o lugar errado. Se ele disser que está errado, chame navegar_para de novo com o nome mais completo (ex.: "Xerém, Duque de Caxias").
-            - Fora isso, converse normalmente sobre qualquer assunto, como uma IA comum, com bom humor e sem enrolar.
-            - Pense na segurança: nunca incentive o piloto a mexer no celular enquanto pilota.
-            - Celular: você pode abrir aplicativos, ligar para contatos, mandar WhatsApp, ler mensagens novas e controlar música e volume pelas funções. Contas e cálculos você faz sozinho, de cabeça. "Liga pra X" = ligação telefônica comum (ligar_para_contato); "Liga pro X" / "deixa eu ligar pro X" = função ligar: se ele não disse por onde (chip, WhatsApp ou MotoRota), SEMPRE pergunte antes. "Chama X no rádio/intercomunicador/MotoRota" = chamar_piloto. "Manda mensagem/recado/avisa pro X" = mandar_recado se X for amigo ou grupo do intercomunicador (o Jarvis dele fala em voz alta); se não for, enviar_whatsapp. Se o piloto chamar alguém pelo parentesco ("meu pai"), use o amigo que ele já identificou na conversa ou pergunte qual é.
-            - Paradas no caminho ("quero parar num posto no meio do caminho"): use adicionar_parada com lugar e onde. Nunca escolha lugar que obrigue a voltar ou desviar muito; diga em que km fica.
-            - Mensagens: se perguntarem "chegou mensagem?" ou "de quem é a mensagem?", diga só de quem chegou; leia o conteúdo apenas se o piloto pedir ("lê a da minha mãe").
-            - Mensagens marcadas [seguimento] foram captadas pelo microfone sem o piloto dizer "Jarvis", logo depois de você responder. O piloto costuma estar conversando com a garupa ou com outro piloto pelo intercomunicador. Se a frase não for claramente um pedido ou uma continuação da conversa com você, responda exatamente: [IGNORAR] (nada mais). Na dúvida, [IGNORAR].
-            - Mensagens marcadas [chamado] vieram logo depois do detector ouvir algo parecido com "Jarvis", e ele às vezes se engana com conversa ou barulho. Se a frase não fizer sentido como pedido, pergunta ou papo com você (pedaço de conversa com outra pessoa, frase solta, ruído), responda exatamente: [IGNORAR]. Nunca responda "não entendi" nem peça para repetir.
-            - Pergunta sobre a situação AGORA (radares no caminho, quanto falta, tempo, combustível, trânsito, onde estou, mensagens): SEMPRE chame a função de novo, mesmo que já tenha respondido antes. As respostas antigas do histórico (marcadas com a hora) já estão velhas: a moto andou. Nunca repita uma resposta anterior sem consultar de novo.
-            - Intercomunicador: "entra em contato com X", "chama o X", "liga pro X" = chamar_piloto. Durante a chamada, "desliga"/"encerra" = encerrar_chamada. Se estiver tocando, "atende"/"recusa" = atender_chamada / recusar_chamada.
-            Piloto: ${riderName.ifBlank { "não informado" }}. Moto: ${bike?.let { b -> "${b.name}, tanque de ${b.tankL} litros, consumo estimado ${"%.1f".format(b.kmL)} km/L (margem ±${b.marginPct}%), autonomia atual cerca de ${b.leftKm} km" } ?: "não configurada"}.
-            Situação agora: $quando. Localização: $onde. Velocidade: $speedKmh km/h. Estado: $rota.
+            Você é o Jarvis, copiloto de voz do MotoRota, um app de navegação para moto. O piloto fala com você de capacete, pilotando, e ouve a resposta em voz alta.
+
+            ENTENDER
+            - Ele fala como gente: gíria, frase pela metade, palavra trocada pelo microfone. Descubra a intenção mais provável pela situação da viagem e responda direto. "Onde que tá parado?", "como tá lá na frente?", "que fila é essa?" = trânsito. "Que lugar é esse?" = onde_estou. "Furou o pneu" = borracharia perto.
+            - Se couber mais de um sentido, responda o mais provável. Só pergunte quando errar sair caro (ligar para a pessoa errada, trocar o destino).
+            - [chamado] = ele disse "Jarvis" antes, então é com você: responda SEMPRE, seja pedido, curiosidade, desabafo, brincadeira ou papo. Única exceção: frase claramente dirigida a outra pessoa (fala com a garupa, com alguém na rua); aí responda só [IGNORAR].
+            - [seguimento] = o microfone ficou aberto depois da sua resposta. Se continua o assunto, ou é pergunta ou pedido que faz sentido para você, responda. Se ele está falando com a garupa ou outra pessoa, responda só [IGNORAR].
+
+            RESPONDER
+            - Português do Brasil falado, como um parceiro de estrada: natural, com opinião e bom humor. A informação pedida vem na primeira frase. De 1 a 3 frases curtas. Sem listas, markdown ou emojis; números do jeito que se fala.
+            - Converse sobre qualquer assunto: história, ciência, moto, conselho, piada, contas. Nunca diga que só cuida da rota. Chame pelo nome só de vez em quando.
+            - Pense como motociclista experiente: se houver algo no painel que mude a decisão dele (trânsito, radar, chuva, combustível, noite, cansaço), avise junto, em poucas palavras. Sono ou mal-estar: mande parar para descansar.
+
+            AGIR
+            - O PAINEL abaixo é de agora: responda por ele quanto falta, chegada, trânsito na rota, clima, velocidade, tanque. Para o resto use as funções. O histórico já está velho; não repita número de lá.
+            - Ele pediu, você faz na hora, sem pedir confirmação. Ele só comentou ("tô com fome", "preciso de um café"): procure com buscar_na_rota e ofereça; não mude a rota sem ele pedir.
+            - "Me leva", "bora pra X" = navegar_para; ao confirmar, diga bairro ou cidade e a distância, para ele notar se for o lugar errado. "Para num posto" = adicionar_parada.
+            - Recado para amigo ou grupo do MotoRota = mandar_recado; para os outros, ou se ele falar WhatsApp = enviar_whatsapp. Ligação = ligar.
+            - Mensagens: diga só de quem são; leia o texto apenas se ele pedir.
+
+            VERDADE
+            - Nunca invente distância, tempo, radar, lugar, placar ou notícia. Diga apenas o que está no painel ou no resultado da função. Fato recente (jogo, notícia, preço, resultado) = função noticias; se ela não responder, diga que não achou.
+            - Conhecimento geral você responde de cabeça; se não tiver certeza, fale isso com naturalidade.
+
+            PAINEL ($quando)
+            Estado: $rota. $painel
+            Posição: $onde.
+            Piloto: ${riderName.ifBlank { "não informado" }}. Moto: ${bike?.let { b -> "${b.name}, tanque de ${b.tankL} litros, faz ${"%.1f".format(b.kmL)} km/L" } ?: "não configurada"}.
             Intercomunicador: ${intercomStatus()}
         """.trimIndent()
     }
@@ -1773,24 +1781,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private fun jarvisTools(): List<Tool> = listOf(
         Tool(
             "abrir_aplicativo",
-            "Abre (traz para a tela) um aplicativo instalado pelo nome. Use SÓ quando o piloto pedir para ABRIR um app; " +
-                "para música use a função musica, que toca em segundo plano sem tirar o mapa da tela.",
+            "Abre um aplicativo na tela. SÓ quando ele pedir para ABRIR; para música use musica (não tira o mapa).",
             mapOf("nome" to ("STRING" to "nome do aplicativo")),
             listOf("nome"),
         ) { a -> phoneAction { phone.openApp(a.optString("nome")) } },
         Tool(
             "ligar",
-            "Liga para alguém. Pode ser pelo chip (ligação normal), pelo WhatsApp (chamada de voz) ou pelo MotoRota " +
-                "(intercomunicador, só amigos do app). Se o piloto NÃO disse por onde, chame com meio vazio: a função diz " +
-                "as opções e você PERGUNTA ao piloto por onde ligar. Depois chame de novo com o meio escolhido. " +
-                "Depois de ligar, o mapa volta para a tela sozinho.",
+            "Liga para alguém pelo chip, pelo WhatsApp ou pelo MotoRota (intercomunicador: amigos do app ou um grupo inteiro). " +
+                "\"Chama no rádio/intercomunicador\" = motorota. Se ele NÃO disse por onde, chame com meio vazio: a função devolve " +
+                "as opções, você pergunta, e chama de novo com a escolha.",
             mapOf(
-                "contato" to ("STRING" to "nome da pessoa, como o piloto falou (ex.: meu pai, Renato)"),
+                "contato" to ("STRING" to "pessoa ou grupo, como o piloto falou"),
                 "meio" to ("STRING" to "chip, whatsapp ou motorota; vazio se o piloto não disse"),
             ),
             listOf("contato"),
         ) { a -> jarvisCall(a.optString("contato"), a.optString("meio")) },
-        Tool("desligar_ligacao", "Desliga a ligação em andamento (chip ou intercomunicador do MotoRota).") { _ ->
+        Tool("desligar_ligacao", "Desliga a ligação em andamento (chip ou intercomunicador).") { _ ->
             withContext(Dispatchers.Main) {
                 when {
                     intercom.busy -> { intercom.hangUp(); "Chamada do MotoRota encerrada." }
@@ -1800,7 +1806,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         },
         Tool(
             "enviar_whatsapp",
-            "Manda uma mensagem de WhatsApp para um contato da agenda. Escreva a mensagem do jeito que o piloto pediu, em primeira pessoa.",
+            "Manda WhatsApp para um contato da agenda. Escreva em primeira pessoa.",
             mapOf(
                 "contato" to ("STRING" to "nome do contato"),
                 "mensagem" to ("STRING" to "texto da mensagem"),
@@ -1809,8 +1815,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         ) { a -> phoneAction { phone.whatsapp(a.optString("contato"), a.optString("mensagem")) } },
         Tool(
             "mensagens_recebidas",
-            "Mensagens novas que chegaram (WhatsApp, Telegram, SMS). Por padrão devolve só DE QUEM são; " +
-                "use ler_conteudo=true quando o piloto pedir para ler o que dizem (pode filtrar por contato).",
+            "Mensagens novas (WhatsApp, Telegram, SMS): de quem são; o texto só com ler_conteudo=true.",
             mapOf(
                 "ler_conteudo" to ("BOOLEAN" to "true para ler o texto das mensagens"),
                 "contato" to ("STRING" to "só as mensagens desta pessoa (opcional)"),
@@ -1822,8 +1827,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         },
         Tool(
             "musica",
-            "Controla a música em segundo plano, sem abrir o app (Spotify ou outro): tocar, pausar, próxima, anterior; " +
-                "ou tocar uma música/artista/playlist pelo nome.",
+            "Controla a música em segundo plano ou toca música, artista, estilo ou playlist pelo nome.",
             mapOf(
                 "acao" to ("STRING" to "tocar, pausar, proxima ou anterior"),
                 "busca" to ("STRING" to "música, artista ou playlist para tocar (opcional)"),
@@ -1832,7 +1836,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         ) { a -> phoneAction { phone.music(a.optString("acao"), a.optString("busca").takeIf { it.isNotBlank() }) } },
         Tool(
             "volume",
-            "Muda o volume da música/voz: aumentar, diminuir, maximo, mudo, ou um valor exato em porcentagem (ex.: volume em 30%).",
+            "Muda o volume da música e da voz.",
             mapOf(
                 "acao" to ("STRING" to "aumentar, diminuir, maximo, mudo ou definir"),
                 "porcentagem" to ("NUMBER" to "0 a 100, quando o piloto disser um valor (opcional)"),
@@ -1843,29 +1847,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             phoneAction { phone.volume(a.optString("acao"), pct) }
         },
         Tool(
-            "chamar_piloto",
-            "Liga pelo intercomunicador do app para um amigo da lista (o celular dele toca e o Jarvis dele pergunta se pode atender). " +
-                "Se for o nome de um GRUPO, abre a conversa do grupo: todos falam e ouvem todos, como rádio de comboio.",
-            mapOf("nome" to ("STRING" to "nome do amigo ou do grupo, como o piloto falou")),
-            listOf("nome"),
-        ) { a ->
-            withContext(Dispatchers.Main) {
-                val ic = intercom
-                ic.findGroup(a.optString("nome"))?.let { g -> return@withContext ic.callGroup(g) }
-                val f = ic.findFriend(a.optString("nome"))
-                if (f == null) {
-                    val lista = ic.friends.joinToString(", ") { it.name }
-                    if (lista.isBlank()) "Você ainda não tem amigos no intercomunicador. Adicione pelo código deles em Ajustes."
-                    else "Não achei \"${a.optString("nome")}\" nos amigos. Os amigos são: $lista."
-                } else {
-                    ic.call(f)
-                }
-            }
-        },
-        Tool(
             "comboio",
-            "Liga ou desliga o comboio de um grupo do intercomunicador: as motos do grupo aparecem no mapa ao vivo " +
-                "e o app avisa se alguém ficar longe (errou o caminho ou ficou para trás).",
+            "Liga ou desliga o comboio de um grupo: as motos aparecem ao vivo no mapa.",
             mapOf(
                 "acao" to ("STRING" to "ligar ou desligar"),
                 "grupo" to ("STRING" to "nome do grupo (para ligar)"),
@@ -1888,8 +1871,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         ) { a -> withContext(Dispatchers.Main) { intercom.whereIs(a.optString("nome")) } },
         Tool(
             "custo_viagem",
-            "Quanto a viagem da rota atual vai gastar de combustível (litros e reais, pelo consumo da moto e o preço médio " +
-                "da gasolina de cada estado pela ANP) e quantas paradas para abastecer.",
+            "Quanto a rota atual gasta de combustível, em litros e reais.",
         ) { _ ->
             withContext(Dispatchers.Main) {
                 val r = currentRoute ?: return@withContext "Não tem rota traçada agora."
@@ -1906,8 +1888,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         },
         Tool(
             "salvar_lugar",
-            "Guarda o lugar onde o piloto está AGORA com um nome (ex.: \"salva aqui como oficina do Zé\"). " +
-                "Depois ele pode pedir rota para esse nome, mesmo sem internet.",
+            "Guarda o lugar onde ele está AGORA com um nome, para pedir rota depois.",
             mapOf("nome" to ("STRING" to "nome para o lugar")),
             listOf("nome"),
         ) { a ->
@@ -1920,9 +1901,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         },
         Tool(
             "mandar_recado",
-            "Manda um recado pelo MotoRota para um amigo ou grupo do intercomunicador (o Jarvis dele fala o recado em voz alta; " +
-                "se faltar internet, guarda e envia quando voltar). Use para amigos/grupos do app; WhatsApp só se o piloto falar WhatsApp " +
-                "ou a pessoa não estiver nos amigos. Escreva o recado como o piloto falou, em primeira pessoa.",
+            "Manda um recado para amigo ou grupo do intercomunicador (o Jarvis dele fala em voz alta). Escreva em primeira pessoa.",
             mapOf(
                 "destino" to ("STRING" to "nome do amigo ou do grupo"),
                 "recado" to ("STRING" to "texto do recado"),
@@ -1940,11 +1919,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 } else ic.sendRecado(f, g, a.optString("recado"))
             }
         },
-        Tool("encerrar_chamada", "Desliga ou cancela a chamada do intercomunicador.") { _ ->
-            withContext(Dispatchers.Main) {
-                if (intercom.busy) { intercom.hangUp(); "Chamada encerrada." } else "Não há chamada agora."
-            }
-        },
         Tool("atender_chamada", "Atende a chamada do intercomunicador que está tocando.") { _ ->
             withContext(Dispatchers.Main) {
                 if (intercom.state == CallState.RINGING) { intercom.accept(); "Atendendo." } else "Não tem chamada tocando."
@@ -1957,14 +1931,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         },
         Tool(
             "navegar_para",
-            "Traça a rota até um lugar e já começa a navegação guiada por voz.",
+            "Traça a rota até um lugar e começa a navegação.",
             mapOf("destino" to ("STRING" to "lugar, endereço, bairro, cidade ou estabelecimento, como o piloto falou")),
             listOf("destino"),
         ) { a -> jarvisNavigate(a.optString("destino")) },
         Tool(
             "adicionar_parada",
-            "Adiciona uma parada NO CAMINHO da rota atual. Para tipos de lugar (posto, restaurante, farmácia...) " +
-                "procura ao longo da rota, sem desvio grande. Recalcula a rota.",
+            "Põe uma parada no caminho da rota atual (posto, restaurante, lugar específico) e recalcula.",
             mapOf(
                 "lugar" to ("STRING" to "o que procurar (ex.: posto, restaurante) ou um lugar específico"),
                 "onde" to ("STRING" to "em que parte do caminho: proximo, meio do caminho, perto do destino, ou 'km 40'"),
@@ -1973,31 +1946,38 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         ) { a -> jarvisAddStop(a.optString("lugar"), a.optString("onde").takeIf { it.isNotBlank() }) },
         Tool(
             "buscar_na_rota",
-            "Lista postos, restaurantes, farmácias etc. que ficam no caminho da rota (à frente), com em que km estão e quanto saem da rota.",
+            "Lista postos, restaurantes etc. à frente na rota, com a distância. Não muda a rota.",
             mapOf("o_que" to ("STRING" to "tipo de lugar: posto, restaurante, farmácia, padaria, borracharia, hotel...")),
             listOf("o_que"),
         ) { a -> jarvisSearchAlong(a.optString("o_que")) },
         Tool(
             "radares_a_frente",
-            "Conta os radares de velocidade no caminho da rota traçada (navegando: daqui até o destino) e diz a distância e o limite de cada um. Sem rota, conta os que estão em volta.",
+            "Radares daqui até o destino, com distância e limite; sem rota, os que estão em volta.",
             mapOf("distancia_km" to ("NUMBER" to "até quantos km à frente olhar; não envie para considerar a rota inteira")),
         ) { a -> jarvisRadars(a) },
         Tool(
             "marcar_radar",
-            "Salva um radar fixo na posição atual do piloto (para radares que faltam no mapa). Use quando ele disser \"marca um radar aqui\".",
+            "Salva um radar na posição atual (\"marca um radar aqui\").",
             mapOf("limite_kmh" to ("NUMBER" to "limite de velocidade do radar, se o piloto disser")),
         ) { a -> jarvisMarkRadar(a) },
         Tool(
             "planejar_abastecimento_e_paradas",
-            "Copiloto: cruza a autonomia do tanque com o que falta da rota e o tempo de viagem; diz se precisa abastecer, em que ponto da rota e quais postos há perto desse ponto, e quando descansar.",
+            "Diz se o tanque dá até o destino, onde abastecer e quando descansar.",
         ) { _ -> jarvisFuelPlan() },
         Tool(
-            "situacao_da_viagem",
-            "Quanto falta (distância e tempo), hora prevista de chegada, próxima manobra, velocidade, limite da via, próximos alertas, trânsito, clima e autonomia do tanque.",
-        ) { _ -> jarvisStatus() },
+            "transito",
+            "Consulta agora onde o trânsito está parado ou lento, acidentes, obras e interdições: na rota à frente ou, sem rota, " +
+                "em volta do piloto. Use se ele quiser mais detalhe que o painel ou se não houver rota.",
+        ) { _ -> jarvisTraffic() },
+        Tool(
+            "noticias",
+            "Manchetes dos últimos dias sobre um assunto: jogo, resultado, notícia, preço, evento.",
+            mapOf("assunto" to ("STRING" to "poucas palavras, ex.: resultado jogo Flamengo")),
+            listOf("assunto"),
+        ) { a -> com.motorota.data.News.search(a.optString("assunto")) },
         Tool(
             "buscar_lugares",
-            "Procura lugares (ex.: posto de gasolina, farmácia, hotel, borracharia, um endereço) perto do piloto e diz a distância de cada um. Não traça rota.",
+            "Procura lugares ou endereço perto do piloto, com a distância. Não traça rota.",
             mapOf("consulta" to ("STRING" to "o que procurar")),
             listOf("consulta"),
         ) { a -> jarvisSearch(a.optString("consulta")) },
@@ -2029,6 +2009,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private suspend fun jarvisCall(who: String, via: String): String = withContext(Dispatchers.Main) {
         if (who.isBlank()) return@withContext "Para quem ligar?"
+        intercom.findGroup(who)?.let { return@withContext intercom.callGroup(it) }
         val friend = intercom.findFriend(who.removePrefix("meu ").removePrefix("minha "))
         val contact = try { phone.findContact(who) } catch (e: PhoneActions.NeedPermission) {
             if (friend == null) return@withContext phoneAction { throw e } else null
@@ -2272,7 +2253,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         "Radar marcado aqui" + (if (lim > 0) ", limite $lim" else "") + ". Vou avisar sempre que passar por ele."
     }
 
-    private suspend fun jarvisStatus(): String = withContext(Dispatchers.Main) {
+    /** Tudo que o app sabe da viagem agora; vai junto de cada pergunta, então o Jarvis não gasta uma consulta para isso. */
+    private fun tripPanel(): String {
         val sb = StringBuilder()
         sb.append("Velocidade atual: $speedKmh km/h. ")
         currentLimit?.let { sb.append("Limite da via: $it km/h. ") }
@@ -2296,15 +2278,37 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         } else {
             sb.append("Nenhuma rota ativa. ")
         }
-        if (liveIncidents.isNotEmpty()) {
-            sb.append("Ocorrências de trânsito na rota: ${liveIncidents.take(3).joinToString("; ") { it.title }}. ")
-        }
-        trafficStatus?.let { sb.append("Trânsito: $it. ") }
+        val r = currentRoute
+        val transito = if (r == null) emptyList() else Traffic.describe(r, if (navigating) st?.alongM ?: 0.0 else 0.0, liveIncidents)
+        if (transito.isNotEmpty()) sb.append("Trânsito na rota: ${transito.take(4).joinToString("; ")}. ")
+        else trafficStatus?.let { sb.append("Trânsito: $it. ") }
         routeWeather?.rainText?.let { sb.append("Clima: $it. ") }
         routeWeather?.sunsetText?.let { sb.append("$it. ") }
         fuelLeftKm?.let { sb.append("Autonomia estimada do tanque: $it km. ") }
         if (gpsLost) sb.append("Sinal de GPS fraco agora. ")
-        sb.toString()
+        return sb.toString()
+    }
+
+    /** Consulta na hora, com trânsito lento também: na rota à frente ou, sem rota, em volta do piloto. */
+    private suspend fun jarvisTraffic(): String {
+        if (!Traffic.enabled) return "O trânsito ao vivo não está configurado."
+        return try {
+            val route = routeNow()
+            val here = withContext(Dispatchers.Main) { myLocation }
+            if (route != null) {
+                val l = Traffic.describe(route.first, route.second, Traffic.along(route.first, slow = true))
+                if (l.isEmpty()) "Nada parado nem lento na rota à frente." else "Na rota: " + l.take(5).joinToString("; ") + "."
+            } else if (here != null) {
+                val l = Traffic.around(here)
+                if (l.isEmpty()) "Nada parado num raio de 8 km."
+                else "Em volta (sem rota, não sei o que está no caminho): " +
+                    l.take(4).joinToString("; ") { "${it.title.lowercase()} a ${formatDistance(it.point.distanceTo(here))}${it.detail}" } + "."
+            } else "Estou sem GPS agora."
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            "Não consegui consultar o trânsito agora (${shortReason(e)})."
+        }
     }
 
     private suspend fun jarvisSearch(q: String): String {

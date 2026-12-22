@@ -132,10 +132,10 @@ object RouteAlerts {
         return null
     }
 
-    private class Hit(val posM: Double, val bearing: Double)
+    internal class Hit(val posM: Double, val bearing: Double)
 
     /** posicao (m desde o inicio) do ponto sobre a rota, se estiver a menos de maxDist dela */
-    private fun project(route: RouteResult, p: GeoPoint, maxDist: Double): Hit? {
+    internal fun project(route: RouteResult, p: GeoPoint, maxDist: Double): Hit? {
         val pts = route.points
         var best = maxDist
         var hit: Hit? = null
