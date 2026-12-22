@@ -183,6 +183,10 @@ fun NavigationHud(
     val limit = vm.currentLimit
         ?: vm.nextAlert?.takeIf { it.first.isRadar && it.second < 400 }?.first?.limitKmh?.takeIf { it > 0 }
 
+    val r = vm.currentRoute
+    val hint = st?.nextHint
+    val near = !vm.rerouting && r != null && hint != null && hint.cmd != 1 && nearTurn(st, vm.speedKmh)
+
     Box(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         // ---- Topo: Manobra principal + "Em seguida" + Alerta à frente ----
         Column(
@@ -200,9 +204,6 @@ fun NavigationHud(
                     .shadow(10.dp, RoundedCornerShape(20.dp))
                     .border(1.dp, PanelBorder, RoundedCornerShape(20.dp)),
             ) {
-                val r = vm.currentRoute
-                val hint = st?.nextHint
-                val near = !vm.rerouting && r != null && hint != null && hint.cmd != 1 && nearTurn(st, vm.speedKmh)
                 Column {
                     if (near && st != null && r != null && hint != null) TurnView(r, hint, st) else Row(
                         Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
@@ -255,7 +256,7 @@ fun NavigationHud(
                     if (r != null && cur != null && after != null) {
                         val gap = r.cumDist[after.index.coerceAtMost(r.cumDist.size - 1)] -
                             r.cumDist[cur.index.coerceAtMost(r.cumDist.size - 1)]
-                        if (gap < 800) {
+                        if (gap < if (near) 300 else 800) {
                             HorizontalDivider(color = PanelBorder)
                             Row(
                                 Modifier
@@ -297,7 +298,8 @@ fun NavigationHud(
             }
 
             // Alerta ou radar próximo na rota
-            val alertPair = vm.nextAlert
+            // chegando numa bifurcação, só o que está em cima: o mapa ali vale mais (a voz avisa do mesmo jeito)
+            val alertPair = vm.nextAlert?.takeIf { !near || it.second < 300 }
             AnimatedVisibility(
                 visible = alertPair != null,
                 enter = slideInVertically() + fadeIn(),
@@ -310,7 +312,7 @@ fun NavigationHud(
                         modifier = Modifier.shadow(6.dp, RoundedCornerShape(14.dp)),
                     ) {
                         Row(
-                            Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                            Modifier.padding(horizontal = 16.dp, vertical = if (near) 5.dp else 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(a.emoji, fontSize = 24.sp)
@@ -320,7 +322,7 @@ fun NavigationHud(
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White,
-                                maxLines = 2,
+                                maxLines = if (near) 1 else 2,
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }

@@ -542,10 +542,10 @@ object MapLayers {
         src.setGeoJson(FeatureCollection.fromFeatures(listOf(f)))
     }
 
-    /** Seta da manobra: de 45 m antes a 55 m depois do ponto [atM] da rota. null = apaga. */
-    fun updateTurn(style: Style, route: RouteResult?, atM: Double) {
+    /** Seta da manobra: de 45 m antes a 55 m depois do ponto [atM] da rota, só à frente da moto ([alongM]). null = apaga. */
+    fun updateTurn(style: Style, route: RouteResult?, atM: Double, alongM: Double) {
         val src = style.getSourceAs<GeoJsonSource>(SRC_TURN) ?: return
-        val line = route?.let { smoothForDrawing(it.between(atM - 45, atM + 55)) }.orEmpty()
+        val line = route?.let { smoothForDrawing(it.between(maxOf(atM - 45, alongM), atM + 55)) }.orEmpty()
         if (line.size < 2) return src.setGeoJson(FeatureCollection.fromFeatures(emptyList<Feature>()))
         val tip = line.last()
         val back = line.last { it.distanceTo(tip) > 6 || it === line.first() }

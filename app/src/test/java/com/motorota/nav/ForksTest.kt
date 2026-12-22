@@ -79,6 +79,9 @@ class ForksTest {
         assertEquals(1, out.hints.size)
         assertEquals(100, out.hints[0].index); assertEquals(12, out.hints[0].others[0].angle)
         assertEquals(1000.0, out.lanes[0].atM, 15.0)
+        // rota da TomTom ganha as pistas de verdade do mapa offline
+        val back = TomTomRouter.withJunctions(tt, base)
+        assertEquals(12, back.hints[0].others[0].angle); assertEquals(1, back.junctions.size)
         // sem pista do outro lado no mapa offline, nao inventa bifurcacao
         assertTrue(TomTomRouter.enrichHints(route(emptyList()), tt).hints.isEmpty())
     }

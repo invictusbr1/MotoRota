@@ -48,21 +48,21 @@ private val Wrong = Color(0xFF566273)
 fun TurnView(route: RouteResult, hint: RouteHint, st: NavState) {
     val pass = Forks.toPass(route, hint, st.alongM)
     val lanes = Forks.lanesFor(route, hint)
-    Column(Modifier.background(Color(0xFF0D2A55)).padding(12.dp)) {
+    Column(Modifier.background(Color(0xFF0D2A55)).padding(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            ManeuverPicture(hint, pass, 118.dp)
+            ManeuverPicture(hint, pass, 100.dp)
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text(
                     if (st.distToHintM < 30) "AGORA" else formatDistance(st.distToHintM),
-                    fontSize = 42.sp, fontWeight = FontWeight.Black, color = Color.White, maxLines = 1,
+                    fontSize = 38.sp, fontWeight = FontWeight.Black, color = Color.White, maxLines = 1,
                 )
                 Text(
-                    Instructions.short(hint).replaceFirstChar { it.uppercase() },
+                    Instructions.short(hint).replace(" na bifurcação", "").replaceFirstChar { it.uppercase() },
                     fontSize = 21.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
                 if (Forks.side(hint) != 0 && pass > 0) {
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(3.dp))
                     Text(
                         if (pass == 1) "PASSE 1 ENTRADA ANTES" else "PASSE $pass ENTRADAS ANTES",
                         fontSize = 14.sp, fontWeight = FontWeight.Black, color = Color(0xFF1F1300),
@@ -73,23 +73,23 @@ fun TurnView(route: RouteResult, hint: RouteHint, st: NavState) {
         }
         if (hint.sign.isNotBlank()) {
             // igual à placa verde da rodovia: o olho procura a mesma coisa lá fora
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(8.dp))
             Text(
                 hint.sign.replace("sentido ", "").replace("pela ", "").replace(", ", "  ·  ").replaceFirstChar { it.uppercase() },
-                fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF00693E))
-                    .border(2.dp, Color.White, RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 7.dp),
+                    .border(2.dp, Color.White, RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 5.dp),
             )
         }
         if (lanes != null) {
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(8.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
                 lanes.forEach { l ->
                     Box(
-                        Modifier.weight(1f, fill = false).width(58.dp).height(46.dp).clip(RoundedCornerShape(8.dp))
+                        Modifier.weight(1f, fill = false).width(58.dp).height(40.dp).clip(RoundedCornerShape(8.dp))
                             .background(if (l.follow) Right else Color(0xFF1B2430)),
                         contentAlignment = Alignment.Center,
-                    ) { ManeuverIcon(RouteHint(0, l.cmd, 0), 34.dp, if (l.follow) Color(0xFF052E16) else Wrong) }
+                    ) { ManeuverIcon(RouteHint(0, l.cmd, 0), 32.dp, if (l.follow) Color(0xFF052E16) else Wrong) }
                 }
             }
         }

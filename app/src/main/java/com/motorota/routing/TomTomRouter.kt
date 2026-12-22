@@ -102,7 +102,7 @@ object TomTomRouter {
             return@withContext null
         }
         // mantém as estatísticas de piso do motor seguro (paralelepípedo etc.) quando a TomTom não informa
-        r.copy(badPavingM = base.badPavingM, unpavedM = maxOf(r.unpavedM, base.unpavedM), note = base.note)
+        withJunctions(r, base).copy(badPavingM = base.badPavingM, unpavedM = maxOf(r.unpavedM, base.unpavedM), note = base.note)
     }
 
     /**
@@ -158,7 +158,7 @@ object TomTomRouter {
                 "${base.mode.label}: usou mapa novo inteiro (${tt.distanceM / 1000} km, risco ${rTt.toInt()} m) " +
                     "no lugar do offline (${base.distanceM / 1000} km, risco ${rBase.toInt()} m)",
             )
-            return@withContext tt.copy(note = base.note)
+            return@withContext withJunctions(tt, base).copy(note = base.note)
         }
 
         // 3) janelas de ~25 km: onde o caminho offline "enrola" (anda bem mais que a distância em linha reta),
@@ -614,6 +614,36 @@ object TomTomRouter {
     }
 
     private val FORKS = setOf(8, 9, 17, 18)
+
+    /**
+     * O contrário: a rota é a da TomTom e ganha os cruzamentos do mapa offline onde os dois caminhos são o
+     * mesmo (antes E depois do cruzamento). Assim o desenho mostra as pistas de verdade e dá para contar entradas.
+     */
+    internal fun withJunctions(tt: RouteResult, base: RouteResult): RouteResult {
+        fun near(p: GeoPoint): Int? {
+            var best = 15.0; var at: Int? = null
+            for (i in 0 until tt.points.size - 1) {
+                val d = segDist(p, tt.points[i], tt.points[i + 1])
+                if (d < best) { best = d; at = if (p.distanceTo(tt.points[i]) <= p.distanceTo(tt.points[i + 1])) i else i + 1 }
+            }
+            return at?.takeIf { tt.points[it].distanceTo(p) < 25 }
+        }
+        val js = base.junctions.mapNotNull { j ->
+            val m = base.cumDist[j.index]
+            val after = base.points.indices.firstOrNull { base.cumDist[it] >= m + 80 } ?: return@mapNotNull null
+            val i = near(base.points[j.index]) ?: return@mapNotNull null
+            if ((0 until tt.points.size - 1).none { segDist(base.points[after], tt.points[it], tt.points[it + 1]) < 10 }) null else j.copy(index = i)
+        }.sortedBy { it.index }
+        val hints = tt.hints.map { h ->
+            val left = h.cmd == 8 || h.cmd == 17
+            if (h.cmd !in FORKS) return@map h
+            js.filter { j ->
+                kotlin.math.abs(tt.cumDist[j.index] - tt.cumDist[h.index]) < 50 &&
+                    j.others.any { kotlin.math.abs(it.angle) < 80 && (if (left) it.angle > j.angle else it.angle < j.angle) }
+            }.minByOrNull { kotlin.math.abs(tt.cumDist[it.index] - tt.cumDist[h.index]) }?.let { h.copy(angle = it.angle, others = it.others) } ?: h
+        }
+        return tt.copy(junctions = js, hints = hints)
+    }
 
     /** Converte a manobra da TomTom no código usado pelas instruções de voz (padrão BRouter). */
     internal fun cmdFor(m: String, angle: Int = 0): Int? = when (m) {

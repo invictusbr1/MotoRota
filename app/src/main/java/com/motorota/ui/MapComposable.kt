@@ -272,10 +272,11 @@ fun MapLibreMapView(
     }
 
     // Bússola e créditos do mapa logo abaixo da busca / do cartão da curva (antes ficavam escondidos atrás)
-    LaunchedEffect(map, vm.navigating) {
+    val near = vm.navigating && nearTurn(vm.navState, vm.speedKmh)
+    LaunchedEffect(map, vm.navigating, near) {
         val ui = map?.uiSettings ?: return@LaunchedEffect
         fun px(dp: Int) = with(density) { dp.dp.toPx().toInt() }
-        val top = px(if (vm.navigating) 178 else 84)
+        val top = px(if (near) 250 else if (vm.navigating) 178 else 84)
         ui.attributionGravity = android.view.Gravity.TOP or android.view.Gravity.START
         ui.setAttributionMargins(px(12), top, 0, 0)
         ui.compassGravity = android.view.Gravity.TOP or android.view.Gravity.START
@@ -319,10 +320,10 @@ fun MapLibreMapView(
         MapLayers.updateRemaining(s, r, st.progressIndex, st.snapped ?: return@LaunchedEffect)
         // seta da manobra em cima da pista: aparece perto e fica até a moto passar por ela
         val turn = st.lastHint?.takeIf { st.sinceLastM < 40 && it.cmd != 1 } ?: st.nextHint?.takeIf { nearTurn(st, vm.speedKmh) && it.cmd != 1 }
-        MapLayers.updateTurn(s, r.takeIf { turn != null }, turn?.let { r.cumDist[it.index] } ?: 0.0)
+        MapLayers.updateTurn(s, r.takeIf { turn != null }, turn?.let { r.cumDist[it.index] } ?: 0.0, st.alongM)
     }
     LaunchedEffect(style, vm.navigating) {
-        if (!vm.navigating) style?.let { MapLayers.updateTurn(it, null, 0.0) }
+        if (!vm.navigating) style?.let { MapLayers.updateTurn(it, null, 0.0, 0.0) }
     }
 
     // Enquadrar a rota inteira no planejamento (de novo se o painel mudar de altura)
@@ -400,9 +401,9 @@ private const val NAV_TILT = 56.0
 private fun follow(m: MapLibreMap, zoom: Double, tilt: Double) {
     val lc = m.locationComponent
     val h = m.height.toDouble().takeIf { it > 0 } ?: 1600.0
-    // visão de quem pilota: seta abaixo do meio e mapa bem inclinado ("sol das 3, 4 da tarde")
+    // visão de quem pilota: seta a 2/3 da tela (sobra pista à frente, abaixo do cartão) e mapa bem inclinado ("sol das 3, 4 da tarde")
     m.cancelTransitions()
-    m.moveCamera(CameraUpdateFactory.paddingTo(0.0, h * 0.34, 0.0, h * 0.12))
+    m.moveCamera(CameraUpdateFactory.paddingTo(0.0, h * 0.50, 0.0, h * 0.12))
     lc.cameraMode = CameraMode.TRACKING_GPS
     lc.tiltWhileTracking(tilt)
     lc.zoomWhileTracking(zoom)
@@ -429,6 +430,6 @@ private fun navZoom(speedKmh: Int, st: NavState?): Double {
     if (closeness(st) == 0.0) return base
     val d = if (st!!.sinceLastM < 40) 0.0 else st.distToHintM
     // o zoom que deixa a bifurcação inteira logo abaixo do cartão: cresce junto com a aproximação
-    // (72160 = metros por dp no zoom 0 no Rio; 330 dp = da moto até o cartão)
-    return (ln(72_160 * 330 / (d + 45)) / ln(2.0)).coerceIn(base, 18.4)
+    // (72160 = metros por dp no zoom 0 no Rio; 310 dp = da moto até o cartão)
+    return (ln(72_160 * 310 / (d + 45)) / ln(2.0)).coerceIn(base, 18.4)
 }
