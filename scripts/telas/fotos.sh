@@ -15,6 +15,7 @@ t() { # toca no texto/descricao que comeca com $1
 zoom() { for _ in $(seq 1 $1); do sh "cmd input tap 540 1150; sleep 0.06; cmd input tap 540 1150"; sleep 2; done; }
 gps() { adb emu geo fix $1 $2 >/dev/null; }
 
+sleep 45 # deixa o celular virtual terminar de ligar
 adb install -r -g app/build/outputs/apk/debug/app-debug.apk || exit 1
 sh settings put system time_12_24 24; sh cmd alarm set-timezone America/Sao_Paulo; sh cmd uimode night no
 sh settings put global window_animation_scale 0; sh settings put global hide_error_dialogs 1; sh input keyevent 4
@@ -32,7 +33,9 @@ adb push seg/W45_S25.rd5 /sdcard/Android/data/$P/files/brouter/segments4/ >/dev/
 sh dumpsys deviceidle whitelist +$P >/dev/null
 gps $LON $LAT; sh logcat -c
 sh am start -n $P/.MainActivity >/dev/null; for i in 1 2 3 4 5 6; do sleep 3; gps $LON $LAT; done
+dump | grep -q "responding" && t "Wait"; sleep 2
 t "Agora n" 2>/dev/null
+echo "BUSCA cpu: $(sh top -b -n 2 -d 3 -o %CPU,ARGS | grep com.motorota | tail -1)"
 foto 01_inicio 6
 zoom 1; foto 02_zoom1 7
 zoom 1; foto 03_zoom2 7
