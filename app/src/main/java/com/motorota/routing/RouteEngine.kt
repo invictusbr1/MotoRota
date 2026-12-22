@@ -6,6 +6,7 @@ import btools.router.FormatJson
 import btools.router.RoutingContext
 import btools.router.RoutingEngine
 import btools.router.RoutingParamCollector
+import com.motorota.nav.Forks
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
@@ -247,7 +248,7 @@ class RouteEngine(private val ctx: Context) {
                 val at = h.getInt(0).coerceIn(0, pts.size - 1)
                 // o motor junta manobras coladas: vale o cruzamento mais perto, até 40 m
                 val j = junctions.minByOrNull { abs(cum[it.index] - cum[at]) }?.takeIf { abs(cum[it.index] - cum[at]) < 40 }
-                hints.add(RouteHint(at, h.getInt(1), abs(h.getInt(2)), angle = if (h.getInt(2) != 0) h.optInt(4) else j?.angle ?: h.optInt(4), others = j?.others.orEmpty()))
+                hints.add(Forks.resolve(RouteHint(at, h.getInt(1), abs(h.getInt(2)), angle = h.optInt(4)), j))
             }
         }
 

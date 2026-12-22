@@ -50,6 +50,17 @@ class ForksTest {
         assertEquals("fique à direita na bifurcação", Instructions.text(h.copy(others = listOf(Branch(-20, 28), Branch(25, 6)))))
     }
 
+    @Test fun ladoCertoSaiDasPistasENaoDaCurva() {
+        fun cmd(c: Int, j: Junction) = Forks.resolve(RouteHint(0, c, 0, angle = j.angle), j).cmd
+        // casos reais do motor: BR-040 subindo a serra (curva a direita, saida mais a direita ainda) = fique a esquerda
+        assertEquals(8, cmd(6, Junction(0, 28, 30, listOf(Branch(65, 29)))))
+        // alca saindo da rodovia = "pegue a saida", nao "fique na pista"
+        assertEquals(18, cmd(6, Junction(0, 9, 27, listOf(Branch(0, 28)))))
+        assertEquals(9, cmd(6, Junction(0, 12, 29, listOf(Branch(-10, 29)))))
+        // cruzamento de outra manobra: nao mistura
+        assertTrue(Forks.resolve(RouteHint(0, 6, 0, angle = 40), Junction(0, -33, 21, listOf(Branch(-23, 6)))).others.isEmpty())
+    }
+
     @Test fun desenhoAbreAsPistasSemTrocarAOrdem() {
         val (good, others) = Forks.drawAngles(RouteHint(0, 18, 0, angle = 8, others = listOf(Branch(-2, 30), Branch(15, 27))))
         assertTrue(others[0] < good - 30 && good < others[1] - 30)

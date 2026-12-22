@@ -1,5 +1,6 @@
 package com.motorota.nav
 
+import com.motorota.routing.Junction
 import com.motorota.routing.Lane
 import com.motorota.routing.RouteHint
 import com.motorota.routing.RouteResult
@@ -12,6 +13,24 @@ object Forks {
         2, 3, 4, 8, 17 -> -1
         5, 6, 7, 9, 18 -> 1
         else -> 0
+    }
+
+    /**
+     * Junta a manobra do motor com as pistas do cruzamento e corrige o LADO: numa curva para a direita com
+     * uma saída mais à direita ainda, o motor diz "direita" e o certo é a pista da ESQUERDA. Também separa
+     * "pegue a saída" (deixa a via principal por uma alça) de "fique na pista".
+     */
+    fun resolve(h: RouteHint, j: Junction?): RouteHint {
+        // o motor às vezes soma duas manobras coladas: aí o cruzamento achado não é o da manobra
+        if (j == null || h.exit > 0 || abs(j.angle - h.angle) > 45) return h
+        val x = h.copy(angle = j.angle, others = j.others)
+        if (h.cmd !in setOf(3, 6, 8, 9) || isMiddle(x)) return x
+        val near = rivals(x)
+        if (near.isEmpty()) return x
+        val right = near.all { it.angle < j.angle }
+        // prioridade ímpar = alça (motorway_link 29, trunk_link 27...); via principal = par e maior
+        val leaves = j.prio % 2 == 1 && near.any { it.prio % 2 == 0 && it.prio > j.prio }
+        return x.copy(cmd = if (leaves) (if (right) 18 else 17) else if (right) 9 else 8)
     }
 
     /** as outras pistas que confundem: seguem para a frente e são do porte da certa (rua não disputa com rodovia) */
@@ -31,11 +50,13 @@ object Forks {
         val side = side(h)
         if (side == 0) return 0
         val at = r.cumDist[h.index.coerceIn(0, r.cumDist.size - 1)]
+        // numa bifurcação ou saída só conta alça/pista que abre em ângulo parecido; rua de 90 graus não confunde
+        val turn = h.cmd in setOf(2, 4, 5, 7)
         var last = Double.NEGATIVE_INFINITY
         return r.junctions.count { j ->
             val m = r.cumDist[j.index.coerceIn(0, r.cumDist.size - 1)]
             val exit = j.index < h.index && m > alongM && m >= at - 350 && m <= at - 25 && m - last > 12 &&
-                j.others.any { o -> (o.angle - j.angle) * side in 12..140 && o.angle * side in 5..140 }
+                j.others.any { o -> (o.angle - j.angle) * side in 12..140 && o.angle * side in 5..(if (turn) 140 else 60) && (turn || o.prio > 6) }
             if (exit) last = m
             exit
         }
