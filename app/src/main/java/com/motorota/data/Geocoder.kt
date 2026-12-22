@@ -149,7 +149,7 @@ object Geocoder {
         for (p in all) {
             val dup = out.any { o ->
                 val d = o.point.distanceTo(p.point)
-                d < 25 || (d < 150 && norm(o.name) == norm(p.name))
+                d < 25 || norm(o.name) == norm(p.name) && (d < 150 || o.area && p.area && d < 8_000)
             }
             if (!dup) out.add(p)
         }

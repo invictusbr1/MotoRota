@@ -43,7 +43,7 @@ t "Imagem de sat"; t "Tema"; sleep 2
 t "Menu"; foto 07_menu 3; t "Mapa"; foto 08_menu_mapa 3; sh input keyevent 4; sleep 1; sh input keyevent 4; sleep 2
 t "Para onde"; sleep 1; sh input text "sabenauto"; foto 09_busca 7
 sh input keyevent 4; t "Limpar"; t "Para onde"; sh input text "Petropolis"; sleep 7; sh input keyevent 4; sleep 1
-t "Petr"; for i in $(seq 1 40); do sleep 3; dump | grep -q 'INICIAR' && break; done; foto 10_rota 12
+t "Petrópolis"; for i in $(seq 1 40); do sleep 3; dump | grep -q 'INICIAR' && break; done; foto 10_rota 12
 t "INICIAR"; sleep 12
 for i in $(seq 0 14); do gps $(python3 -c "print($LON+0.00022*$i)") $(python3 -c "print($LAT+0.00016*$i)"); sleep 1; done; foto 11_navegando 1
 sh logcat -d -b crash | head -30 > $S/crash.txt; dump > $S/ultima.xml

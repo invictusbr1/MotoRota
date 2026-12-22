@@ -432,7 +432,7 @@ private fun PlanningOverlay(
                                 Column(Modifier.weight(1f)) {
                                     Text(place.name, color = Color.White, fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold)
                                     if (place.detail.isNotBlank()) {
-                                        Text(place.detail, color = TextDim, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(place.detail, color = TextDim, fontSize = 12.5.sp, lineHeight = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                     }
                                 }
                             }
