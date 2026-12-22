@@ -1,11 +1,11 @@
 #
 # MotoRota - perfil de moto com 3 modos
 #
-#   modo = 0  SEGURA      : fica nas vias principais; areas de risco sao bloqueadas (feito no app via nogos)
+#   modo = 0  SEGURA      : desvia mais de trechos perigosos; areas de risco sao bloqueadas (feito no app via nogos)
 #   modo = 1  DESEMPENHO  : prefere rodovia / pista livre, aceita rodar mais km, desvia de cidades
-#   modo = 2  RAPIDA      : menor tempo
+#   modo = 2  RAPIDA      : menor tempo por rodovia/avenida
 #
-# Em todos os modos: estrada de terra / sem pavimento so entra se nao houver alternativa.
+# Em todos os modos: rua de bairro e estrada de terra / sem pavimento so entra se nao houver alternativa.
 #
 # Baseado no perfil car-vario do BRouter (MIT).
 #
@@ -162,28 +162,17 @@ assign unpaved_penalty =
   switch is_bad_paving ( switch is_desempenho 1.5 0.6 )
   0
 
-# tipo de via
+# tipo de via: igual nos 3 modos. Rodovia > avenida > rua; rua so para chegar/sair ou sem outra opcao.
+# (medido em 9 viagens: pesos maiores que estes nao tiram mais rua e pioram Rio-Teresopolis)
 assign road_penalty =
-  switch is_desempenho
-    ( switch highway=motorway|motorway_link|trunk|trunk_link 0
-      switch highway=primary|primary_link 0.15
-      switch highway=secondary|secondary_link 0.6
-      switch highway=tertiary|tertiary_link 1.0
-      switch highway=unclassified 1.5
-      switch isresidentialorliving 2.2
-      switch highway=service 2.5
-      3 )
-  switch is_segura
-    ( switch highway=motorway|motorway_link|trunk|trunk_link|primary|primary_link 0
-      switch highway=secondary|secondary_link 0.1
-      switch highway=tertiary|tertiary_link 0.25
-      switch highway=unclassified 0.5
-      switch isresidentialorliving 0.8
-      switch highway=service 1.0
-      1.5 )
-  ( switch isresidentialorliving 0.15
-    switch highway=service 0.3
-    0 )
+  switch highway=motorway|motorway_link|trunk|trunk_link 0
+  switch highway=primary|primary_link 0.15
+  switch highway=secondary|secondary_link 0.6
+  switch highway=tertiary|tertiary_link 1.0
+  switch highway=unclassified 1.5
+  switch isresidentialorliving 2.2
+  switch highway=service 2.5
+  4
 
 # desempenho: contornar cidades (pista livre)
 assign town_penalty =

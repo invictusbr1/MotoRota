@@ -96,7 +96,7 @@ object TomTomRouter {
             return@withContext null
         }
         val r = parse(base.mode, res.text)
-        val why = if (crosses(r, risks)) "passa por área bloqueada" else rejectReason(base, r, known, zones)
+        val why = if (crosses(r, risks)) "passa por área bloqueada" else if (moreStreets(base, r)) "entra em rua" else rejectReason(base, r, known, zones)
         if (why != null) {
             Http.report("rota-tomtom", "refino descartado (${base.mode.label}): $why")
             return@withContext null
@@ -126,7 +126,7 @@ object TomTomRouter {
         fun req(travel: String) = Http.request(
             "https://api.tomtom.com/routing/1/calculateRoute/$locs/json?key=${Keys.tomtom}" +
                 "&travelMode=$travel&routeType=fastest&traffic=false&instructionsType=coded&language=pt-BR" +
-                "&routeRepresentation=polyline&computeTravelTimeFor=none&sectionType=speedLimit",
+                "&routeRepresentation=polyline&computeTravelTimeFor=none&sectionType=speedLimit&sectionType=motorway",
             readTimeoutMs = 15_000,
         )
         var res = req("motorcycle")
@@ -151,7 +151,8 @@ object TomTomRouter {
             Http.report("rota-desvio", "${base.mode.label}: caminhos iguais, mantém o desenho do mapa com as placas da TomTom")
             return@withContext enrichHints(base, tt)
         }
-        if (!blockedHit && rTt <= rBase + margin && tt.cumDist.last() <= base.cumDist.last() * 1.15) {
+        val streets = moreStreets(base, tt)
+        if (!blockedHit && !streets && rTt <= rBase + margin && tt.cumDist.last() <= base.cumDist.last() * 1.15) {
             Http.report(
                 "rota-desvio",
                 "${base.mode.label}: usou mapa novo inteiro (${tt.distanceM / 1000} km, risco ${rTt.toInt()} m) " +
@@ -160,46 +161,7 @@ object TomTomRouter {
             return@withContext tt.copy(note = base.note)
         }
 
-        // 3) mapa online guiado: a TomTom calcula com trânsito ao vivo e mapa do dia, mas passando por pontos
-        //    do caminho seguro a cada ~30 km (mantém as grandes escolhas: Arco em vez da Ponte etc.)
-        run {
-            // amostras do caminho seguro + as paradas, na ordem em que a rota passa por elas
-            val marks = ArrayList<Pair<Int, GeoPoint>>()
-            var nextG = 30_000.0
-            val total = base.cumDist.last()
-            for (i in base.points.indices) {
-                if (base.cumDist[i] >= nextG && total - base.cumDist[i] > 10_000) {
-                    marks.add(i to base.points[i]); nextG = base.cumDist[i] + 30_000
-                }
-            }
-            stopIdx.forEachIndexed { k, i -> marks.add(i to points[k + 1]) }
-            val guide = listOf(points.first()) + marks.sortedBy { it.first }.map { it.second } + points.last()
-            if (guide.size > 2 && guide.size <= 60) {
-                val gl = guide.joinToString(":") { String.format(Locale.US, "%.6f,%.6f", it.lat, it.lon) }
-                val gr = Http.request(
-                    "https://api.tomtom.com/routing/1/calculateRoute/$gl/json?key=${Keys.tomtom}" +
-                        "&travelMode=car&routeType=fastest&traffic=true&instructionsType=coded&language=pt-BR" +
-                        "&routeRepresentation=polyline&computeTravelTimeFor=none&sectionType=speedLimit",
-                    readTimeoutMs = 15_000,
-                )
-                if (gr.ok) {
-                    val g = runCatching { parse(base.mode, gr.text) }.getOrNull()
-                    if (g != null) {
-                        val rg = risky(g, known, zones, corridors)
-                        val hit = crosses(g, risks)
-                        val ok = !hit && rg <= rBase + margin && g.cumDist.last() <= base.cumDist.last() * 1.10
-                        Http.report(
-                            "rota-desvio",
-                            "${base.mode.label}: online guiado ${g.distanceM / 1000} km risco ${rg.toInt()} m x offline ${base.distanceM / 1000} km risco ${rBase.toInt()} m -> " +
-                                if (ok) "USOU ONLINE" else "ficou offline",
-                        )
-                        if (ok) return@withContext g.copy(note = base.note)
-                    }
-                }
-            }
-        }
-
-        // 4) janelas de ~25 km: onde o caminho offline "enrola" (anda bem mais que a distância em linha reta),
+        // 3) janelas de ~25 km: onde o caminho offline "enrola" (anda bem mais que a distância em linha reta),
         //    pergunta à TomTom o caminho entre o início e o fim da janela e troca se for bem mais curto e não mais arriscado.
         val n = base.points.size
         val starts = ArrayList<Int>()
@@ -226,17 +188,18 @@ object TomTomRouter {
             val saved = along - newLen
             if (newLen > along * 0.85 || saved < 1_500) continue
             val worse = risky(seg, known, zones, corridors) > risky(slice(base, a, b), known, zones, corridors) + 200 ||
-                crosses(seg, risks)
+                crosses(seg, risks) || moreStreets(slice(base, a, b), seg)
             Http.report(
                 "rota-desvio",
                 String.format(Locale.US, "janela em %.5f,%.5f: offline %.1f km x novo %.1f km%s",
-                    base.points[a].lat, base.points[a].lon, along / 1000, newLen / 1000, if (worse) " (mais risco: mantida)" else " (trocada)"),
+                    base.points[a].lat, base.points[a].lon, along / 1000, newLen / 1000, if (worse) " (mais risco ou rua: mantida)" else " (trocada)"),
             )
             if (!worse) fixes.add(Fix(a, b, seg, saved))
         }
         var out = base
         for (f in fixes.sortedByDescending { it.a }) out = splice(out, f.a, f.b, f.seg)
-        Http.report("rota-desvio", "${base.mode.label}: mapa novo inteiro mais arriscado (${rTt.toInt()} x ${rBase.toInt()} m); " +
+        Http.report("rota-desvio", "${base.mode.label}: mapa novo inteiro recusado (risco ${rTt.toInt()} x ${rBase.toInt()} m, " +
+            "${tt.distanceM / 1000} x ${base.distanceM / 1000} km${if (streets) ", entra em rua" else ""}); " +
             "$asked janelas conferidas, ${fixes.size} trocadas")
         out
     }
@@ -250,7 +213,7 @@ object TomTomRouter {
         val url = "https://api.tomtom.com/routing/1/calculateRoute/" +
             String.format(Locale.US, "%.6f,%.6f:%.6f,%.6f", pa.lat, pa.lon, pb.lat, pb.lon) +
             "/json?key=${Keys.tomtom}&travelMode=car&routeType=fastest&traffic=false&instructionsType=coded" +
-            "&language=pt-BR&routeRepresentation=polyline&computeTravelTimeFor=none&sectionType=speedLimit"
+            "&language=pt-BR&routeRepresentation=polyline&computeTravelTimeFor=none&sectionType=speedLimit&sectionType=motorway"
         val res = Http.request(url, readTimeoutMs = 10_000)
         if (!res.ok) return null
         val r = runCatching { parse(mode, res.text) }.getOrNull() ?: return null
@@ -274,20 +237,18 @@ object TomTomRouter {
         return n > 0 && near >= n * 0.95
     }
 
-    /** Pedaço a..b de uma rota, recomeçando distância/tempo/manobras do zero. */
-    private fun sub(r: RouteResult, a: Int, b: Int): RouteResult {
-        val pts = r.points.subList(a, b + 1)
-        val cum = DoubleArray(pts.size) { r.cumDist[a + it] - r.cumDist[a] }
-        val time = FloatArray(pts.size) { r.cumTime[a + it] - r.cumTime[a] }
-        val dA = r.cumDist[a]; val dB = r.cumDist[b]
-        return r.copy(
-            points = pts, cumDist = cum, cumTime = time,
-            distanceM = cum.last().toInt(), timeS = time.last().toInt(),
-            hints = r.hints.filter { it.index in (a + 1)..b }.map { it.copy(index = it.index - a) },
-            speedLimits = r.speedLimits.filter { it.endM > dA && it.startM < dB }
-                .map { SpeedSegment((it.startM - dA).coerceAtLeast(0.0), (it.endM - dA).coerceAtMost(dB - dA), it.kmh) },
-        )
-    }
+    /** O caminho novo troca rodovia/avenida por rua? Compara só onde os dois se separam (tolera 500 m: alças e acessos). */
+    internal fun moreStreets(base: RouteResult, new: RouteResult): Boolean =
+        streetsAway(new, base) > streetsAway(base, new) + 500
+
+    /** metros de rua de [r] a mais de 60 m do caminho [other] */
+    private fun streetsAway(r: RouteResult, other: RouteResult): Double =
+        (1 until r.street.size).filter { r.street[it] }.sumOf { i ->
+            val a = r.points[i - 1]; val b = r.points[i]
+            val mid = GeoPoint((a.lat + b.lat) / 2, (a.lon + b.lon) / 2)
+            val near = (1 until other.points.size).any { segDist(mid, other.points[it - 1], other.points[it]) < 60 }
+            if (near) 0.0 else r.cumDist[i] - r.cumDist[i - 1]
+        }
 
     private fun risky(r: RouteResult, known: List<KnownRisk>, zones: List<UrbanZone>, corridors: List<com.motorota.data.Corridor>): Double =
         exposure(r, known, zones) + runCatching { com.motorota.data.Corridors.hits(r, corridors).sumOf { it.lengthM } }.getOrDefault(0.0)
@@ -295,7 +256,8 @@ object TomTomRouter {
     private fun slice(r: RouteResult, a: Int, b: Int): RouteResult {
         val pts = r.points.subList(a, b + 1)
         val cum = DoubleArray(pts.size) { r.cumDist[a + it] - r.cumDist[a] }
-        return r.copy(points = pts, cumDist = cum, cumTime = FloatArray(pts.size), hints = emptyList(), speedLimits = emptyList())
+        return r.copy(points = pts, cumDist = cum, cumTime = FloatArray(pts.size), hints = emptyList(), speedLimits = emptyList(),
+            street = r.street.copyOfRange(a, b + 1))
     }
 
     /** Troca os pontos a..b da rota pelo trecho novo, refazendo distâncias, tempos, manobras e limites. */
@@ -333,6 +295,7 @@ object TomTomRouter {
             points = pts, cumDist = cum, cumTime = time,
             distanceM = cum.last().toInt(), timeS = time.last().toInt(),
             hints = hints, speedLimits = limits.sortedBy { it.startM },
+            street = r.street.copyOfRange(0, a + 1) + seg.street.drop(1) + r.street.drop(b + 1),
         )
     }
 
@@ -509,6 +472,8 @@ object TomTomRouter {
         var motorway = 0.0
         var unpaved = 0.0
         val limits = ArrayList<SpeedSegment>()
+        // a TomTom não diz o tipo da via: limite até 40 km/h (ou sem limite) fora de rodovia = rua
+        val street = BooleanArray(pts.size) { true }
         route.optJSONArray("sections")?.let { s ->
             for (i in 0 until s.length()) {
                 val sec = s.getJSONObject(i)
@@ -516,11 +481,12 @@ object TomTomRouter {
                 val b = sec.optInt("endPointIndex").coerceIn(0, pts.size - 1)
                 val len = cum[b] - cum[a]
                 when (sec.optString("sectionType")) {
-                    "MOTORWAY" -> motorway += len
+                    "MOTORWAY" -> { motorway += len; street.fill(false, a + 1, b + 1) }
                     "UNPAVED" -> unpaved += len
                     "SPEED_LIMIT" -> {
                         val v = sec.optInt("maxSpeedLimitInKmh", 0)
                         if (v > 0) limits.add(SpeedSegment(cum[a], cum[b], v))
+                        if (v > 40) street.fill(false, a + 1, b + 1)
                     }
                 }
             }
@@ -549,6 +515,7 @@ object TomTomRouter {
             hints = hints,
             speedLimits = limits.sortedBy { it.startM },
             source = "TomTom",
+            street = street,
         )
     }
 

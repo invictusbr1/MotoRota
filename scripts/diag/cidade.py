@@ -1,5 +1,5 @@
 """Quanto de cada rota e rua local, e o que a troca pela TomTom faz com isso."""
-import json, math, os, re, sys, urllib.request, urllib.error, collections
+import json, math, os, re, sys, time, urllib.request, urllib.error, collections
 KEY = os.environ.get("TOMTOM_KEY", ""); D = sys.argv[1]; MODO = ["Segura", "Desempenho", "Rapida"]
 def dist(p, q):
     return 6371000 * math.hypot(math.radians(q[1]-p[1]) * math.cos(math.radians((p[0]+q[0])/2)), math.radians(q[0]-p[0]))
@@ -21,6 +21,7 @@ def load(f):
     return pts, cum, out
 def tt(locs, extra=""):
     u = f"https://api.tomtom.com/routing/1/calculateRoute/{locs}/json?key={KEY}&travelMode=car&routeType=fastest&sectionType=speedLimit&sectionType=motorway&sectionType=urban{extra}"
+    time.sleep(1.2)
     try: r = json.load(urllib.request.urlopen(u, timeout=40))["routes"][0]
     except urllib.error.HTTPError as e: print("   TomTom HTTP", e.code, e.read()[:200].decode("utf8", "replace").replace(KEY, "***")); return None
     pts = [(p["latitude"], p["longitude"]) for l in r["legs"] for p in l["points"]]
@@ -65,6 +66,12 @@ if __name__ == "__main__":
           if not os.path.exists(f): print(MODO[m], "sem rota"); continue
           pts, cum, c = load(f); g = grid(pts, cum)
           print(f"{MODO[m]:10} offline {cum[-1]/1000:6.1f} km | {tally(cum, c)}")
+          i = 0
+          while m < 3 and i < len(c):
+              j = i
+              while j < len(c) and c[j] in ("rua", "coletora"): j += 1
+              if j > i and cum[j] - cum[i] > 1000: print(f"      rua {cum[i]/1000:.1f}-{cum[j]/1000:.1f} km: {pts[i][0]:.4f},{pts[i][1]:.4f} -> {pts[j][0]:.4f},{pts[j][1]:.4f}")
+              i = j + 1
           gu = []; nx = 30000
           for i in range(len(pts)):
               if cum[i] >= nx and cum[-1] - cum[i] > 10000: gu.append(pts[i]); nx = cum[i] + 30000
@@ -72,12 +79,14 @@ if __name__ == "__main__":
           if gu:
               fmt = lambda G: ":".join([f"{A[0]},{A[1]}"] + G + [f"{B[0]},{B[1]}"])
               cand.append(("guiado", tt(fmt([f"{p[0]:.6f},{p[1]:.6f}" for p in gu]), "&traffic=true")))
-              cand.append(("circulo", tt(fmt([f"circle({p[0]:.6f},{p[1]:.6f},300)" for p in gu]), "&traffic=true")))
           for nome, r in cand:
               if not r: continue
               tp, tc, tk, ub = r; nn = [near(g, tuple((tp[i][x]+tp[i+1][x])/2 for x in (0, 1))) for i in range(len(tk))]
               off = [d[0] > 60 for d in nn]; g2 = grid(tp, tc)
               boff = [near(g2, tuple((pts[i][x]+pts[i+1][x])/2 for x in (0, 1)))[0] > 60 for i in range(len(c))]
+              ruaT = sum(tc[i+1]-tc[i] for i in range(len(tk)) if off[i] and tk[i] in ("sem", "<=40"))
+              ruaO = sum(cum[i+1]-cum[i] for i in range(len(c)) if boff[i] and c[i] in ("rua", "coletora"))
+              print(f"      trava: rua nova {ruaT:.0f} m x rua trocada {ruaO:.0f} m -> {'RECUSA' if ruaT > ruaO + 500 else 'aceita'}")
               if m == 1 and nome == "direto":
                   for i, k in enumerate(tk):
                       if nn[i][0] < 12: conf[(c[nn[i][1]], k)] += tc[i+1] - tc[i]

@@ -70,6 +70,8 @@ data class RouteResult(
     val speedLimits: List<SpeedSegment> = emptyList(),
     /** "TomTom" (mapa online, atualizado toda semana) ou "OSM" (mapa offline do BRouter) */
     val source: String = "OSM",
+    /** street[i] = o trecho i-1 → i é rua (nem rodovia, nem avenida). Vazio = não se sabe. */
+    val street: BooleanArray = BooleanArray(0),
 )
 
 data class SpeedSegment(val startM: Double, val endM: Double, val kmh: Int)

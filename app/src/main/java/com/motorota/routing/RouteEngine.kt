@@ -197,6 +197,8 @@ class RouteEngine(private val ctx: Context) {
         var unpaved = 0L
         var badPaving = 0L
         val limits = ArrayList<SpeedSegment>()
+        val street = BooleanArray(pts.size)
+        var at = 1
         props.optJSONArray("messages")?.let { msgs ->
             val header = msgs.getJSONArray(0)
             var iDist = -1
@@ -220,6 +222,8 @@ class RouteEngine(private val ctx: Context) {
                             limits[limits.size - 1] = last.copy(endM = total.toDouble())
                         } else limits.add(SpeedSegment(start, total.toDouble(), v))
                     }
+                    val local = !MAIN_ROAD.containsMatchIn(tags)
+                    while (at < pts.size && (cum[at - 1] + cum[at]) / 2 <= total) street[at++] = local
                     if (HIGHWAY.containsMatchIn(tags)) highway += d
                     if (isUnpaved(tags)) unpaved += d
                     else if (BAD_PAVING.containsMatchIn(tags)) badPaving += d
@@ -247,12 +251,14 @@ class RouteEngine(private val ctx: Context) {
             badPavingM = badPaving.toInt(),
             hints = hints,
             speedLimits = limits,
+            street = street,
         )
     }
 
     companion object {
         private val MAXSPEED = Regex("(?:^| )maxspeed=(\\d+)")
         private val HIGHWAY = Regex("highway=(motorway|trunk|primary)")
+        private val MAIN_ROAD = Regex("highway=(motorway|trunk|primary|secondary)")
         private val UNPAVED_SURFACE =
             Regex("surface=(unpaved|gravel|ground|dirt|grass|compacted|sand|fine_gravel|earth|mud|clay|pebblestone|rock|stone|wood)\\b")
         private val BAD_PAVING = Regex("surface=(cobblestone|sett|paving_stones|grass_paver)\\b")
