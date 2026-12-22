@@ -599,7 +599,7 @@ object TomTomRouter {
             var best = 30.0; var at: Double? = null
             for (i in 0 until base.points.size - 1) {
                 val d = segDist(p, base.points[i], base.points[i + 1])
-                if (d < best && sameHeading(base, i, tt, i0)) {
+                if (d < best && sameHeading(base, i + 1, tt, i0)) {
                     best = d
                     at = (base.cumDist[i] + base.points[i].distanceTo(p)).coerceAtMost(base.cumDist[i + 1])
                 }
