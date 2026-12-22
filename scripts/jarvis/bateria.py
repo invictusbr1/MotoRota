@@ -89,11 +89,11 @@ def chat(msgs, tl):
         r = post("https://api.groq.com/openai/v1/chat/completions", {"Authorization": "Bearer " + os.environ["GROQ_KEY"]}, b)
     else:
         r = post("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", {"Authorization": "Bearer " + os.environ["GEMINI_KEY"]},
-                 {"model": MODEL, "messages": msgs, "tools": tl, "temperature": 0.6, "max_tokens": 1024})
+                 {"model": MODEL, "messages": msgs, "tools": tl, "temperature": 0.6, "max_tokens": 1024, "reasoning_effort": "minimal"})
     usado += r.get("usage", {}).get("total_tokens", 0)
     return r["choices"][0]["message"]
 
-casos = [c for c in json.load(open(os.path.dirname(os.path.abspath(__file__)) + "/casos.json", encoding="utf-8")) if GRUPO == "tudo" or c.get("g") == GRUPO]
+casos = [c for c in json.load(open(os.path.dirname(os.path.abspath(__file__)) + "/casos.json", encoding="utf-8")) if GRUPO == "tudo" or c.get("g") == GRUPO or c.get(GRUPO)]
 TL = tools(); novo = "$painel" in src or "${painel" in src
 print(f"modelo {MODEL} | {len(TL)} acoes | {len(casos)} casos | instrucoes {len(prompt('nav', novo))} letras, acoes {len(json.dumps(TL, ensure_ascii=False))} letras")
 certo = 0; pulos = 0; t0 = time.time()
@@ -108,7 +108,7 @@ for c in casos:
             msgs.append({k: v for k, v in m.items() if k in ("role", "content", "tool_calls", "extra_content")})
             for t in m["tool_calls"]:
                 f = t["function"]; chamou.append(f["name"] + "(" + ",".join(str(v) for v in json.loads(f.get("arguments") or "{}").values()) + ")")
-                msgs.append({"role": "tool", "tool_call_id": t["id"], "content": COMIDA if f["name"].startswith("buscar") and re.search("restaur|lanch|comid|padaria|caf", f.get("arguments") or "", re.I) else fk.get(f["name"], "Feito.")})
+                msgs.append({"role": "tool", "tool_call_id": t["id"], "content": "1 no caminho: Borracharia do Zé a 1,2 km daqui, na beira da rota." if "borrach" in (f.get("arguments") or "").lower() else COMIDA if f["name"].startswith("buscar") and re.search("restaur|lanch|comid|padaria|caf", f.get("arguments") or "", re.I) else fk.get(f["name"], "Feito.")})
         resp = (m.get("content") or "").strip()
     except RuntimeError as e:
         pulos += 1; print(f"PULOU   {c['p']} | {e}"); continue

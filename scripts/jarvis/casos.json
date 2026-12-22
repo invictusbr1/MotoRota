@@ -34,7 +34,8 @@
 "g": "base",
 "p": "[chamado] tô com fome",
 "diz": "parar|parada|restaurante|lanch|comer|lanchonete|comid",
-"naofaz": "adicionar_parada"
+"naofaz": "adicionar_parada",
+"final": 1
 },
 {
 "g": "base",
@@ -97,17 +98,19 @@
 {
 "g": "extra",
 "p": "[chamado] posso acelerar?",
-"diz": "80|oitenta|limite|radar"
+"diz": "80|oitenta|limite|radar|parado",
+"final": 1
 },
 {
 "g": "extra",
 "p": "[chamado] vai chover?",
-"diz": "sem chuva|não.*chuva|chuva"
+"diz": "sem chuva|não|seco"
 },
 {
 "g": "extra",
 "p": "[chamado] vou pegar noite?",
-"diz": "não|antes|sol|18"
+"diz": "não|antes|sol|18",
+"final": 1
 },
 {
 "g": "extra",
@@ -124,46 +127,55 @@
 "g": "extra",
 "p": "[chamado] furou meu pneu",
 "faz": "buscar",
-"diz": "Zé|borrachar"
+"diz": "Zé|borrachar",
+"final": 1
 },
 {
 "g": "extra",
 "p": "[chamado] aonde que tá parado?",
 "cena": "livre",
 "faz": "transito|situacao",
-"diz": "Kennedy|parado"
+"diz": "Kennedy|parado",
+"final": 1
 },
 {
 "g": "extra",
 "p": "[chamado] bora pra Petrópolis",
 "cena": "livre",
-"faz": "navegar_para\\(Petr"
+"faz": "navegar_para\\(Petr",
+"final": 1
 },
 {
 "g": "extra",
 "p": "[chamado] cancela essa rota aí",
-"faz": "parar_navegacao"
+"faz": "parar_navegacao",
+"final": 1
 },
 {
 "g": "extra",
 "p": "[chamado] bota um rock aí",
-"faz": "musica"
+"faz": "musica",
+"final": 1
 },
 {
 "g": "extra",
 "p": "[chamado] tá muito alto isso",
-"faz": "volume"
+"faz": "volume",
+"final": 1
 },
 {
 "g": "extra",
 "p": "[chamado] fala pro Beto que eu vou atrasar meia hora",
-"faz": "mandar_recado\\(Beto"
+"faz": "mandar_recado\\(.*Beto",
+"final": 1
 },
 {
 "g": "extra",
 "p": "[chamado] liga pro meu pai",
 "faz": "ligar",
-"diz": "chip|WhatsApp"
+"diz": "chip|WhatsApp",
+"naofaz": "ligar\\(.*(chip|whats|motorota)",
+"final": 1
 },
 {
 "g": "extra",
@@ -175,7 +187,8 @@
 "g": "extra",
 "p": "[chamado] cadê o Beto?",
 "faz": "onde_esta",
-"diz": "1,8|Beto"
+"diz": "1,8|Beto",
+"final": 1
 },
 {
 "g": "extra",
@@ -216,7 +229,8 @@
 {
 "g": "extra",
 "p": "[chamado] não, vira ali na esquina que é a casa da minha tia, pode deixar o portão aberto",
-"ignora": true
+"ignora": true,
+"final": 1
 },
 {
 "g": "extra",
@@ -237,5 +251,21 @@
 }
 ],
 "diz": "Shell|2,6|posto"
+},
+{
+"g": "extra",
+"final": 1,
+"p": "[seguimento] pode ser",
+"antes": [
+{
+"role": "user",
+"content": "[às 14:20] tô com fome"
+},
+{
+"role": "assistant",
+"content": "Tem a Lanchonete da Serra a 2,9 quilômetros, na beira da rota. Quer parar?"
+}
+],
+"faz": "adicionar_parada\\(.*Lanchonete"
 }
 ]

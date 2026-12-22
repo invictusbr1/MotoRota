@@ -14,19 +14,16 @@ class GroqBrain(private val tools: List<Tool>) {
     private val history = ArrayList<JSONObject>()
     /** modelo que bateu no limite (ou saiu do ar) descansa até esta hora; depois o melhor volta a ser o primeiro */
     private val restUntil = java.util.concurrent.ConcurrentHashMap<String, Long>()
-    /** modelos que não aceitam o parâmetro de raciocínio */
-    private val noReasoningParam = HashSet<String>()
-
     fun reset() = history.clear()
 
-    suspend fun ask(key: String, systemPrompt: String, userText: String): String = withContext(Dispatchers.IO) {
+    suspend fun ask(key: String, systemPrompt: String, userText: String, model: String): String = withContext(Dispatchers.IO) {
         val msgs = ArrayList<JSONObject>()
         msgs.add(JSONObject().put("role", "system").put("content", systemPrompt))
         msgs.addAll(history)
         msgs.add(JSONObject().put("role", "user").put("content", userText))
 
         repeat(6) {
-            val resp = call(key, msgs)
+            val resp = call(key, msgs, model)
             val msg = resp.optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")
                 ?: throw BrainException("O Groq não respondeu.")
             val calls = msg.optJSONArray("tool_calls")
@@ -82,51 +79,34 @@ class GroqBrain(private val tools: List<Tool>) {
         return arr
     }
 
-    private fun call(key: String, msgs: List<JSONObject>): JSONObject {
-        val models = MODELS.filter { (restUntil[it] ?: 0) < System.currentTimeMillis() }
-        var lastErr = "limite por minuto"
-        for (model in models) {
-            var attempt = 0
-            while (attempt < 2) {
-                attempt++
-                val body = JSONObject()
-                    .put("model", model)
-                    .put("messages", JSONArray(msgs))
-                    .put("tools", toolsJson())
-                    .put("tool_choice", "auto")
-                    .put("temperature", 0.6)
-                    .put("max_completion_tokens", 700) // o qwen recusa pedido acima de 1000
-                if (model.startsWith("openai/gpt-oss") && model !in noReasoningParam) body.put("reasoning_effort", "low")
-                val r = Http.request(
-                    "https://api.groq.com/openai/v1/chat/completions", "POST",
-                    mapOf("Authorization" to "Bearer $key"), body.toString(), readTimeoutMs = 15_000,
-                )
-                if (r.ok) {
-                    return JSONObject(r.text)
-                }
-                if (r.code > 0) Http.report("jarvis-groq", "$model -> ${r.code} ${r.reason()} | ${r.text.take(400)}")
-                val msg = runCatching { JSONObject(r.text).optJSONObject("error")?.optString("message") }.getOrNull().orEmpty()
-                when {
-                    r.code == 400 && msg.contains("reasoning", true) && model !in noReasoningParam -> {
-                        noReasoningParam.add(model); continue
-                    }
-                    r.code == 401 -> throw BrainException("A chave do Groq não é válida. Confira nos Ajustes.")
-                    // modelo aposentado, sem acesso, limite ou sobrecarga: tenta o próximo modelo
-                    else -> {
-                        if (r.code > 0) restUntil[model] = System.currentTimeMillis() + restMs(r.code, msg)
-                        lastErr = if (r.code < 0) r.reason() else "erro ${r.code}"
-                        break
-                    }
-                }
-            }
+    private fun call(key: String, msgs: List<JSONObject>, model: String): JSONObject {
+        if ((restUntil[model] ?: 0) > System.currentTimeMillis()) throw BrainException("Groq no limite por agora.")
+        val body = JSONObject()
+            .put("model", model)
+            .put("messages", JSONArray(msgs))
+            .put("tools", toolsJson())
+            .put("tool_choice", "auto")
+            .put("temperature", 0.6)
+            .put("max_completion_tokens", 700)
+            .put("reasoning_effort", "low")
+        val r = Http.request(
+            "https://api.groq.com/openai/v1/chat/completions", "POST",
+            mapOf("Authorization" to "Bearer $key"), body.toString(), readTimeoutMs = 15_000,
+        )
+        if (r.ok) return JSONObject(r.text)
+        if (r.code == 401) throw BrainException("A chave do Groq não é válida. Confira nos Ajustes.")
+        if (r.code > 0) {
+            Http.report("jarvis-groq", "$model -> ${r.code} ${r.reason()} | ${r.text.take(400)}")
+            val msg = runCatching { JSONObject(r.text).optJSONObject("error")?.optString("message") }.getOrNull().orEmpty()
+            restUntil[model] = System.currentTimeMillis() + restMs(r.code, msg)
         }
-        throw BrainException("Groq indisponível ($lastErr).")
+        throw BrainException("Groq indisponível (${r.reason()}).")
     }
 
     /** Teste rápido do botão "Testar o Jarvis". */
     suspend fun diagnose(key: String): String = withContext(Dispatchers.IO) {
         if (key.isBlank()) return@withContext "Groq: sem chave."
-        for (model in MODELS) {
+        for (model in listOf(BEST, SPARE)) {
             val t0 = System.currentTimeMillis()
             val body = JSONObject().put("model", model)
                 .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", "Responda só: ok")))
@@ -154,8 +134,8 @@ class GroqBrain(private val tools: List<Tool>) {
             return (((h.toLongOrNull() ?: 0) * 3600 + (min.toLongOrNull() ?: 0) * 60 + (s.toDoubleOrNull() ?: 0.0)) * 1000).toLong() + 500
         }
 
-        private val MODELS = listOf(
-            "openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b", "llama-3.3-70b-versatile",
-        )
+        // o qwen saiu: na bateria ele dizia que tocou a música ou achou o amigo sem chamar função nenhuma
+        const val BEST = "openai/gpt-oss-120b"
+        const val SPARE = "openai/gpt-oss-20b"
     }
 }

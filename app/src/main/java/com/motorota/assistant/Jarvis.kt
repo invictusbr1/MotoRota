@@ -125,20 +125,24 @@ class Jarvis(
         resumeWake()
     }
 
-    /** Groq primeiro (rápido); se não tiver chave ou falhar, Gemini. */
+    /** Do melhor para o reserva (medido em scripts/jarvis): Groq grande, Gemini, Groq pequeno. */
     private suspend fun think(prompt: String, text: String): String {
-        val g = Keys.groq
-        val k = Keys.gemini
-        if (g.isNotBlank()) {
+        val brains = buildList<suspend () -> String> {
+            if (Keys.groq.isNotBlank()) add { groq.ask(Keys.groq, prompt, text, GroqBrain.BEST) }
+            if (Keys.gemini.isNotBlank()) add { brain.ask(Keys.gemini, prompt, text) }
+            if (Keys.groq.isNotBlank()) add { groq.ask(Keys.groq, prompt, text, GroqBrain.SPARE) }
+        }
+        var err: Exception = BrainException("Sem chave de IA.")
+        for (ask in brains) {
             try {
-                return groq.ask(g, prompt, text)
+                return ask()
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
-                if (k.isBlank()) throw e
+                err = e
             }
         }
-        return brain.ask(k, prompt, text)
+        throw err
     }
 
     /** Relatório do botão "Testar o Jarvis" nos Ajustes. */

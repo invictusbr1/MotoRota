@@ -1741,7 +1741,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
             RESPONDER
             - Português do Brasil falado, como um parceiro de estrada: natural, com opinião e bom humor. A informação pedida vem na primeira frase. De 1 a 3 frases curtas. Sem listas, markdown ou emojis; números do jeito que se fala.
-            - Converse sobre qualquer assunto: história, ciência, moto, conselho, piada, contas. Nunca diga que só cuida da rota. Chame pelo nome só de vez em quando.
+            - Converse sobre qualquer assunto: história, ciência, moto, conselho, piada, contas. Nunca diga que só cuida da rota. Quase nunca diga o nome dele.
             - Pense como motociclista experiente: se houver algo no painel que mude a decisão dele (trânsito, radar, chuva, combustível, noite, cansaço), avise junto, em poucas palavras. Sono ou mal-estar: mande parar para descansar.
 
             AGIR
@@ -1752,6 +1752,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             - Mensagens: diga só de quem são; leia o texto apenas se ele pedir.
 
             VERDADE
+            - Só diga que fez algo (música, recado, parada, ligação) ou onde alguém está depois de chamar a função.
             - Nunca invente distância, tempo, radar, lugar, placar ou notícia. Diga apenas o que está no painel ou no resultado da função. Fato recente (jogo, notícia, preço, resultado) = função noticias; se ela não responder, diga que não achou.
             - Conhecimento geral você responde de cabeça; se não tiver certeza, fale isso com naturalidade. Curiosidade ou história para distrair: só o que você sabe que é verdade.
 
@@ -1792,7 +1793,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 "as opções, você pergunta, e chama de novo com a escolha.",
             mapOf(
                 "contato" to ("STRING" to "pessoa ou grupo, como o piloto falou"),
-                "meio" to ("STRING" to "chip, whatsapp ou motorota; vazio se o piloto não disse"),
+                "meio" to ("STRING" to "chip, whatsapp ou motorota, só se ELE disse; senão vazio"),
             ),
             listOf("contato"),
         ) { a -> jarvisCall(a.optString("contato"), a.optString("meio")) },
@@ -2014,7 +2015,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val contact = try { phone.findContact(who) } catch (e: PhoneActions.NeedPermission) {
             if (friend == null) return@withContext phoneAction { throw e } else null
         }
-        val v = norm(via)
+        // a IA às vezes escolhe o meio sozinha: só vale o que o piloto falou de verdade, senão pergunta
+        val said = Regex("chip|normal|telefone|operadora|whats|zap|motorota|intercom|\\bapp\\b|aplicativo|radio").containsMatchIn(norm(jarvis.heard))
+        val v = if (said) norm(via) else ""
         when {
             v.contains("motorota") || v.contains("intercom") || v.contains("app") || v.contains("radio") -> {
                 if (friend == null) "Não achei \"$who\" nos amigos do MotoRota. Amigos: ${intercom.friends.joinToString(", ") { it.name }.ifBlank { "nenhum" }}."
