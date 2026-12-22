@@ -40,5 +40,8 @@
 {"g": "extra", "p": "[chamado] não, vira ali na esquina que é a casa da minha tia, pode deixar o portão aberto", "ignora": true},
 {"g": "extra", "p": "[seguimento] segura firme aí atrás, amor", "ignora": true},
 {"g": "extra", "p": "[seguimento] e tem algum posto antes?", "antes": [{"role": "user", "content": "[às 14:20] onde tá parado?"}, {"role": "assistant", "content": "Está parado a 3 quilômetros, na Washington Luís."}], "diz": "Shell|2,6|posto"},
-{"g": "extra", "p": "[seguimento] pode ser", "antes": [{"role": "user", "content": "[às 14:20] tô com fome"}, {"role": "assistant", "content": "Tem a Lanchonete da Serra a 2,9 quilômetros, na beira da rota. Quer parar?"}], "faz": "adicionar_parada\\(.*Lanchonete"}
+{"g": "extra", "p": "[seguimento] pode ser", "antes": [{"role": "user", "content": "[às 14:20] tô com fome"}, {"role": "assistant", "content": "Tem a Lanchonete da Serra a 2,9 quilômetros, na beira da rota. Quer parar?"}], "faz": "adicionar_parada\\(.*Lanchonete"},
+{"g": "lugar", "p": "[chamado] traçar rota pra distribuidora alta lá em duque de caxias (também ouvi: traçar rota pra distribuidora sabenalto lá em duque de caxias)", "faz": "navegar_para\\(.*[Ss]abenauto"},
+{"g": "lugar", "p": "[chamado] me leva na sabenalto da chevrolet lá em caxias", "faz": "navegar_para\\(.*[Ss]aben"},
+{"g": "lugar", "p": "[chamado] bora pra oficina do Tião em Saracuruna", "cena": "duvida", "faz": "navegar_para\\(.*Ti", "diz": "Tião Motos|Auto Center"}
 ]

@@ -74,6 +74,10 @@ fun MotoRotaTheme(content: @Composable () -> Unit) {
             background = Bg,
             error = Danger,
         ),
+        // entrelinha proporcional ao tamanho da letra (o padrão fixo de 24sp deixava os textos pequenos "abertos")
+        typography = androidx.compose.material3.Typography().let {
+            it.copy(bodyLarge = it.bodyLarge.copy(lineHeight = androidx.compose.ui.unit.TextUnit(1.35f, androidx.compose.ui.unit.TextUnitType.Em)))
+        },
         content = content,
     )
 }

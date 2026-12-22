@@ -54,7 +54,7 @@ done
 
 # ---- Tocar e segurar no mapa ----
 segurar 540 1000; alive "menu do ponto"
-t "Avisar: buraco, polícia, obra…" && { sleep 2; t "Buraco"; sleep 2; alive "marcar buraco"; }
+t "Avisar perigo na via" && { sleep 2; t "Buraco"; sleep 2; alive "marcar buraco"; }
 inicio
 segurar 540 1000; t "Marcar área de risco" && { sleep 2; alive "marcar area de risco"; foto area_risco; }
 inicio

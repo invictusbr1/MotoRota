@@ -273,9 +273,7 @@ fun MapLibreMapView(
     LaunchedEffect(map, vm.navigating) {
         val ui = map?.uiSettings ?: return@LaunchedEffect
         fun px(dp: Int) = with(density) { dp.dp.toPx().toInt() }
-        val bar = androidx.core.view.ViewCompat.getRootWindowInsets(mapView)
-            ?.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars())?.top ?: 0
-        val top = bar + px(if (vm.navigating) 178 else 84)
+        val top = px(if (vm.navigating) 178 else 84)
         ui.attributionGravity = android.view.Gravity.TOP or android.view.Gravity.START
         ui.setAttributionMargins(px(12), top, 0, 0)
         ui.compassGravity = android.view.Gravity.TOP or android.view.Gravity.START

@@ -165,7 +165,8 @@ object Traffic {
             }
         }
         if (pts.isEmpty()) return null
-        val roads = p.optJSONArray("roadNumbers")?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty()
+        // às vezes vem lixo ("106\""): só vale o que tem letra
+        val roads = p.optJSONArray("roadNumbers")?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty().filter { r -> r.any { it.isLetter() } }
         val where = roads.firstOrNull() ?: p.optString("from").takeIf { it.isNotBlank() && it != "null" } ?: ""
         return LiveIncident(
             id = p.optString("id").ifBlank { "${pts[0].lat},${pts[0].lon},$cat" },

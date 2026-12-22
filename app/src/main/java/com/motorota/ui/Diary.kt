@@ -40,11 +40,18 @@ private val BR = Locale("pt", "BR")
 fun DiarySection(vm: AppViewModel, onShowOnMap: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (vm.ridden.isEmpty()) {
-            Text(
-                "Nenhuma viagem ainda. Toda vez que você navega até um destino, a viagem fica salva aqui " +
-                    "com distância, tempo, velocidades, combustível e o caminho que fez.",
-                color = TextDim, fontSize = 14.sp,
-            )
+            Column(
+                Modifier.fillMaxWidth().padding(top = 96.dp, start = 24.dp, end = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text("🏍️", fontSize = 44.sp)
+                Text("Sua primeira viagem vai aparecer aqui", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                Text(
+                    "Ao chegar num destino, o app guarda distância, tempo, velocidade, combustível e o caminho.",
+                    color = TextDim, fontSize = 14.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
+            }
         } else {
             val km = vm.ridden.sumOf { it.distM } / 1000
             Text(

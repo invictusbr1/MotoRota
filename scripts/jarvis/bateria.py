@@ -58,6 +58,7 @@ def prompt(cena, novo):
     def sub(e):
         if e in vals: return vals[e]
         if e.startswith("riderName"): return "Carlos"
+        if e.startswith("placeFinder"): return "Chevrolet Sabenauto Duque de Caxias, Xerém, CFMOTO Barra"
         if e.startswith("bike"): return "Tiger 900 Rally Pro, tanque de 20 litros, consumo estimado 19,0 km/L (margem ±10%), autonomia atual cerca de 210 km"
         raise SystemExit("variavel nova no prompt: " + e)
     out = ""; i = 0
@@ -97,11 +98,15 @@ def chat(msgs, tl):
     return r["choices"][0]["message"]
 
 casos = [c for c in json.load(open(os.path.dirname(os.path.abspath(__file__)) + "/casos.json", encoding="utf-8")) if GRUPO == "tudo" or c.get("g") == GRUPO or c.get(GRUPO)]
-TL = tools(); NOMES = [t["function"]["name"] for t in TL]; novo = "$painel" in src or "${painel" in src
+TL = tools(); NOMES = [t["function"]["name"] for t in TL]
+DUVIDA = "Não achei exatamente \"oficina do Tião\" e NÃO tracei rota. Parecidos: Tião Motos (14 km · Rua Uruguaiana, 50 - Saracuruna); Auto Center Tiago (15 km · Saracuruna). Pergunte se é algum desses; se ele disser qual, chame navegar_para com o nome completo da lista."
+novo = "$painel" in src or "${painel" in src
 print(f"modelo {MODEL} | {len(TL)} acoes | {len(casos)} casos | instrucoes {len(prompt('nav', novo))} letras, acoes {len(json.dumps(TL, ensure_ascii=False))} letras")
 certo = 0; pulos = 0; t0 = time.time()
 for c in casos:
-    cena = c.get("cena", "nav"); fk = fake(cena, novo); chamou = []
+    cena = c.get("cena", "nav"); fk = fake(cena, novo)
+    if cena == "duvida": fk["navegar_para"] = DUVIDA
+    chamou = []
     msgs = [{"role": "system", "content": prompt(cena, novo)}] + c.get("antes", []) + [{"role": "user", "content": c["p"]}]
     u0 = usado
     try:

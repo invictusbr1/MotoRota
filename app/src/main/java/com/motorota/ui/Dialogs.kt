@@ -113,7 +113,10 @@ private fun ActionRowButton(
 fun LongPressDialog(vm: AppViewModel, p: GeoPoint, onReport: () -> Unit, onDismiss: () -> Unit) {
     var askRadius by remember { mutableStateOf(false) }
     val near = vm.riskNear(p)
-    val coords = String.format(Locale.US, "%.5f, %.5f", p.lat, p.lon)
+    // nome da rua diz mais que coordenada; sem internet fica a coordenada
+    val where by androidx.compose.runtime.produceState(String.format(Locale.US, "%.5f, %.5f", p.lat, p.lon), p) {
+        runCatching { com.motorota.data.Geocoder.reverse(p) }.getOrNull()?.let { value = it }
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -125,7 +128,7 @@ fun LongPressDialog(vm: AppViewModel, p: GeoPoint, onReport: () -> Unit, onDismi
                     color = Color.White,
                     fontWeight = FontWeight.Bold,
                 )
-                Text(coords, color = TextDim, fontSize = 12.sp)
+                Text(where, color = TextDim, fontSize = 13.sp)
             }
         },
         text = {
@@ -149,7 +152,7 @@ fun LongPressDialog(vm: AppViewModel, p: GeoPoint, onReport: () -> Unit, onDismi
                     }
                     ActionRowButton(
                         icon = Icons.Rounded.ReportProblem,
-                        text = "Avisar: buraco, polícia, obra…",
+                        text = "Avisar perigo na via",
                         containerColor = Color(0xFF7C2D12),
                         iconTint = Color(0xFFFDBA74),
                     ) {
