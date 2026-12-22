@@ -41,9 +41,10 @@ class GroqBrain(private val tools: List<Tool>) {
                 val fn = c.optJSONObject("function") ?: continue
                 val name = fn.optString("name")
                 val args = runCatching { JSONObject(fn.optString("arguments").ifBlank { "{}" }) }.getOrDefault(JSONObject())
+                args.keys().asSequence().toList().filter { args.isNull(it) }.forEach { args.remove(it) }
                 val tool = tools.firstOrNull { it.name == name }
                 val result = try {
-                    tool?.run?.invoke(args) ?: "Função desconhecida."
+                    tool?.run?.invoke(args) ?: unknownTool(name, tools)
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -66,7 +67,11 @@ class GroqBrain(private val tools: List<Tool>) {
         val arr = JSONArray()
         for (t in tools) {
             val props = JSONObject()
-            t.params.forEach { (k, v) -> props.put(k, JSONObject().put("type", v.first.lowercase()).put("description", v.second)) }
+            t.params.forEach { (k, v) ->
+                // o Groq recusa a resposta inteira (400) se o modelo mandar null num campo opcional que não aceita null
+                val type: Any = v.first.lowercase().let { if (k in t.required) it else JSONArray(listOf(it, "null")) }
+                props.put(k, JSONObject().put("type", type).put("description", v.second))
+            }
             val params = JSONObject().put("type", "object").put("properties", props)
             if (t.required.isNotEmpty()) params.put("required", JSONArray(t.required))
             arr.put(
@@ -79,7 +84,7 @@ class GroqBrain(private val tools: List<Tool>) {
         return arr
     }
 
-    private fun call(key: String, msgs: List<JSONObject>, model: String): JSONObject {
+    private fun call(key: String, msgs: List<JSONObject>, model: String, retry: Boolean = true): JSONObject {
         if ((restUntil[model] ?: 0) > System.currentTimeMillis()) throw BrainException("Groq no limite por agora.")
         val body = JSONObject()
             .put("model", model)
@@ -94,11 +99,12 @@ class GroqBrain(private val tools: List<Tool>) {
             mapOf("Authorization" to "Bearer $key"), body.toString(), readTimeoutMs = 15_000,
         )
         if (r.ok) return JSONObject(r.text)
+        if (r.code == 400 && retry) return call(key, msgs, model, retry = false) // chamada de função malfeita: de novo costuma acertar
         if (r.code == 401) throw BrainException("A chave do Groq não é válida. Confira nos Ajustes.")
         if (r.code > 0) {
             Http.report("jarvis-groq", "$model -> ${r.code} ${r.reason()} | ${r.text.take(400)}")
             val msg = runCatching { JSONObject(r.text).optJSONObject("error")?.optString("message") }.getOrNull().orEmpty()
-            restUntil[model] = System.currentTimeMillis() + restMs(r.code, msg)
+            if (r.code != 400) restUntil[model] = System.currentTimeMillis() + restMs(r.code, msg)
         }
         throw BrainException("Groq indisponível (${r.reason()}).")
     }

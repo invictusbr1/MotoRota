@@ -16,6 +16,10 @@ class Tool(
     val run: suspend (JSONObject) -> String,
 )
 
+/** O modelo errou o nome da função: diz quais existem, para ele tentar de novo em vez de inventar o resultado. */
+internal fun unknownTool(name: String, tools: List<Tool>) =
+    "ERRO: a função $name não existe e nada foi feito. Chame uma destas: ${tools.joinToString(", ") { it.name }}."
+
 class BrainException(message: String) : Exception(message)
 
 /**
@@ -59,7 +63,7 @@ class Brain(private val tools: List<Tool>) {
                 val args = c.optJSONObject("args") ?: JSONObject()
                 val tool = tools.firstOrNull { it.name == name }
                 val result = try {
-                    tool?.run?.invoke(args) ?: "Função desconhecida."
+                    tool?.run?.invoke(args) ?: unknownTool(name, tools)
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     throw e
                 } catch (e: Exception) {

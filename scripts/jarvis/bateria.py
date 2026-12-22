@@ -20,6 +20,9 @@ def tools():
             for k, ty, d in re.findall(r'"(\w+)" to \("(\w+)" to ((?:"(?:[^"\\]|\\.)*"(?:\s*\+\s*)?)+)\)', rest[pi:]):
                 props[k] = {"type": ty.lower(), "description": strings(d)}
             r = re.search(r"\n\s*listOf\(([^)]*)\)", rest[pi:]); req = re.findall(r'"(\w+)"', r.group(1)) if r else []
+        if PROV == "groq":
+            for k, v in props.items():
+                if k not in req: v["type"] = [v["type"], "null"]
         p = {"type": "object", "properties": props}
         if req: p["required"] = req
         out.append({"type": "function", "function": {"name": m.group(1), "description": desc, "parameters": p}})
@@ -94,7 +97,7 @@ def chat(msgs, tl):
     return r["choices"][0]["message"]
 
 casos = [c for c in json.load(open(os.path.dirname(os.path.abspath(__file__)) + "/casos.json", encoding="utf-8")) if GRUPO == "tudo" or c.get("g") == GRUPO or c.get(GRUPO)]
-TL = tools(); novo = "$painel" in src or "${painel" in src
+TL = tools(); NOMES = [t["function"]["name"] for t in TL]; novo = "$painel" in src or "${painel" in src
 print(f"modelo {MODEL} | {len(TL)} acoes | {len(casos)} casos | instrucoes {len(prompt('nav', novo))} letras, acoes {len(json.dumps(TL, ensure_ascii=False))} letras")
 certo = 0; pulos = 0; t0 = time.time()
 for c in casos:
@@ -107,8 +110,8 @@ for c in casos:
             if not m.get("tool_calls"): break
             msgs.append({k: v for k, v in m.items() if k in ("role", "content", "tool_calls", "extra_content")})
             for t in m["tool_calls"]:
-                f = t["function"]; chamou.append(f["name"] + "(" + ",".join(str(v) for v in json.loads(f.get("arguments") or "{}").values()) + ")")
-                msgs.append({"role": "tool", "tool_call_id": t["id"], "content": "1 no caminho: Borracharia do Zé a 1,2 km daqui, na beira da rota." if "borrach" in (f.get("arguments") or "").lower() else COMIDA if f["name"].startswith("buscar") and re.search("restaur|lanch|comid|padaria|caf", f.get("arguments") or "", re.I) else fk.get(f["name"], "Feito.")})
+                f = t["function"]; chamou.append(f["name"] + "(" + ",".join(str(v) for v in json.loads(f.get("arguments") or "{}").values() if v is not None) + ")")
+                msgs.append({"role": "tool", "tool_call_id": t["id"], "content": "1 no caminho: Borracharia do Zé a 1,2 km daqui, na beira da rota." if "borrach" in (f.get("arguments") or "").lower() else COMIDA if f["name"].startswith("buscar") and re.search("restaur|lanch|comid|padaria|caf", f.get("arguments") or "", re.I) else (fk.get(f["name"], "Feito.") if f["name"] in NOMES else f"ERRO: a função {f['name']} não existe e nada foi feito. Chame uma destas: {', '.join(NOMES)}.")})
         resp = (m.get("content") or "").strip()
     except RuntimeError as e:
         pulos += 1; print(f"PULOU   {c['p']} | {e}"); continue

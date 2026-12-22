@@ -136,14 +136,16 @@
 "cena": "livre",
 "faz": "transito|situacao",
 "diz": "Kennedy|parado",
-"final": 1
+"final": 1,
+"fim2": 1
 },
 {
 "g": "extra",
 "p": "[chamado] bora pra Petrópolis",
 "cena": "livre",
 "faz": "navegar_para\\(Petr",
-"final": 1
+"final": 1,
+"fim2": 1
 },
 {
 "g": "extra",
@@ -161,7 +163,8 @@
 "g": "extra",
 "p": "[chamado] tá muito alto isso",
 "faz": "volume",
-"final": 1
+"final": 1,
+"fim2": 1
 },
 {
 "g": "extra",
@@ -230,7 +233,8 @@
 "g": "extra",
 "p": "[chamado] não, vira ali na esquina que é a casa da minha tia, pode deixar o portão aberto",
 "ignora": true,
-"final": 1
+"final": 1,
+"fim2": 1
 },
 {
 "g": "extra",
@@ -266,6 +270,7 @@
 "content": "Tem a Lanchonete da Serra a 2,9 quilômetros, na beira da rota. Quer parar?"
 }
 ],
-"faz": "adicionar_parada\\(.*Lanchonete"
+"faz": "adicionar_parada\\(.*Lanchonete",
+"fim2": 1
 }
 ]
