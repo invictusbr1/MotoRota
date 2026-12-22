@@ -283,7 +283,7 @@ fun NavigationHud(
             // Aviso de perda temporária de sinal GPS (ex.: túnel)
             AnimatedVisibility(visible = vm.gpsLost, enter = fadeIn(), exit = fadeOut()) {
                 Surface(
-                    color = Color(0xEB78350F),
+                    color = Color(0xFF78350F),
                     shape = RoundedCornerShape(12.dp),
                 ) {
                     Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -303,7 +303,7 @@ fun NavigationHud(
             ) {
                 alertPair?.let { (a, d) ->
                     Surface(
-                        color = if (a.isRadar) Color(0xF2991B1B) else Color(0xF2B45309),
+                        color = if (a.isRadar) Color(0xFF991B1B) else Color(0xFFB45309),
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.shadow(6.dp, RoundedCornerShape(14.dp)),
                     ) {

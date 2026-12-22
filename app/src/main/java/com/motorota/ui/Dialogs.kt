@@ -140,7 +140,7 @@ fun LongPressDialog(vm: AppViewModel, p: GeoPoint, onReport: () -> Unit, onDismi
                         containerColor = NavGreen,
                         contentColor = Color(0xFF042617),
                     ) {
-                        vm.goTo(Waypoint(p, "Ponto no mapa ($coords)")); onDismiss()
+                        vm.goTo(Waypoint(p, "Ponto no mapa ($where)")); onDismiss()
                     }
                     if (vm.destination != null) {
                         ActionRowButton(icon = Icons.Rounded.Place, text = "Passar por aqui", iconTint = Color(0xFF60A5FA)) {
@@ -148,7 +148,7 @@ fun LongPressDialog(vm: AppViewModel, p: GeoPoint, onReport: () -> Unit, onDismi
                         }
                     }
                     ActionRowButton(icon = Icons.Rounded.MyLocation, text = "Sair daqui (definir partida)", iconTint = NavGreen) {
-                        vm.setOriginHere(Waypoint(p, "Partida ($coords)")); onDismiss()
+                        vm.setOriginHere(Waypoint(p, "Partida ($where)")); onDismiss()
                     }
                     ActionRowButton(
                         icon = Icons.Rounded.ReportProblem,
