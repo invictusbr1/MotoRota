@@ -1,0 +1,49 @@
+#!/bin/bash
+# Abre o app num celular virtual (GitHub Actions) e fotografa as telas, para avaliar o visual de verdade.
+P=com.motorota; S=/tmp/telas; mkdir -p $S
+LON=-43.3117; LAT=-22.7858   # centro de Duque de Caxias
+sh() { adb shell "$@"; }
+dump() { sh uiautomator dump /sdcard/u.xml >/dev/null 2>&1; sh cat /sdcard/u.xml; }
+foto() { sleep "${2:-1}"; adb exec-out screencap -p > "$S/$1.png"; echo "foto $1"; }
+t() { # toca no texto/descricao que comeca com $1
+  for _ in 1 2 3 4 5; do
+    b=$(dump | grep -oE "(text|content-desc)=\"$1[^\"]*\"[^>]*bounds=\"[^\"]*\"" | head -1 | grep -oE 'bounds="[^"]*"' | grep -oE '[0-9]+' | tr '\n' ' ')
+    [ -n "$b" ] && break; sleep 2
+  done
+  [ -z "$b" ] && { echo "NAO ACHEI: $1"; return 1; }
+  set -- $b; sh input tap $(( ($1+$3)/2 )) $(( ($2+$4)/2 )); }
+zoom() { for _ in $(seq 1 $1); do sh "cmd input tap 540 1150; sleep 0.06; cmd input tap 540 1150"; sleep 2; done; }
+gps() { adb emu geo fix $1 $2 >/dev/null; }
+
+adb install -r -g app/build/outputs/apk/debug/app-debug.apk || exit 1
+sh settings put system time_12_24 24; sh cmd alarm set-timezone America/Sao_Paulo; sh cmd uimode night no
+sh settings put global window_animation_scale 0
+cat > /tmp/preferencias.xml <<X
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map><boolean name="boas_vindas_ok" value="true"/><boolean name="dica_vista" value="true"/><boolean name="jarvis_escuta" value="false"/>
+<boolean name="tela_limpa_v1" value="true"/><boolean name="pin_jarvis_v1" value="true"/><string name="nome_piloto">Teste</string><string name="jarvis_voz3">celular</string>
+<set name="botoes_mapa"><string>jarvis</string><string>tema</string><string>satelite</string></set></map>
+X
+adb push /tmp/preferencias.xml /data/local/tmp/p.xml >/dev/null
+sh "run-as $P mkdir -p shared_prefs; run-as $P sh -c 'cat /data/local/tmp/p.xml > shared_prefs/preferencias.xml'"
+sh mkdir -p /sdcard/Android/data/$P/files/brouter/segments4
+adb push seg/W45_S25.rd5 /sdcard/Android/data/$P/files/brouter/segments4/ >/dev/null
+sh dumpsys deviceidle whitelist +$P >/dev/null
+gps $LON $LAT; sh logcat -c
+sh am start -n $P/.MainActivity >/dev/null; for i in 1 2 3 4 5 6; do sleep 3; gps $LON $LAT; done
+t "Agora n" 2>/dev/null
+foto 01_inicio 6
+zoom 1; foto 02_zoom1 7
+zoom 1; foto 03_zoom2 7
+zoom 1; foto 04_zoom3 7
+t "Tema\|Modo\|Trocar" ; foto 05_noite 4
+t "Sat"; foto 06_satelite 8
+t "Sat"; t "Tema\|Modo\|Trocar"; sleep 2
+t "Menu"; foto 07_menu 3; t "Mapa"; foto 08_menu_mapa 3; sh input keyevent 4; sleep 1; sh input keyevent 4; sleep 2
+t "Para onde"; sleep 1; sh input text "sabenauto"; foto 09_busca 7
+sh input keyevent 4; t "Limpar"; t "Para onde"; sh input text "Petropolis"; sleep 7; sh input keyevent 4; sleep 1
+t "Petr"; for i in $(seq 1 40); do sleep 3; dump | grep -q 'INICIAR' && break; done; foto 10_rota 12
+t "INICIAR"; sleep 12
+for i in $(seq 0 14); do gps $(python3 -c "print($LON+0.00022*$i)") $(python3 -c "print($LAT+0.00016*$i)"); sleep 1; done; foto 11_navegando 1
+sh logcat -d -b crash | head -30 > $S/crash.txt; dump > $S/ultima.xml
+ls -la $S
