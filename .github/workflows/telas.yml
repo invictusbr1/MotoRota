@@ -1,6 +1,8 @@
 name: Fotos das telas
 on:
   workflow_dispatch:
+    inputs:
+      telas: { description: 'tudo ou nav (so bifurcacoes)', default: tudo }
 permissions:
   contents: write
 jobs:
@@ -33,7 +35,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash scripts/telas/fotos.sh
+          script: TELAS=${{ inputs.telas }} bash scripts/telas/fotos.sh
       - name: Guarda as fotos no ramo "telas"
         if: always()
         run: |
