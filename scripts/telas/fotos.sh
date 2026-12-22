@@ -26,7 +26,8 @@ cat > /tmp/preferencias.xml <<X
 X
 adb push /tmp/preferencias.xml /data/local/tmp/p.xml >/dev/null
 sh "run-as $P mkdir -p shared_prefs; run-as $P sh -c 'cat /data/local/tmp/p.xml > shared_prefs/preferencias.xml'"
-sh mkdir -p /sdcard/Android/data/$P/files/brouter/segments4
+# a pasta tem de ser criada pelo próprio app, senão ele não consegue escrever nela e fecha
+gps $LON $LAT; sh am start -n $P/.MainActivity >/dev/null; sleep 12; sh am force-stop $P
 adb push seg/W45_S25.rd5 /sdcard/Android/data/$P/files/brouter/segments4/ >/dev/null
 sh dumpsys deviceidle whitelist +$P >/dev/null
 gps $LON $LAT; sh logcat -c
@@ -36,9 +37,9 @@ foto 01_inicio 6
 zoom 1; foto 02_zoom1 7
 zoom 1; foto 03_zoom2 7
 zoom 1; foto 04_zoom3 7
-t "Tema\|Modo\|Trocar" ; foto 05_noite 4
-t "Sat"; foto 06_satelite 8
-t "Sat"; t "Tema\|Modo\|Trocar"; sleep 2
+t "Tema" ; foto 05_noite 4
+t "Imagem de sat"; foto 06_satelite 8
+t "Imagem de sat"; t "Tema"; sleep 2
 t "Menu"; foto 07_menu 3; t "Mapa"; foto 08_menu_mapa 3; sh input keyevent 4; sleep 1; sh input keyevent 4; sleep 2
 t "Para onde"; sleep 1; sh input text "sabenauto"; foto 09_busca 7
 sh input keyevent 4; t "Limpar"; t "Para onde"; sh input text "Petropolis"; sleep 7; sh input keyevent 4; sleep 1
