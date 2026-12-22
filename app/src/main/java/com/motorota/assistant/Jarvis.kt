@@ -125,20 +125,24 @@ class Jarvis(
         resumeWake()
     }
 
-    /** Groq primeiro (rápido); se não tiver chave ou falhar, Gemini. */
+    /** Do melhor para o reserva (medido em scripts/jarvis): Groq grande, Gemini, Groq pequeno. */
     private suspend fun think(prompt: String, text: String): String {
-        val g = Keys.groq
-        val k = Keys.gemini
-        if (g.isNotBlank()) {
+        val brains = buildList<suspend () -> String> {
+            if (Keys.groq.isNotBlank()) add { groq.ask(Keys.groq, prompt, text, GroqBrain.BEST) }
+            if (Keys.gemini.isNotBlank()) add { brain.ask(Keys.gemini, prompt, text) }
+            if (Keys.groq.isNotBlank()) add { groq.ask(Keys.groq, prompt, text, GroqBrain.SPARE) }
+        }
+        var err: Exception = BrainException("Sem chave de IA.")
+        for (ask in brains) {
             try {
-                return groq.ask(g, prompt, text)
+                return ask()
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
-                if (k.isBlank()) throw e
+                err = e
             }
         }
-        return brain.ask(k, prompt, text)
+        throw err
     }
 
     /** Relatório do botão "Testar o Jarvis" nos Ajustes. */
@@ -319,12 +323,6 @@ class Jarvis(
         }
     }
 
-    private fun isGoodbye(t: String): Boolean {
-        val s = t.lowercase()
-        return s == "nada" || s.startsWith("nada não") || s.startsWith("deixa") || s.startsWith("cancela") ||
-            s.startsWith("esquece") || s == "obrigado" || s == "valeu" || s == "obrigado jarvis" ||
-            s == "valeu jarvis" || s.startsWith("tchau") || s == "só isso" || s == "é só isso"
-    }
 
     /** Tira marcações que ficariam estranhas faladas (asteriscos, listas...). */
     private fun clean(s: String) = s.replace(Regex("[*#_`]"), "").replace(Regex("\\s+"), " ").trim()
@@ -359,5 +357,14 @@ class Jarvis(
         busy?.cancel()
         prepareJob?.cancel()
         wake.release()
+    }
+
+    companion object {
+        private val BYE = Regex(
+            "(nada( não)?|deixa( pra lá| quieto| isso)?|cancela|esquece( isso)?|(muito )?obrigado|valeu|tchau|(é )?só isso)( jarvis)?",
+        )
+
+        /** Só a despedida inteira encerra: "cancela a rota" e "deixa eu ligar pro meu pai" são pedidos. */
+        internal fun isGoodbye(t: String): Boolean = BYE.matches(t.lowercase().replace(Regex("[.,!?]"), "").trim())
     }
 }

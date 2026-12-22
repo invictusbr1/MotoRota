@@ -25,6 +25,8 @@ data class LiveIncident(
     val where: String,
     /** linha inteira da ocorrência (para conferir se é a MESMA pista da rota) */
     val pts: List<GeoPoint> = emptyList(),
+    /** "por 2,1 km, atraso de 9 min, na BR-040 (de X até Y)": o que o Jarvis conta quando perguntam */
+    val detail: String = "",
 )
 
 /**
@@ -38,10 +40,10 @@ object Traffic {
     @Volatile var partial = false; private set
 
     private const val FIELDS =
-        "{incidents{type,geometry{type,coordinates},properties{id,iconCategory,magnitudeOfDelay,events{description},from,to,roadNumbers}}}"
+        "{incidents{type,geometry{type,coordinates},properties{id,iconCategory,magnitudeOfDelay,events{description},from,to,roadNumbers,length,delay}}}"
 
     /** Devolve as ocorrencias que ficam em cima da rota. Lanca excecao se nao tiver internet. */
-    suspend fun along(route: RouteResult): List<LiveIncident> = withContext(Dispatchers.IO) {
+    suspend fun along(route: RouteResult, slow: Boolean = false): List<LiveIncident> = withContext(Dispatchers.IO) {
         if (!enabled || route.points.size < 2) return@withContext emptyList()
         val found = LinkedHashMap<String, LiveIncident>()
         val boxes = boxes(route.points)
@@ -68,7 +70,7 @@ object Traffic {
             ok++
             val arr = JSONObject(json).optJSONArray("incidents") ?: continue
             for (i in 0 until arr.length()) {
-                val inc = parse(arr.getJSONObject(i)) ?: continue
+                val inc = parse(arr.getJSONObject(i), slow) ?: continue
                 if (inc.id in found) continue
                 if (distToRoute(route.points, inc.point) > 20.0) continue
                 if (inc.isClosure && !sameRoad(route.points, inc.pts)) {
@@ -85,6 +87,31 @@ object Traffic {
         partial = ok < boxes.size
         found.values.toList()
     }
+
+    /** Ocorrências (com trânsito lento) em volta de um ponto, da mais perto para a mais longe. */
+    suspend fun around(p: GeoPoint, radiusM: Double = 8_000.0): List<LiveIncident> = withContext(Dispatchers.IO) {
+        val dLat = radiusM / 111_000; val dLon = dLat / cos(Math.toRadians(p.lat))
+        val arr = JSONObject(fetch(doubleArrayOf(p.lon - dLon, p.lat - dLat, p.lon + dLon, p.lat + dLat))).optJSONArray("incidents")
+            ?: return@withContext emptyList()
+        (0 until arr.length()).mapNotNull { parse(arr.getJSONObject(it), slow = true) }.sortedBy { it.point.distanceTo(p) }
+    }
+
+    /**
+     * Conta para o Jarvis ONDE está cada ocorrência à frente na rota. A linha da TomTom segue o sentido do
+     * trânsito: se ela anda para trás na nossa rota, é a pista contrária e não entra.
+     */
+    fun describe(route: RouteResult, fromM: Double, list: List<LiveIncident>): List<String> = list.mapNotNull { i ->
+        val a = com.motorota.nav.RouteAlerts.project(route, i.pts.firstOrNull() ?: i.point, 40.0)?.posM
+        val b = com.motorota.nav.RouteAlerts.project(route, i.pts.lastOrNull() ?: i.point, 40.0)?.posM
+        if (a != null && b != null && b < a) return@mapNotNull null
+        val start = a ?: com.motorota.nav.RouteAlerts.project(route, i.point, 40.0)?.posM ?: return@mapNotNull null
+        val end = maxOf(b ?: start, start)
+        when {
+            start > fromM + 100 -> start to "${i.title.lowercase()} a ${com.motorota.routing.formatDistance(start - fromM)} daqui${i.detail}"
+            end > fromM -> start to "${i.title.lowercase()} bem aqui onde o piloto está${i.detail}"
+            else -> null
+        }
+    }.sortedBy { it.first }.map { it.second }
 
     private fun fetch(b: DoubleArray): String {
         val url = "https://api.tomtom.com/traffic/services/5/incidentDetails" +
@@ -106,7 +133,7 @@ object Traffic {
         }
     }
 
-    private fun parse(o: JSONObject): LiveIncident? {
+    internal fun parse(o: JSONObject, slow: Boolean = false): LiveIncident? {
         val p = o.optJSONObject("properties") ?: return null
         val cat = p.optInt("iconCategory", 0)
         val magnitude = p.optInt("magnitudeOfDelay", 0)
@@ -116,7 +143,8 @@ object Traffic {
             3 -> Triple("⚠️", "Perigo na pista", "perigo na pista")
             4 -> Triple("🌧️", "Chuva forte", "chuva forte")
             5 -> Triple("🧊", "Pista escorregadia", "pista escorregadia")
-            6 -> if (magnitude >= 3) Triple("🚗", "Trânsito parado", "trânsito parado") else return null
+            6 -> if (magnitude >= 3) Triple("🚗", "Trânsito parado", "trânsito parado")
+                else if (slow && magnitude in 1..2) Triple("🚗", "Trânsito lento", "trânsito lento") else return null
             7 -> Triple("🚧", "Faixa interditada", "faixa interditada")
             8 -> Triple("⛔", "Via interditada", "via interditada")
             9 -> Triple("🚧", "Obras", "obras na pista")
@@ -149,6 +177,14 @@ object Traffic {
             isClosure = cat == 8 || magnitude == 4,
             where = where,
             pts = pts,
+            detail = buildString {
+                val len = p.optDouble("length", 0.0); val delay = p.optInt("delay", 0) / 60
+                if (len >= 100) append(", por ${com.motorota.routing.formatDistance(len)}")
+                if (delay > 0) append(", atraso de $delay min")
+                roads.firstOrNull()?.let { append(", na $it") }
+                val ends = listOf(p.optString("from"), p.optString("to")).filter { it.isNotBlank() && it != "null" }
+                if (ends.isNotEmpty()) append(ends.joinToString(" até ", " (", ")"))
+            },
         )
     }
 

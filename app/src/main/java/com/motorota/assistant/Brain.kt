@@ -16,6 +16,10 @@ class Tool(
     val run: suspend (JSONObject) -> String,
 )
 
+/** O modelo errou o nome da função: diz quais existem, para ele tentar de novo em vez de inventar o resultado. */
+internal fun unknownTool(name: String, tools: List<Tool>) =
+    "ERRO: a função $name não existe e nada foi feito. Chame uma destas: ${tools.joinToString(", ") { it.name }}."
+
 class BrainException(message: String) : Exception(message)
 
 /**
@@ -24,7 +28,8 @@ class BrainException(message: String) : Exception(message)
  */
 class Brain(private val tools: List<Tool>) {
     private val history = ArrayList<JSONObject>()
-    private var workingModel: String? = null
+    /** modelos que não existem nesta conta: não tenta de novo */
+    private val missing = HashSet<String>()
     /** null = ainda não sabe; true/false = já descobriu qual serviço do Google funciona com a chave */
     private var useVertex: Boolean? = null
     /** nível de raciocínio que cada modelo aceita (descoberto na prática e memorizado) */
@@ -58,7 +63,7 @@ class Brain(private val tools: List<Tool>) {
                 val args = c.optJSONObject("args") ?: JSONObject()
                 val tool = tools.firstOrNull { it.name == name }
                 val result = try {
-                    tool?.run?.invoke(args) ?: "Função desconhecida."
+                    tool?.run?.invoke(args) ?: unknownTool(name, tools)
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -105,7 +110,7 @@ class Brain(private val tools: List<Tool>) {
     }
 
     private fun call(key: String, systemPrompt: String, contents: List<JSONObject>): JSONObject {
-        val models = listOfNotNull(workingModel) + MODELS.filter { it != workingModel }
+        val models = MODELS.filter { it !in missing }
         var lastErr = "sem resposta"
         for (model in models) {
             var attempt = 0
@@ -131,7 +136,6 @@ class Brain(private val tools: List<Tool>) {
                 when {
                     r.ok -> {
                         if (useVertex == null) useVertex = first
-                        workingModel = model
                         return JSONObject(r.text)
                     }
                     // o modelo não aceitou esse nível de raciocínio: tenta o próximo nível (minimal -> low -> sem config)
@@ -151,6 +155,7 @@ class Brain(private val tools: List<Tool>) {
                         break
                     }
                     r.code == 404 || (r.code == 400 && r.text.contains("model", ignoreCase = true) && !r.text.contains("API key", ignoreCase = true)) -> {
+                        missing.add(model)
                         lastErr = "modelo $model indisponível"
                         break
                     }
@@ -205,7 +210,6 @@ class Brain(private val tools: List<Tool>) {
                     ?.takeIf { it.isNotBlank() } ?: text.take(90)
                 if (code in 200..299) {
                     useVertex = vertex
-                    workingModel = model
                     lines.add("✓ $nome · $model funcionou (${ms / 1000.0}s)")
                     val ok = lines.joinToString("\n")
                     com.motorota.data.Http.report("jarvis-teste", ok)

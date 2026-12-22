@@ -1,0 +1,34 @@
+name: Bateria de testes do Jarvis
+
+on:
+  workflow_dispatch:
+    inputs:
+      grupo:
+        description: "base, extra ou tudo"
+        default: base
+      alvo:
+        description: "groq:modelo ou gemini:modelo"
+        default: "groq:openai/gpt-oss-120b"
+      versao:
+        description: "commit do app a testar (vazio = atual)"
+        default: ""
+
+jobs:
+  teste:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Bateria
+        env:
+          GROQ_KEY: ${{ secrets.GROQ_KEY }}
+          GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
+          VERSAO: ${{ inputs.versao }}
+          GRUPO: ${{ inputs.grupo }}
+          ALVO: ${{ inputs.alvo }}
+        run: |
+          F=app/src/main/java/com/motorota/AppViewModel.kt
+          [ -n "$VERSAO" ] && git show "$VERSAO:$F" > /tmp/A.kt && F=/tmp/A.kt
+          python3 scripts/jarvis/bateria.py "$F" "$GRUPO" "$ALVO"
+
