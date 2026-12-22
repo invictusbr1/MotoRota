@@ -200,8 +200,11 @@ fun NavigationHud(
                     .shadow(10.dp, RoundedCornerShape(20.dp))
                     .border(1.dp, PanelBorder, RoundedCornerShape(20.dp)),
             ) {
+                val r = vm.currentRoute
+                val hint = st?.nextHint
+                val near = !vm.rerouting && r != null && hint != null && hint.cmd != 1 && nearTurn(st, vm.speedKmh)
                 Column {
-                    Row(
+                    if (near && st != null && r != null && hint != null) TurnView(r, hint, st) else Row(
                         Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -212,7 +215,7 @@ fun NavigationHud(
                                 .background(Blue.copy(alpha = 0.18f)),
                             contentAlignment = Alignment.Center,
                         ) {
-                            ManeuverIcon(st?.nextHint, size = 44.dp, tint = Color(0xFF60A5FA))
+                            ManeuverPicture(hint, 0, 56.dp)
                         }
                         Spacer(Modifier.width(16.dp))
                         Column(Modifier.weight(1f)) {
@@ -247,8 +250,7 @@ fun NavigationHud(
                     }
 
                     // "Em seguida" quando a próxima manobra está a menos de 800 m da atual
-                    val r = vm.currentRoute
-                    val cur = st?.nextHint
+                    val cur = hint
                     val after = if (r != null && cur != null) r.hints.firstOrNull { it.index > cur.index } else null
                     if (r != null && cur != null && after != null) {
                         val gap = r.cumDist[after.index.coerceAtMost(r.cumDist.size - 1)] -
@@ -262,7 +264,7 @@ fun NavigationHud(
                                     .padding(horizontal = 16.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Text("Em seguida", fontSize = 13.sp, color = TextDim, fontWeight = FontWeight.Medium)
+                                Text(if (gap < 200) "Logo depois" else "Em seguida", fontSize = 13.sp, color = TextDim, fontWeight = FontWeight.Medium)
                                 Spacer(Modifier.width(10.dp))
                                 ManeuverIcon(after, size = 22.dp, tint = Color.White)
                                 Spacer(Modifier.width(8.dp))

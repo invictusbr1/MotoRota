@@ -21,6 +21,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.motorota.AppViewModel
+import com.motorota.nav.NavState
 import com.motorota.routing.GeoPoint
 import com.motorota.routing.Mode
 import org.maplibre.android.camera.CameraPosition
@@ -35,6 +36,7 @@ import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import kotlin.math.abs
 import kotlin.math.hypot
+import kotlin.math.ln
 
 @SuppressLint("MissingPermission")
 @Composable
@@ -216,10 +218,10 @@ fun MapLibreMapView(
         }
         if (vm.navigating && vm.following) {
             // se alguma animação (ex.: enquadrar a rota) desfez a inclinação, põe de volta
-            if (m.locationComponent.isLocationComponentActivated && abs(m.cameraPosition.tilt - NAV_TILT) > 6) {
-                m.locationComponent.tiltWhileTracking(NAV_TILT, 900)
+            if (m.locationComponent.isLocationComponentActivated && abs(m.cameraPosition.tilt - navTilt(vm.navState)) > 4) {
+                m.locationComponent.tiltWhileTracking(navTilt(vm.navState), 900)
             }
-            val target = navZoom(vm.speedKmh, vm.navState?.distToHintM)
+            val target = navZoom(vm.speedKmh, vm.navState)
             if ((abs(target - m.cameraPosition.zoom) > 0.3 && abs(target - currentZoom) > 0.05) ||
                 abs(target - m.cameraPosition.zoom) > 1.0
             ) {
@@ -243,9 +245,9 @@ fun MapLibreMapView(
         val lc = m.locationComponent
         if (vm.navigating) {
             wasNavigating = true
-            currentZoom = navZoom(vm.speedKmh, vm.navState?.distToHintM)
+            currentZoom = navZoom(vm.speedKmh, vm.navState)
             if (lc.isLocationComponentActivated) {
-                follow(m, currentZoom)
+                follow(m, currentZoom, navTilt(vm.navState))
             } else {
                 vm.myLocation?.let {
                     m.animateCamera(
@@ -284,9 +286,9 @@ fun MapLibreMapView(
     LaunchedEffect(vm.recenterRequest) {
         if (vm.recenterRequest == 0 || !vm.navigating) return@LaunchedEffect
         val m = map ?: return@LaunchedEffect
-        currentZoom = navZoom(vm.speedKmh, vm.navState?.distToHintM)
+        currentZoom = navZoom(vm.speedKmh, vm.navState)
         if (m.locationComponent.isLocationComponentActivated) {
-            follow(m, currentZoom)
+            follow(m, currentZoom, navTilt(vm.navState))
         }
     }
 
@@ -315,6 +317,12 @@ fun MapLibreMapView(
         val r = vm.currentRoute ?: return@LaunchedEffect
         if (!vm.navigating) return@LaunchedEffect
         MapLayers.updateRemaining(s, r, st.progressIndex, st.snapped ?: return@LaunchedEffect)
+        // seta da manobra em cima da pista: aparece perto e fica até a moto passar por ela
+        val turn = st.lastHint?.takeIf { st.sinceLastM < 40 && it.cmd != 1 } ?: st.nextHint?.takeIf { nearTurn(st, vm.speedKmh) && it.cmd != 1 }
+        MapLayers.updateTurn(s, r.takeIf { turn != null }, turn?.let { r.cumDist[it.index] } ?: 0.0)
+    }
+    LaunchedEffect(style, vm.navigating) {
+        if (!vm.navigating) style?.let { MapLayers.updateTurn(it, null, 0.0) }
     }
 
     // Enquadrar a rota inteira no planejamento (de novo se o painel mudar de altura)
@@ -389,26 +397,38 @@ private fun minRouteDist(pts: List<GeoPoint>, p: GeoPoint): Double {
 /** inclinação do mapa navegando (0 = visto de cima, 60 = o máximo deitado) */
 private const val NAV_TILT = 56.0
 
-private fun follow(m: MapLibreMap, zoom: Double) {
+private fun follow(m: MapLibreMap, zoom: Double, tilt: Double) {
     val lc = m.locationComponent
     val h = m.height.toDouble().takeIf { it > 0 } ?: 1600.0
     // visão de quem pilota: seta abaixo do meio e mapa bem inclinado ("sol das 3, 4 da tarde")
     m.cancelTransitions()
     m.moveCamera(CameraUpdateFactory.paddingTo(0.0, h * 0.34, 0.0, h * 0.12))
     lc.cameraMode = CameraMode.TRACKING_GPS
-    lc.tiltWhileTracking(NAV_TILT)
+    lc.tiltWhileTracking(tilt)
     lc.zoomWhileTracking(zoom)
 }
 
-private fun navZoom(speedKmh: Int, distToManeuverM: Double?): Double {
-    // mais aberto (estilo Waze): cidade ~16,6; estrada rápida ~15,4; chegando na curva aproxima um pouco
+/** A manobra está perto? (450 m, ou 16 s na estrada) É quando a tela muda para o modo "aproximação". */
+fun nearTurn(st: NavState?, speedKmh: Int): Boolean =
+    st?.nextHint != null && st.distToHintM < maxOf(450.0, speedKmh / 3.6 * 16)
+
+/** 0 = longe da manobra, 1 = em cima dela. Segura 40 m depois de passar, para não afastar no meio da curva. */
+private fun closeness(st: NavState?): Double = when {
+    st == null -> 0.0
+    st.sinceLastM < 40 && st.lastHint?.cmd != 1 -> 1.0
+    st.nextHint == null || st.nextHint.cmd == 1 -> 0.0
+    else -> ((450 - st.distToHintM) / 300).coerceIn(0.0, 1.0)
+}
+
+/** Deitado, pistas lado a lado parecem uma só: chegando na bifurcação o mapa levanta e mostra de cima. */
+private fun navTilt(st: NavState?): Double = NAV_TILT - 30 * closeness(st)
+
+private fun navZoom(speedKmh: Int, st: NavState?): Double {
+    // mais aberto (estilo Waze): cidade ~16,6; estrada rápida ~15,4
     val base = 16.6 - ((speedKmh - 30).coerceIn(0, 80) / 80.0) * 1.2
-    // chegando na manobra aproxima bem, para dar para ver qual pista/saída pegar
-    val z = when {
-        distToManeuverM == null -> 0.0
-        distToManeuverM < 180 -> 1.3
-        distToManeuverM < 350 -> 0.7
-        else -> 0.0
-    }
-    return (base + z).coerceAtMost(18.0)
+    if (closeness(st) == 0.0) return base
+    val d = if (st!!.sinceLastM < 40) 0.0 else st.distToHintM
+    // o zoom que deixa a bifurcação inteira logo abaixo do cartão: cresce junto com a aproximação
+    // (72160 = metros por dp no zoom 0 no Rio; 330 dp = da moto até o cartão)
+    return (ln(72_160 * 330 / (d + 45)) / ln(2.0)).coerceIn(base, 18.4)
 }

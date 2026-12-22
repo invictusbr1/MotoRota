@@ -49,6 +49,7 @@ object MapLayers {
     private const val SRC_RADARS = "mr-radars"
     private const val SRC_HAZARDS = "mr-hazards"
     private const val SRC_POIS = "mr-pois"
+    private const val SRC_TURN = "mr-turn"
     private const val SRC_SAT = "mr-sat"
     private const val LAYER_SAT = "mr-sat-layer"
     // Esri World Imagery: foto aérea de alta resolução (dá para ver rua, carro e telhado nas cidades)
@@ -404,6 +405,38 @@ object MapLayers {
             ).withFilter(selected).apply { minZoom = 11.5f }
         )
 
+        // Seta grande da manobra, pintada em cima da pista certa (só perto dela)
+        style.addSource(GeoJsonSource(SRC_TURN))
+        style.addImage("mr-turn-head", turnHeadBitmap())
+        below(
+            LineLayer("mr-turn-casing", SRC_TURN).withProperties(
+                PropertyFactory.lineColor("#0B1220"),
+                PropertyFactory.lineWidth(zoomWidth(4f, 12f, 25f)),
+                PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
+                PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
+            )
+        )
+        below(
+            LineLayer("mr-turn-line", SRC_TURN).withProperties(
+                PropertyFactory.lineColor("#FFFFFF"),
+                PropertyFactory.lineWidth(zoomWidth(2.5f, 8f, 17f)),
+                PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
+                PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
+            )
+        )
+        below(
+            SymbolLayer("mr-turn-tip", SRC_TURN).withProperties(
+                PropertyFactory.iconImage("mr-turn-head"),
+                PropertyFactory.iconRotate(Expression.get("b")),
+                PropertyFactory.iconSize(Expression.interpolate(Expression.linear(), Expression.zoom(),
+                    Expression.stop(14, 0.45f), Expression.stop(18, 1f))),
+                PropertyFactory.iconAllowOverlap(true),
+                PropertyFactory.iconIgnorePlacement(true),
+                PropertyFactory.iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP),
+                PropertyFactory.iconPitchAlignment(Property.ICON_PITCH_ALIGNMENT_MAP),
+            ).withFilter(Expression.has("b"))
+        )
+
         addPoiLayers(style)
 
         // Radares: só aparecem em zoom urbano/rodoviário próximo para manter o mapa limpo
@@ -506,6 +539,35 @@ object MapLayers {
         val f = Feature.fromGeometry(LineString.fromLngLats(near.map { Point.fromLngLat(it.lon, it.lat) }))
             .apply { addBooleanProperty("sel", true) }
         src.setGeoJson(FeatureCollection.fromFeatures(listOf(f)))
+    }
+
+    /** Seta da manobra: de 45 m antes a 55 m depois do ponto [atM] da rota. null = apaga. */
+    fun updateTurn(style: Style, route: RouteResult?, atM: Double) {
+        val src = style.getSourceAs<GeoJsonSource>(SRC_TURN) ?: return
+        val line = route?.let { smoothForDrawing(it.between(atM - 45, atM + 55)) }.orEmpty()
+        if (line.size < 2) return src.setGeoJson(FeatureCollection.fromFeatures(emptyList<Feature>()))
+        val tip = line.last()
+        val back = line.last { it.distanceTo(tip) > 6 || it === line.first() }
+        val b = Math.toDegrees(kotlin.math.atan2((tip.lon - back.lon) * cos(Math.toRadians(tip.lat)), tip.lat - back.lat))
+        src.setGeoJson(FeatureCollection.fromFeatures(listOf(
+            Feature.fromGeometry(LineString.fromLngLats(line.map { Point.fromLngLat(it.lon, it.lat) })),
+            Feature.fromGeometry(Point.fromLngLat(tip.lon, tip.lat)).apply { addNumberProperty("b", b) },
+        )))
+    }
+
+    /** ponta da seta da manobra: triângulo branco com contorno escuro, apontando para cima */
+    private fun turnHeadBitmap(): Bitmap {
+        val size = 150
+        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val path = Path().apply { moveTo(75f, 18f); lineTo(134f, 100f); lineTo(16f, 100f); close() }
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeJoin = Paint.Join.ROUND }
+        Canvas(bmp).apply {
+            paint.style = Paint.Style.STROKE; paint.strokeWidth = 24f; paint.color = android.graphics.Color.parseColor("#0B1220")
+            drawPath(path, paint)
+            paint.style = Paint.Style.FILL; paint.color = android.graphics.Color.WHITE
+            drawPath(path, paint)
+        }
+        return bmp
     }
 
     fun updateRisks(style: Style, risks: List<RiskArea>) {

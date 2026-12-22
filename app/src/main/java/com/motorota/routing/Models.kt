@@ -93,6 +93,19 @@ data class RouteResult(
     val lanes: List<LaneSection> = emptyList(),
 )
 
+/** Pedaço da rota entre duas distâncias (m), cortado exatamente nelas. */
+fun RouteResult.between(fromM: Double, toM: Double): List<GeoPoint> {
+    val a = fromM.coerceIn(0.0, cumDist.last()); val b = toM.coerceIn(0.0, cumDist.last())
+    if (b - a < 1) return emptyList()
+    fun at(m: Double): GeoPoint {
+        val i = (cumDist.indexOfFirst { it >= m }).coerceAtLeast(1)
+        val t = if (cumDist[i] > cumDist[i - 1]) (m - cumDist[i - 1]) / (cumDist[i] - cumDist[i - 1]) else 0.0
+        val p = points[i - 1]; val q = points[i]
+        return GeoPoint(p.lat + (q.lat - p.lat) * t, p.lon + (q.lon - p.lon) * t)
+    }
+    return listOf(at(a)) + points.indices.filter { cumDist[it] > a && cumDist[it] < b }.map { points[it] } + at(b)
+}
+
 data class SpeedSegment(val startM: Double, val endM: Double, val kmh: Int)
 
 fun haversine(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
