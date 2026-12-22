@@ -168,9 +168,9 @@ assign road_penalty =
   switch highway=motorway|motorway_link|trunk|trunk_link 0
   switch highway=primary|primary_link 0.15
   switch highway=secondary|secondary_link 0.6
-  switch highway=tertiary|tertiary_link 2.2
-  switch highway=unclassified 2.5
-  switch isresidentialorliving 3
+  switch highway=tertiary|tertiary_link 1.8
+  switch highway=unclassified 1.5
+  switch isresidentialorliving 2.2
   switch highway=service 2.5
   4
 

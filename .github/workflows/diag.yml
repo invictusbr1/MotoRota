@@ -27,6 +27,6 @@ jobs:
           python3 scripts/diag/riscos.py > riscos.txt
           javac -cp $JAR -d out scripts/diag/RouteBatch.java
           cp scripts/diag/var/*.brf prof/
-          for v in A B D E; do mkdir -p saida/$v; java -Xmx3g -cp $JAR:out RouteBatch seg prof/$v.brf riscos.txt scripts/diag/rotas.txt saida/$v; done
+          for v in B F G H; do mkdir -p saida/$v; java -Xmx3g -cp $JAR:out RouteBatch seg prof/$v.brf riscos.txt scripts/diag/rotas.txt saida/$v; done
       - name: Analise
         run: python3 scripts/diag/variantes.py saida
