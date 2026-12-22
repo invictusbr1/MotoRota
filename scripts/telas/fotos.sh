@@ -53,3 +53,5 @@ t "INICIAR"; sleep 12
 for i in $(seq 0 14); do gps $(python3 -c "print($LON+0.00022*$i)") $(python3 -c "print($LAT+0.00016*$i)"); sleep 1; done; foto 11_navegando 1
 sh logcat -d -b crash | head -30 > $S/crash.txt; dump > $S/ultima.xml
 ls -la $S
+if grep -q "FATAL EXCEPTION" $S/crash.txt; then echo "BUSCA O APP FECHOU"; grep -m3 -A4 "FATAL" $S/crash.txt; exit 1; fi
+echo "BUSCA sem fechar"

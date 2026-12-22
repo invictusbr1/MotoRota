@@ -74,12 +74,16 @@ fun MotoRotaTheme(content: @Composable () -> Unit) {
             background = Bg,
             error = Danger,
         ),
-        // entrelinha proporcional ao tamanho da letra (o padrão fixo de 24sp deixava os textos pequenos "abertos")
-        typography = androidx.compose.material3.Typography().let {
-            it.copy(bodyLarge = it.bodyLarge.copy(lineHeight = androidx.compose.ui.unit.TextUnit(1.35f, androidx.compose.ui.unit.TextUnitType.Em)))
-        },
-        content = content,
-    )
+    ) {
+        // entrelinha proporcional ao tamanho da letra (o padrão fixo de 24sp deixava os textos pequenos "abertos").
+        // Aqui e não na typography: o rótulo dos campos de texto anima entre estilos em sp e fecha o app com em.
+        androidx.compose.material3.ProvideTextStyle(
+            androidx.compose.material3.LocalTextStyle.current.copy(
+                lineHeight = androidx.compose.ui.unit.TextUnit(1.35f, androidx.compose.ui.unit.TextUnitType.Em),
+            ),
+            content,
+        )
+    }
 }
 
 @Composable
