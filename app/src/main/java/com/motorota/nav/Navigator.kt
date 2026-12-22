@@ -21,6 +21,9 @@ data class NavState(
     val alongM: Double = 0.0,
     /** Posição da moto projetada sobre a rota (onde a linha azul começa) */
     val snapped: GeoPoint? = null,
+    /** Última manobra feita e há quantos metros */
+    val lastHint: RouteHint? = null,
+    val sinceLastM: Double = Double.MAX_VALUE,
 )
 
 /**
@@ -86,7 +89,10 @@ class Navigator(val route: RouteResult) {
         val next = route.hints.firstOrNull { it.index > safeIdx }
         val distHint = next?.let { route.cumDist[it.index.coerceAtMost(route.cumDist.size - 1)] - along } ?: remaining
 
+        val done = route.hints.lastOrNull { it.index <= safeIdx }
         return NavState(
+            lastHint = done,
+            sinceLastM = done?.let { along - route.cumDist[it.index.coerceAtMost(route.cumDist.size - 1)] } ?: Double.MAX_VALUE,
             nextHint = next,
             distToHintM = distHint.coerceAtLeast(0.0),
             remainingM = remaining,
@@ -106,26 +112,56 @@ class Navigator(val route: RouteResult) {
     }
 
     /**
-     * Devolve a frase a ser falada agora (ou null). Avisa em 3 momentos:
-     * longe (conforme a velocidade), perto (~250 m) e na hora (~65 m).
+     * Devolve a frase a ser falada agora (ou null). Avisa em 3 momentos: longe, perto e na hora.
+     * Perto e na hora são por TEMPO: a 100 km/h, 70 m são 2,5 s, tarde demais para mudar de faixa.
      */
     fun speechFor(state: NavState, speedMs: Float): String? {
+        confirm(state)?.let { return it }
         val hint = state.nextHint ?: return null
         val d = state.distToHintM
         val farDist = if (speedMs > 22) 1500.0 else if (speedMs > 14) 800.0 else 450.0
         val level = when {
-            d <= 70 -> 3
-            d <= 280 -> 2
-            d <= farDist && d > 280 && hint.cmd != 1 -> 1
+            d <= maxOf(70.0, speedMs * 4.5) -> 3
+            d <= maxOf(280.0, speedMs * 14.0) -> 2
+            d <= farDist && hint.cmd != 1 -> 1
             else -> 0
         }
         if (level == 0) return null
         val last = announced[hint.index] ?: 0
         if (level <= last) return null
         announced[hint.index] = level
-        val action = Instructions.text(hint)
-        return if (level == 3) action.replaceFirstChar { it.uppercase() }
-        else "Em ${spokenDistance(d)}, $action"
+        val then = chained(hint, speedMs)
+        if (level == 3) return "Agora, ${Instructions.short(hint)}$then."
+        if (level == 1) return "Em ${spokenDistance(d)}, ${Instructions.text(hint)}."
+        val pass = Forks.toPass(route, hint, state.alongM)
+        val side = if (Forks.side(hint) < 0) "à esquerda" else "à direita"
+        val count = when (pass) {
+            0 -> ""
+            1 -> " Passe a primeira entrada. É a segunda $side."
+            2 -> " Passe duas entradas. É a terceira $side."
+            else -> "" // contar mais que isso pilotando confunde: aí vale o mapa
+        }
+        val lanes = Forks.lanesFor(route, hint)?.let { Forks.lanesText(it) }?.let { " ${it.replaceFirstChar { c -> c.uppercase() }}." }.orEmpty()
+        return "Em ${spokenDistance(d)}, ${Instructions.text(hint)}$then.$count$lanes"
+    }
+
+    /** ", e logo depois ..." quando a manobra seguinte vem colada (menos de 8 s) */
+    private fun chained(h: RouteHint, speedMs: Float): String {
+        val after = route.hints.firstOrNull { it.index > h.index && it.cmd != 1 } ?: return ""
+        val gap = route.cumDist[after.index.coerceAtMost(route.cumDist.size - 1)] - route.cumDist[h.index.coerceAtMost(route.cumDist.size - 1)]
+        return if (gap < maxOf(120.0, speedMs * 8.0)) ", e logo depois ${Instructions.short(after)}" else ""
+    }
+
+    /**
+     * Depois de uma bifurcação, tira a dúvida: "Isso mesmo". Só a 200 m dela, quando as pistas já se
+     * afastaram o bastante para o GPS saber em qual a moto está.
+     */
+    private fun confirm(st: NavState): String? {
+        val h = st.lastHint ?: return null
+        if (h.cmd !in setOf(3, 6, 8, 9, 17, 18) || (announced[h.index] ?: 0) !in 1..3) return null
+        if (st.sinceLastM !in 200.0..500.0 || st.offRouteM > 15 || st.distToHintM < 1500) return null
+        announced[h.index] = 4
+        return "Isso mesmo, caminho certo. Siga por ${spokenDistance(st.distToHintM)}."
     }
 
     /** Aviso falado de radar / alerta que está à frente na rota. */
@@ -174,7 +210,10 @@ object Instructions {
     /** frase da manobra + placa (sentido/rua) quando o mapa informa */
     fun text(h: RouteHint): String = base(h) + if (h.sign.isNotBlank() && h.cmd != 1) ", ${h.sign}" else ""
 
-    private fun base(h: RouteHint): String = when (h.cmd) {
+    /** só a manobra, sem a placa: para a hora de virar */
+    fun short(h: RouteHint): String = base(h)
+
+    private fun base(h: RouteHint): String = if (Forks.isMiddle(h)) "siga pela pista do meio" else when (h.cmd) {
         1 -> "siga em frente"
         2 -> "vire à esquerda"
         3 -> "fique na pista da esquerda"

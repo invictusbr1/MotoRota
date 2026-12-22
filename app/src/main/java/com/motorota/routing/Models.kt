@@ -46,7 +46,22 @@ data class RouteHint(
     val exit: Int,
     /** placa/rua da manobra (mapa da TomTom): "Linha Amarela / Barra", "BR-040" ... */
     val sign: String = "",
+    /** ângulo da pista certa em relação a quem chega (0 = reto, + = direita) */
+    val angle: Int = 0,
+    /** as OUTRAS pistas por onde se poderia seguir ali (as erradas) */
+    val others: List<Branch> = emptyList(),
 )
+
+/** Uma pista que sai do cruzamento. [prio] é o tipo da via no BRouter (30 rodovia ... 20 vicinal, 6 rua). */
+data class Branch(val angle: Int, val prio: Int)
+
+/** Cruzamento por onde a rota passa: a pista certa e as outras. */
+data class Junction(val index: Int, val angle: Int, val prio: Int, val others: List<Branch>)
+
+/** Uma faixa da pista: para onde a seta pintada aponta (mesmo código das manobras) e se serve para a rota. */
+data class Lane(val cmd: Int, val follow: Boolean)
+
+data class LaneSection(val atM: Double, val lanes: List<Lane>)
 
 data class RouteResult(
     val mode: Mode,
@@ -72,7 +87,24 @@ data class RouteResult(
     val source: String = "OSM",
     /** street[i] = o trecho i-1 → i é rua (nem rodovia, nem avenida). Vazio = não se sabe. */
     val street: BooleanArray = BooleanArray(0),
+    /** todos os cruzamentos do caminho (mapa offline), para contar as entradas antes da certa */
+    val junctions: List<Junction> = emptyList(),
+    /** faixas da pista (TomTom), pela distância em que a faixa decide */
+    val lanes: List<LaneSection> = emptyList(),
 )
+
+/** Pedaço da rota entre duas distâncias (m), cortado exatamente nelas. */
+fun RouteResult.between(fromM: Double, toM: Double): List<GeoPoint> {
+    val a = fromM.coerceIn(0.0, cumDist.last()); val b = toM.coerceIn(0.0, cumDist.last())
+    if (b - a < 1) return emptyList()
+    fun at(m: Double): GeoPoint {
+        val i = (cumDist.indexOfFirst { it >= m }).coerceAtLeast(1)
+        val t = if (cumDist[i] > cumDist[i - 1]) (m - cumDist[i - 1]) / (cumDist[i] - cumDist[i - 1]) else 0.0
+        val p = points[i - 1]; val q = points[i]
+        return GeoPoint(p.lat + (q.lat - p.lat) * t, p.lon + (q.lon - p.lon) * t)
+    }
+    return listOf(at(a)) + points.indices.filter { cumDist[it] > a && cumDist[it] < b }.map { points[it] } + at(b)
+}
 
 data class SpeedSegment(val startM: Double, val endM: Double, val kmh: Int)
 

@@ -53,6 +53,7 @@ public final class OsmTrack {
   private CompactLongMap<OsmPathElementHolder> detourMap;
 
   public VoiceHintList voiceHints;
+  public List<String> junctions;
 
   public String message = null;
   public List<String> messageList = null;
@@ -519,6 +520,23 @@ public final class OsmTrack {
         } */
       }
       node = node.origin;
+    }
+
+    // MotoRota: em cada cruzamento, o ângulo da pista certa e das outras por onde se poderia seguir
+    // (sem contramão e sem acesso de serviço/garagem), em ordem de viagem
+    junctions = new ArrayList<>();
+    for (int k = inputs.size() - 1; k >= 0; k--) {
+      VoiceHint in = inputs.get(k);
+      if (in.badWays == null || in.goodWay == null || in.oldWay == null) continue;
+      StringBuilder sb = new StringBuilder();
+      for (MessageData w : in.badWays) {
+        boolean road = w.priorityclassifier > 6 || (w.classifiermask & 32) != 0;
+        if (w.isBadOneway() || !road) continue;
+        sb.append(sb.length() == 0 ? "" : ",").append((int) w.turnangle).append(',').append(w.priorityclassifier);
+      }
+      if (sb.length() > 0) {
+        junctions.add("[" + in.indexInTrack + "," + (int) in.goodWay.turnangle + "," + in.goodWay.priorityclassifier + "," + sb + "]");
+      }
     }
 
     int transportMode = voiceHints.transportMode();

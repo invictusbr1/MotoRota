@@ -1,6 +1,9 @@
 name: Fotos das telas
 on:
   workflow_dispatch:
+    inputs:
+      telas: { description: 'tudo ou nav (so bifurcacoes)', default: tudo }
+      destino: { description: 'barra ou petropolis', default: barra }
 permissions:
   contents: write
 jobs:
@@ -33,9 +36,9 @@ jobs:
           arch: x86_64
           profile: pixel_6
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash scripts/telas/fotos.sh
+          script: DEST=${{ inputs.destino }} TELAS=${{ inputs.telas }} bash scripts/telas/fotos.sh
       - name: Guarda as fotos no ramo "telas"
         if: always()
         run: |
           cd /tmp/telas && git init -q -b telas && git config user.name bot && git config user.email bot@users.noreply.github.com
-          git add -A && git commit -qm "fotos" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" telas
+          git add -A && git commit -qm "fotos" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" telas:telas${{ inputs.destino == 'petropolis' && '2' || '' }}

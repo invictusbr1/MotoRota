@@ -36,6 +36,18 @@ gps $LON $LAT; sh logcat -c
 sh am start -n $P/.MainActivity >/dev/null; for i in 1 2 3 4 5 6; do sleep 3; gps $LON $LAT; done
 dump | grep -q "responding" && t "Wait"; sleep 2
 t "Agora n" 2>/dev/null
+fim() {
+  sh logcat -d -b crash | head -30 > $S/crash.txt; dump > $S/ultima.xml; ls -la $S
+  if grep -q "FATAL EXCEPTION" $S/crash.txt; then echo "BUSCA O APP FECHOU"; grep -m3 -A4 "FATAL" $S/crash.txt; exit 1; fi
+  echo "BUSCA sem fechar"; exit 0; }
+if [ "$TELAS" = nav ]; then # so a navegacao: dirige pela rota e fotografa as bifurcacoes
+  if [ "$DEST" = petropolis ]; then t "Para onde"; sh input text "Petropolis"; sleep 8; sh input keyevent 4; sleep 1; t "Petrópolis"
+  else t "Para onde"; sh input text "barra%sda%stijuca"; sleep 8; sh input keyevent 4; sleep 1; t "Barra da Tijuca"; fi
+  for i in $(seq 1 60); do sleep 3; dump | grep -q 'INICIAR' && break; done; foto 40_rota 8
+  t "INICIAR"; sleep 10; [ "$DEST" = petropolis ] && t "Tema"; sh run-as $P cat files/rota.txt > $S/rota.txt
+  grep "^H" $S/rota.txt | sed 's/^/BUSCA /'
+  python3 scripts/telas/dirige.py $S; fim
+fi
 echo "BUSCA cpu: $(sh top -b -n 2 -d 3 -o %CPU,ARGS | grep com.motorota | tail -1)"
 foto 01_inicio 6
 zoom 1; foto 02_zoom1 7
@@ -52,7 +64,4 @@ sh input keyevent 4; t "Limpar"; t "Para onde"; sh input text "Petropolis"; slee
 t "Petrópolis"; for i in $(seq 1 40); do sleep 3; dump | grep -q 'INICIAR' && break; done; foto 10_rota 12
 t "INICIAR"; sleep 12
 for i in $(seq 0 14); do gps $(python3 -c "print($LON+0.00022*$i)") $(python3 -c "print($LAT+0.00016*$i)"); sleep 1; done; foto 11_navegando 1
-sh logcat -d -b crash | head -30 > $S/crash.txt; dump > $S/ultima.xml
-ls -la $S
-if grep -q "FATAL EXCEPTION" $S/crash.txt; then echo "BUSCA O APP FECHOU"; grep -m3 -A4 "FATAL" $S/crash.txt; exit 1; fi
-echo "BUSCA sem fechar"
+fim
