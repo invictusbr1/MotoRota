@@ -12,6 +12,7 @@ t() { # toca no texto/descricao que comeca com $1
   done
   [ -z "$b" ] && { echo "NAO ACHEI: $1"; return 1; }
   set -- $b; sh input tap $(( ($1+$3)/2 )) $(( ($2+$4)/2 )); }
+reabre() { sh am force-stop $P; sh am start -n $P/.MainActivity >/dev/null; for _ in 1 2 3; do sleep 2; gps $LON $LAT; done; }
 zoom() { for _ in $(seq 1 $1); do sh "cmd input tap 540 1150; sleep 0.06; cmd input tap 540 1150"; sleep 2; done; }
 gps() { adb emu geo fix $1 $2 >/dev/null; }
 
@@ -44,8 +45,8 @@ t "Tema" ; foto 05_noite 4
 t "Tema"; zoom 0; t "Imagem de sat"; foto 06_satelite 8
 t "Imagem de sat"; sleep 1; sh cmd input tap 540 700
 i=20; for p in "Minha moto" "Di.rio" "Jarvis" "Intercomunicador" "Mapa" "Navega"; do
-  t "Menu"; sleep 2; t "$p"; foto "${i}_menu" 3; i=$((i+1)); sh input keyevent 4; sleep 2; dump | grep -q "Para onde" || sh input keyevent 4; sleep 1; sh am start -n $P/.MainActivity >/dev/null; sleep 1; done
-sh input swipe 540 1150 540 1150 1300; foto 30_segurar 3; sh input keyevent 4; sleep 1
+  t "Menu"; sleep 2; t "$p"; foto "${i}_menu" 3; i=$((i+1)); reabre; done
+sh input swipe 540 1150 540 1150 1300; foto 30_segurar 4; reabre
 t "Para onde"; sleep 1; sh input text "sabenauto"; foto 09_busca 7
 sh input keyevent 4; t "Limpar"; t "Para onde"; sh input text "Petropolis"; sleep 7; sh input keyevent 4; sleep 1
 t "Petrópolis"; for i in $(seq 1 40); do sleep 3; dump | grep -q 'INICIAR' && break; done; foto 10_rota 12
