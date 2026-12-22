@@ -269,6 +269,19 @@ fun MapLibreMapView(
         }
     }
 
+    // Bússola e créditos do mapa logo abaixo da busca / do cartão da curva (antes ficavam escondidos atrás)
+    LaunchedEffect(map, vm.navigating) {
+        val ui = map?.uiSettings ?: return@LaunchedEffect
+        fun px(dp: Int) = with(density) { dp.dp.toPx().toInt() }
+        val bar = androidx.core.view.ViewCompat.getRootWindowInsets(mapView)
+            ?.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars())?.top ?: 0
+        val top = bar + px(if (vm.navigating) 178 else 84)
+        ui.attributionGravity = android.view.Gravity.TOP or android.view.Gravity.START
+        ui.setAttributionMargins(px(12), top, 0, 0)
+        ui.compassGravity = android.view.Gravity.TOP or android.view.Gravity.START
+        ui.setCompassMargins(px(10), top + px(34), 0, 0)
+    }
+
     // "Re-centralizar": volta a seguir a moto
     LaunchedEffect(vm.recenterRequest) {
         if (vm.recenterRequest == 0 || !vm.navigating) return@LaunchedEffect
@@ -306,10 +319,11 @@ fun MapLibreMapView(
         MapLayers.updateRemaining(s, r, st.progressIndex, st.snapped ?: return@LaunchedEffect)
     }
 
-    // Enquadrar a rota inteira no planejamento
-    LaunchedEffect(vm.fitRequest, style) {
+    // Enquadrar a rota inteira no planejamento (de novo se o painel mudar de altura)
+    LaunchedEffect(vm.fitRequest, style, bottomPaddingDp) {
         val m = map ?: return@LaunchedEffect
-        if (vm.navigating) return@LaunchedEffect
+        if (vm.navigating || vm.fitRequest == 0) return@LaunchedEffect
+        kotlinx.coroutines.delay(250) // o painel ainda está abrindo
         val r = vm.currentRoute ?: return@LaunchedEffect
         if (r.points.size < 2) return@LaunchedEffect
         val b = LatLngBounds.Builder()

@@ -179,7 +179,7 @@ fun NavigationHud(
     onMenu: () -> Unit,
 ) {
     val st = vm.navState
-    val navBg = Color(0xF511161D)
+    val navBg = Color(0xFF11161D)
     val limit = vm.currentLimit
         ?: vm.nextAlert?.takeIf { it.first.isRadar && it.second < 400 }?.first?.limitKmh?.takeIf { it > 0 }
 
