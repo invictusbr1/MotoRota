@@ -16,6 +16,12 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew :brouter:jar -q
+      - name: Compila e testa o app
+        run: |
+          mkdir -p app/libs
+          curl -sSfL -o app/libs/sherpa-onnx.aar https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.13.8/sherpa-onnx-1.13.8.aar
+          ./gradlew testDebugUnitTest --no-daemon -q && echo TESTES_OK
+          grep -ho '<testsuite [^>]*' app/build/test-results/testDebugUnitTest/*.xml | cut -c1-140
       - name: Mapa offline (mesmo que o app baixa)
         run: |
           mkdir -p seg prof saida
@@ -27,6 +33,6 @@ jobs:
           python3 scripts/diag/riscos.py > riscos.txt
           javac -cp $JAR -d out scripts/diag/RouteBatch.java
           cp scripts/diag/var/*.brf prof/
-          for v in B F G H; do mkdir -p saida/$v; java -Xmx3g -cp $JAR:out RouteBatch seg prof/$v.brf riscos.txt scripts/diag/rotas.txt saida/$v; done
+          for v in I J K L; do mkdir -p saida/$v; java -Xmx3g -cp $JAR:out RouteBatch seg prof/$v.brf riscos.txt scripts/diag/rotas.txt saida/$v; done
       - name: Analise
         run: python3 scripts/diag/variantes.py saida

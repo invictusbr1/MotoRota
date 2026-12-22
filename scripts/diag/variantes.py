@@ -21,7 +21,7 @@ for l in open("scripts/diag/rotas.txt"):
     if not n: continue
     print(f"\n## {n}")
     for m in range(3):
-        for v in "BFGH":
+        for v in "IJKL":
             f = f"{D}/{v}/{n}_{m}.json"
             if not os.path.exists(f): print(MODO[m], v, "sem rota"); continue
             p, cum, c = load(f); t = int(json.load(open(f))["features"][0]["properties"]["total-time"]) // 60
