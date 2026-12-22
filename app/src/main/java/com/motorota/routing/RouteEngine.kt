@@ -15,6 +15,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
+import kotlin.math.abs
 
 class RouteException(message: String) : Exception(message)
 
@@ -231,11 +232,22 @@ class RouteEngine(private val ctx: Context) {
             }
         }
 
+        val junctions = ArrayList<Junction>()
+        props.optJSONArray("junctions")?.let { js ->
+            for (i in 0 until js.length()) {
+                val j = js.getJSONArray(i)
+                junctions.add(Junction(j.getInt(0), j.getInt(1), j.getInt(2), (3 until j.length() - 1 step 2).map { Branch(j.getInt(it), j.getInt(it + 1)) }))
+            }
+        }
+
         val hints = ArrayList<RouteHint>()
         props.optJSONArray("voicehints")?.let { vh ->
             for (i in 0 until vh.length()) {
                 val h = vh.getJSONArray(i)
-                hints.add(RouteHint(index = h.getInt(0), cmd = h.getInt(1), exit = h.getInt(2)))
+                val at = h.getInt(0).coerceIn(0, pts.size - 1)
+                // o motor junta manobras coladas: vale o cruzamento mais perto, até 40 m
+                val j = junctions.minByOrNull { abs(cum[it.index] - cum[at]) }?.takeIf { abs(cum[it.index] - cum[at]) < 40 }
+                hints.add(RouteHint(at, h.getInt(1), abs(h.getInt(2)), angle = if (h.getInt(2) != 0) h.optInt(4) else j?.angle ?: h.optInt(4), others = j?.others.orEmpty()))
             }
         }
 
@@ -252,6 +264,7 @@ class RouteEngine(private val ctx: Context) {
             hints = hints,
             speedLimits = limits,
             street = street,
+            junctions = junctions,
         )
     }
 

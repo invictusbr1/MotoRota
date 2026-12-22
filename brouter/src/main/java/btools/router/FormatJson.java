@@ -36,6 +36,9 @@ public class FormatJson extends Formatter {
     sb.append("        \"total-time\": \"").append(t.getTotalSeconds()).append("\",\n");
     sb.append("        \"total-energy\": \"").append(t.energy).append("\",\n");
     sb.append("        \"cost\": \"").append(t.cost).append("\",\n");
+    if (t.junctions != null && !t.junctions.isEmpty()) {
+      sb.append("        \"junctions\": [").append(String.join(",", t.junctions)).append("],\n");
+    }
     if (t.voiceHints != null && !t.voiceHints.list.isEmpty()) {
       sb.append("        \"voicehints\": [\n");
       for (VoiceHint hint : t.voiceHints.list) {

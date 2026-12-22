@@ -39,7 +39,7 @@ object TomTomRouter {
             else -> listOf("unpavedRoads")
         }
         var travel = "motorcycle"
-        var sections = listOf("speedLimit", "motorway", "unpaved")
+        var sections = listOf("speedLimit", "motorway", "unpaved", "lanes")
         var res = call(points, travel, avoid, sections, areas)
         if (res.code == 400) {
             // modo moto é "beta" na TomTom: se recusar, tenta como carro e sem seções extras
@@ -86,7 +86,7 @@ object TomTomRouter {
             "https://api.tomtom.com/routing/1/calculateRoute/$locs/json?key=${Keys.tomtom}" +
                 "&travelMode=$travel&routeType=fastest&traffic=true&instructionsType=coded&language=pt-BR" +
                 "&routeRepresentation=polyline&computeTravelTimeFor=none" +
-                (if (sections) "&sectionType=speedLimit&sectionType=motorway&sectionType=unpaved" else ""),
+                (if (sections) "&sectionType=speedLimit&sectionType=motorway&sectionType=unpaved&sectionType=lanes" else ""),
             "POST", body = body, readTimeoutMs = 12_000,
         )
         var res = req("motorcycle", true)
@@ -126,7 +126,7 @@ object TomTomRouter {
         fun req(travel: String) = Http.request(
             "https://api.tomtom.com/routing/1/calculateRoute/$locs/json?key=${Keys.tomtom}" +
                 "&travelMode=$travel&routeType=fastest&traffic=false&instructionsType=coded&language=pt-BR" +
-                "&routeRepresentation=polyline&computeTravelTimeFor=none&sectionType=speedLimit&sectionType=motorway",
+                "&routeRepresentation=polyline&computeTravelTimeFor=none&sectionType=speedLimit&sectionType=motorway&sectionType=lanes",
             readTimeoutMs = 15_000,
         )
         var res = req("motorcycle")
@@ -213,7 +213,7 @@ object TomTomRouter {
         val url = "https://api.tomtom.com/routing/1/calculateRoute/" +
             String.format(Locale.US, "%.6f,%.6f:%.6f,%.6f", pa.lat, pa.lon, pb.lat, pb.lon) +
             "/json?key=${Keys.tomtom}&travelMode=car&routeType=fastest&traffic=false&instructionsType=coded" +
-            "&language=pt-BR&routeRepresentation=polyline&computeTravelTimeFor=none&sectionType=speedLimit&sectionType=motorway"
+            "&language=pt-BR&routeRepresentation=polyline&computeTravelTimeFor=none&sectionType=speedLimit&sectionType=motorway&sectionType=lanes"
         val res = Http.request(url, readTimeoutMs = 10_000)
         if (!res.ok) return null
         val r = runCatching { parse(mode, res.text) }.getOrNull() ?: return null
@@ -257,6 +257,7 @@ object TomTomRouter {
         val pts = r.points.subList(a, b + 1)
         val cum = DoubleArray(pts.size) { r.cumDist[a + it] - r.cumDist[a] }
         return r.copy(points = pts, cumDist = cum, cumTime = FloatArray(pts.size), hints = emptyList(), speedLimits = emptyList(),
+            junctions = emptyList(), lanes = emptyList(),
             street = r.street.copyOfRange(a, b + 1))
     }
 
@@ -295,6 +296,9 @@ object TomTomRouter {
             points = pts, cumDist = cum, cumTime = time,
             distanceM = cum.last().toInt(), timeS = time.last().toInt(),
             hints = hints, speedLimits = limits.sortedBy { it.startM },
+            junctions = r.junctions.filter { it.index <= a } + r.junctions.filter { it.index > b }.map { it.copy(index = it.index + idxShift) },
+            lanes = r.lanes.filter { it.atM < dA } + seg.lanes.map { it.copy(atM = it.atM + dA) } +
+                r.lanes.filter { it.atM > dB }.map { it.copy(atM = it.atM + dDelta) },
             street = r.street.copyOfRange(0, a + 1) + seg.street.drop(1) + r.street.drop(b + 1),
         )
     }
@@ -472,6 +476,7 @@ object TomTomRouter {
         var motorway = 0.0
         var unpaved = 0.0
         val limits = ArrayList<SpeedSegment>()
+        val lanes = ArrayList<LaneSection>()
         // a TomTom não diz o tipo da via: limite até 40 km/h (ou sem limite) fora de rodovia = rua
         val street = BooleanArray(pts.size) { true }
         route.optJSONArray("sections")?.let { s ->
@@ -483,6 +488,7 @@ object TomTomRouter {
                 when (sec.optString("sectionType")) {
                     "MOTORWAY" -> { motorway += len; street.fill(false, a + 1, b + 1) }
                     "UNPAVED" -> unpaved += len
+                    "LANES" -> lanesOf(sec)?.let { lanes.add(LaneSection(cum[b], it)) }
                     "SPEED_LIMIT" -> {
                         val v = sec.optInt("maxSpeedLimitInKmh", 0)
                         if (v > 0) limits.add(SpeedSegment(cum[a], cum[b], v))
@@ -496,9 +502,9 @@ object TomTomRouter {
         route.optJSONObject("guidance")?.optJSONArray("instructions")?.let { ins ->
             for (i in 0 until ins.length()) {
                 val o = ins.getJSONObject(i)
-                val cmd = cmdFor(o.optString("maneuver")) ?: continue
+                val cmd = cmdFor(o.optString("maneuver"), o.optInt("turnAngleInDecimalDegrees")) ?: continue
                 val idx = o.optInt("pointIndex").coerceIn(0, pts.size - 1)
-                hints.add(RouteHint(idx, cmd, if (cmd == 13) o.optInt("roundaboutExitNumber", 0) else 0, signOf(o)))
+                hints.add(RouteHint(idx, cmd, if (cmd == 13) o.optInt("roundaboutExitNumber", 0) else 0, signOf(o), o.optInt("turnAngleInDecimalDegrees"), guessOthers(cmd)))
             }
         }
 
@@ -516,6 +522,7 @@ object TomTomRouter {
             speedLimits = limits.sortedBy { it.startM },
             source = "TomTom",
             street = street,
+            lanes = lanes.sortedBy { it.atM },
         )
     }
 
@@ -533,37 +540,100 @@ object TomTomRouter {
         return parts.joinToString(", ").take(70)
     }
 
+    /** setas pintadas em cada faixa; null = todas servem (não ajuda em nada) */
+    private fun lanesOf(sec: JSONObject): List<Lane>? {
+        val arr = sec.optJSONArray("lanes") ?: return null
+        val out = (0 until arr.length()).map { i ->
+            val l = arr.getJSONObject(i)
+            val f = l.optString("follow")
+            Lane(laneCmd(f.ifBlank { l.optJSONArray("directions")?.optString(0).orEmpty() }), f.isNotBlank())
+        }
+        return out.takeIf { it.size > 1 && it.any { l -> l.follow } && it.any { l -> !l.follow } }
+    }
+
+    private fun laneCmd(d: String) = when (d) {
+        "SLIGHT_LEFT" -> 3
+        "LEFT" -> 2
+        "SHARP_LEFT" -> 4
+        "SLIGHT_RIGHT" -> 6
+        "RIGHT" -> 5
+        "SHARP_RIGHT" -> 7
+        "LEFT_U_TURN", "RIGHT_U_TURN" -> 10
+        else -> 1
+    }
+
+    /** A TomTom não diz as outras pistas, mas "fique à esquerda" só existe se há uma à direita. */
+    private fun guessOthers(cmd: Int): List<Branch> = when (cmd) {
+        8 -> listOf(Branch(30, 26))
+        9 -> listOf(Branch(-30, 26))
+        17, 18 -> listOf(Branch(0, 26))
+        else -> emptyList()
+    }
+
     /**
-     * Passa a placa/rua das manobras da TomTom para as manobras da rota do mapa offline que ficam
-     * no mesmo lugar (até 80 m), para a instrução dizer "sentido Barra" em vez de só "à direita".
+     * A rota do mapa offline ganha o que só a TomTom sabe: placa ("sentido Barra") nas manobras do mesmo
+     * lugar, faixas da pista e as bifurcações que o motor offline deixou passar caladas.
      */
     fun enrichHints(base: RouteResult, tt: RouteResult): RouteResult {
         val withSign = tt.hints.filter { it.sign.isNotBlank() }
-        if (withSign.isEmpty()) return base
-        val hints = base.hints.map { h ->
+        val signed = base.hints.map { h ->
             if (h.sign.isNotBlank() || h.cmd == 1) return@map h
             val p = base.points[h.index.coerceIn(0, base.points.size - 1)]
             val m = withSign.minByOrNull { tt.points[it.index.coerceIn(0, tt.points.size - 1)].distanceTo(p) }
             if (m != null && tt.points[m.index.coerceIn(0, tt.points.size - 1)].distanceTo(p) < 80) h.copy(sign = m.sign) else h
         }
-        return base.copy(hints = hints)
+        /** onde o ponto cai na rota base, em metros (procura só perto do mesmo quilômetro) */
+        fun along(ttM: Double, p: GeoPoint): Double? {
+            var best = 30.0; var at: Double? = null
+            for (i in 0 until base.points.size - 1) {
+                if (base.cumDist[i + 1] < ttM * 0.95 - 300 || base.cumDist[i] > ttM * 1.05 + 300) continue
+                val d = segDist(p, base.points[i], base.points[i + 1])
+                if (d < best) {
+                    best = d
+                    at = (base.cumDist[i] + base.points[i].distanceTo(p)).coerceAtMost(base.cumDist[i + 1])
+                }
+            }
+            return at
+        }
+        val lanes = tt.lanes.mapNotNull { l ->
+            val i = tt.cumDist.indexOfFirst { it >= l.atM - 0.1 }
+            if (i < 0) null else along(l.atM, tt.points[i])?.let { l.copy(atM = it) }
+        }
+        val extra = tt.hints.filter { it.cmd in FORKS }.mapNotNull { h ->
+            val m = along(tt.cumDist[h.index], tt.points[h.index]) ?: return@mapNotNull null
+            if (signed.any { kotlin.math.abs(base.cumDist[it.index] - m) < 150 }) return@mapNotNull null
+            // só entra se o mapa offline também tem ali uma pista do outro lado: senão a TomTom fala de outro lugar
+            val left = h.cmd == 8 || h.cmd == 17
+            base.junctions.filter { j ->
+                kotlin.math.abs(base.cumDist[j.index] - m) < 60 &&
+                    j.others.any { kotlin.math.abs(it.angle) < 80 && (if (left) it.angle > j.angle else it.angle < j.angle) }
+            }.minByOrNull { kotlin.math.abs(base.cumDist[it.index] - m) }
+                ?.let { h.copy(index = it.index, angle = it.angle, others = it.others) }
+        }.distinctBy { it.index }
+        return base.copy(hints = (signed + extra).sortedBy { it.index }, lanes = lanes.sortedBy { it.atM })
     }
 
+    private val FORKS = setOf(8, 9, 17, 18)
+
     /** Converte a manobra da TomTom no código usado pelas instruções de voz (padrão BRouter). */
-    private fun cmdFor(m: String): Int? = when (m) {
-        "STRAIGHT", "KEEP_STRAIGHT", "FOLLOW", "SWITCH_MAIN_ROAD", "SWITCH_PARALLEL_ROAD" -> 1
+    internal fun cmdFor(m: String, angle: Int = 0): Int? = when (m) {
+        "STRAIGHT", "KEEP_STRAIGHT" -> 1
         "TURN_LEFT" -> 2
         "BEAR_LEFT" -> 3
         "SHARP_LEFT" -> 4
         "TURN_RIGHT" -> 5
         "BEAR_RIGHT" -> 6
         "SHARP_RIGHT" -> 7
-        "KEEP_LEFT", "ENTRANCE_RAMP" -> 8
+        "KEEP_LEFT" -> 8
         "KEEP_RIGHT" -> 9
         "MAKE_UTURN", "TRY_MAKE_UTURN" -> 10
         "ROUNDABOUT_CROSS", "ROUNDABOUT_RIGHT", "ROUNDABOUT_LEFT", "ROUNDABOUT_BACK" -> 13
         "MOTORWAY_EXIT_LEFT" -> 17
         "MOTORWAY_EXIT_RIGHT" -> 18
+        // sem lado no nome: quem diz é o ângulo (antes "TAKE_EXIT" era ignorado e a saída passava muda)
+        "TAKE_EXIT" -> if (angle < 0) 17 else 18
+        "ENTRANCE_RAMP", "ENTER_MOTORWAY", "ENTER_FREEWAY", "ENTER_HIGHWAY", "SWITCH_MAIN_ROAD", "SWITCH_PARALLEL_ROAD" ->
+            if (angle < -10) 3 else if (angle > 10) 6 else null
         else -> null // DEPART, ARRIVE, WAYPOINT..., saídas da rotatória etc.
     }
 }

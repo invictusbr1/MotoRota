@@ -1,14 +1,35 @@
 name: Diagnostico de rota
+
 on:
   workflow_dispatch:
+
 jobs:
-  mesa:
+  diag:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - env:
-          TOMTOM_KEY: ${{ secrets.TOMTOM_KEY }}
-          GROQ_KEY: ${{ secrets.GROQ_KEY }}
-          GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Motor de rota (jar)
         run: |
-          echo COMECO; python3 scripts/mesa/faixas.py; python3 scripts/mesa/mesa.py
+          chmod +x gradlew
+          ./gradlew :brouter:jar -q
+      - name: Mapa offline (mesmo que o app baixa)
+        run: |
+          mkdir -p seg prof saida
+          for t in W45_S25 W50_S25; do curl -sSfL -o seg/$t.rd5 https://brouter.de/brouter/segments4/$t.rd5; done
+          cp app/src/main/assets/brouter/* prof/
+      - name: Rotas do motor (3 modos)
+        run: |
+          JAR=$(ls brouter/build/libs/*.jar | head -1)
+          python3 scripts/diag/riscos.py > riscos.txt
+          javac -cp $JAR -d out scripts/diag/RouteBatch.java
+          java -Xmx3g -cp $JAR:out RouteBatch seg prof/moto.brf riscos.txt scripts/diag/rotas.txt saida
+      - name: Analise (tipo de via, offline x TomTom)
+        env:
+          TOMTOM_KEY: ${{ secrets.TOMTOM_KEY }}
+        run: python3 scripts/diag/cidade.py saida
+      - name: Bifurcacoes (pista certa e as outras)
+        run: python3 scripts/diag/bifurcacoes.py saida

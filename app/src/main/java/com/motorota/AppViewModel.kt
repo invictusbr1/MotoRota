@@ -53,6 +53,7 @@ import com.motorota.data.Updater
 import com.motorota.data.UrbanZone
 import com.motorota.data.Weather
 import com.motorota.nav.AlongAlert
+import com.motorota.nav.Forks
 import com.motorota.nav.Instructions
 import com.motorota.nav.NavState
 import com.motorota.nav.NavigationBridge
@@ -672,7 +673,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             NavigationService.update(getApplication(), actionTxt, subTxt)
         }
 
-        val limit = if (loc.hasAccuracy()) maxOf(50f, loc.accuracy * 1.5f) else 50f
+        // logo depois de uma bifurcação, 35 m fora já é a pista errada: recalcula antes de andar muito nela
+        val fresh = st.sinceLastM < 500 && st.lastHint?.others?.isNotEmpty() == true
+        val base = if (fresh) 35f else 50f
+        val limit = if (loc.hasAccuracy()) maxOf(base, loc.accuracy * 1.5f) else base
         if (st.offRouteM > limit) {
             offRouteCount++
             if (offRouteCount >= 3 && !rerouting) reroute(p)
@@ -942,6 +946,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         navigating = true
         offRouteCount = 0
         myLocation?.let { navState = navigator?.update(it) }
+        // só na versão de teste: o celular virtual lê este arquivo para "dirigir" pela rota e fotografar as bifurcações
+        if (getApplication<Application>().applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) {
+            java.io.File(getApplication<Application>().filesDir, "rota.txt").writeText(
+                r.points.indices.joinToString("\n") { "P ${r.cumDist[it]} ${r.points[it].lat} ${r.points[it].lon}" } + "\n" +
+                    r.hints.joinToString("\n") { "H ${r.cumDist[it.index]} ${it.cmd} ${it.angle} ${it.others.map { o -> o.angle }} ${Forks.toPass(r, it, 0.0)} ${Forks.lanesFor(r, it)?.size} ${Instructions.text(it)}" },
+            )
+        }
 
         NavigationService.start(
             getApplication(),
