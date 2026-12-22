@@ -31,6 +31,7 @@ NAV_VELHO = NAV + "Ocorrências de trânsito na rota: Trânsito parado; Acidente
 TRANSITO = "Na rota: 1) trânsito parado a 3,2 km daqui, por 2,1 km, atraso de 9 min, na BR-040 (de Reduc até Linha Vermelha); 2) acidente a 4,8 km daqui, na BR-040."
 NAV_NOVO = NAV + "Trânsito: " + TRANSITO + " Clima: sem chuva até a chegada. Pôr do sol às 18:36. Autonomia estimada do tanque: 210 km. "
 LIVRE = "Velocidade atual: 0 km/h. Nenhuma rota ativa. Autonomia estimada do tanque: 210 km. "
+COMIDA = "2 no caminho: Lanchonete da Serra a 2,9 km daqui, na beira da rota; Churrascaria Pampa a 9 km daqui, sai 200 m da rota."
 def fake(cena, novo):
     st = (NAV_NOVO if novo else NAV_VELHO) if cena == "nav" else LIVRE
     return {"situacao_da_viagem": st, "transito": TRANSITO if cena == "nav" else "Perto de você: trânsito parado a 2,4 km, por 1,3 km, atraso de 6 min, na Avenida Presidente Kennedy.",
@@ -68,14 +69,16 @@ def prompt(cena, novo):
     return "\n".join(l.strip() for l in out.strip().split("\n"))
 
 usado = 0
+dormiu = 0
 def post(url, hdr, body):
+    global dormiu
     for k in range(8):
         try: return json.load(urllib.request.urlopen(urllib.request.Request(url, json.dumps(body).encode(), {"Content-Type": "application/json", "User-Agent": "MotoRota/1.0", **hdr}), timeout=60))
         except urllib.error.HTTPError as e:
             t = e.read().decode("utf8", "replace")
             if e.code in (429, 503) and "per day" not in t:
                 m = re.search(r"try again in (?:(\d+)m)?([\d.]+)s", t) or re.search(r"retry in ()([\d.]+)s", t)
-                time.sleep(min(65, float(m.group(1) or 0) * 60 + float(m.group(2)) + 1 if m else 15)); continue
+                w = min(65, float(m.group(1) or 0) * 60 + float(m.group(2)) + 1 if m else 15); dormiu += w; time.sleep(w); continue
             raise RuntimeError(f"HTTP {e.code} {t[:300]}")
     raise RuntimeError("limite por minuto")
 def chat(msgs, tl):
@@ -93,7 +96,7 @@ def chat(msgs, tl):
 casos = [c for c in json.load(open(os.path.dirname(os.path.abspath(__file__)) + "/casos.json", encoding="utf-8")) if GRUPO == "tudo" or c.get("g") == GRUPO]
 TL = tools(); novo = "$painel" in src or "${painel" in src
 print(f"modelo {MODEL} | {len(TL)} acoes | {len(casos)} casos | instrucoes {len(prompt('nav', novo))} letras, acoes {len(json.dumps(TL, ensure_ascii=False))} letras")
-certo = 0; pulos = 0
+certo = 0; pulos = 0; t0 = time.time()
 for c in casos:
     cena = c.get("cena", "nav"); fk = fake(cena, novo); chamou = []
     msgs = [{"role": "system", "content": prompt(cena, novo)}] + c.get("antes", []) + [{"role": "user", "content": c["p"]}]
@@ -105,7 +108,7 @@ for c in casos:
             msgs.append({k: v for k, v in m.items() if k in ("role", "content", "tool_calls", "extra_content")})
             for t in m["tool_calls"]:
                 f = t["function"]; chamou.append(f["name"] + "(" + ",".join(str(v) for v in json.loads(f.get("arguments") or "{}").values()) + ")")
-                msgs.append({"role": "tool", "tool_call_id": t["id"], "content": fk.get(f["name"], "Feito.")})
+                msgs.append({"role": "tool", "tool_call_id": t["id"], "content": COMIDA if f["name"].startswith("buscar") and re.search("restaur|lanch|comid|padaria|caf", f.get("arguments") or "", re.I) else fk.get(f["name"], "Feito.")})
         resp = (m.get("content") or "").strip()
     except RuntimeError as e:
         pulos += 1; print(f"PULOU   {c['p']} | {e}"); continue
@@ -121,4 +124,4 @@ for c in casos:
     if len(resp) > 420: err.append(f"textao ({len(resp)} letras)")
     certo += not err
     print(f"{'ok     ' if not err else 'ERRO   '} {c['p']}\n          -> {resp[:330]}  {chamou or ''} [{usado - u0} tokens]" + (f"\n          !! {'; '.join(err)}" if err else ""), flush=True)
-print(f"\nRESULTADO {MODEL}: {certo} de {len(casos) - pulos} certos ({pulos} pulados), {usado // max(1, len(casos) - pulos)} tokens por pergunta")
+print(f"\nRESULTADO {MODEL}: {certo} de {len(casos) - pulos} certos ({pulos} pulados), {usado // max(1, len(casos) - pulos)} tokens e {(time.time() - t0 - dormiu) / max(1, len(casos) - pulos):.1f} s por pergunta")
