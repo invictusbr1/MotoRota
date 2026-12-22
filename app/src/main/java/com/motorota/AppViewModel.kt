@@ -1098,7 +1098,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             delay(320)
             searching = true
             try {
-                searchResults = Geocoder.search(q, myLocation)
+                val saved = listOfNotNull(placeFinder.findSaved(q)?.let { Geocoder.withDistance(Place(it.name, it.detail, it.point), myLocation) })
+                searchResults = saved
+                val map = Geocoder.search(q, myLocation)
+                searchResults = (saved + map).distinctBy { it.name + it.detail }
+                // nenhum tem o nome digitado: pergunta ao Google (só depois que parar de digitar, para poupar a cota)
+                if (saved.isEmpty() && map.none { !it.business && com.motorota.data.PlaceMatch.score(q, it.name, it.detail, it.area) == 1.0 }) {
+                    delay(900)
+                    searchResults = (placeFinder.googlePlaces(q, myLocation) + map).distinctBy { it.name + it.detail }
+                }
                 if (searchResults.isEmpty()) message = "Nada encontrado para \"$q\"."
             } catch (e: CancellationException) {
                 throw e
@@ -1347,6 +1355,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             scope = viewModelScope,
             tools = jarvisTools(),
             systemPrompt = ::jarvisPrompt,
+            names = { placeFinder.all().take(40).map { it.name } + intercom.friends.map { it.name } + intercom.groups.map { it.name } },
             speak = ::speakAndWait,
             notify = { message = it },
             inCall = { intercomDelegate.isInitialized() && intercom.inCall },
@@ -1747,7 +1756,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             AGIR
             - O PAINEL abaixo é de agora: responda por ele quanto falta, chegada, trânsito na rota, clima, velocidade, tanque. Para o resto use as funções. O histórico já está velho; não repita número de lá.
             - Ele pediu, você faz na hora, sem pedir confirmação. Ele só comentou ("tô com fome", "preciso de um café"): use só buscar_na_rota e ofereça ("tem X a tantos quilômetros, quer parar?"). adicionar_parada, só se ele pedir ou aceitar.
-            - "Me leva", "bora pra X" = navegar_para; ao confirmar, diga bairro ou cidade e a distância, para ele notar se for o lugar errado. "Para num posto" = adicionar_parada.
+            - "Me leva", "bora pra X" = navegar_para, com o nome e tudo que ele disse do lugar (marca, bairro, cidade). O microfone erra nome próprio: se vier "também ouvi", ou se parecer com um dos lugares guardados, use o nome que faz sentido. Depois, ao confirmar, diga bairro ou cidade e a distância, para ele notar se for o lugar errado. "Para num posto" = adicionar_parada.
             - Recado para amigo ou grupo do MotoRota = mandar_recado; para os outros, ou se ele falar WhatsApp = enviar_whatsapp. Ligação = ligar.
             - Mensagens: diga só de quem são; leia o texto apenas se ele pedir.
 
@@ -1760,6 +1769,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             Estado: $rota. $painel
             Posição: $onde.
             Piloto: ${riderName.ifBlank { "não informado" }}. Moto: ${bike?.let { b -> "${b.name}, tanque de ${b.tankL} litros, faz ${"%.1f".format(b.kmL)} km/L" } ?: "não configurada"}.
+            Lugares guardados: ${placeFinder.all().take(12).joinToString(", ") { it.name }.ifBlank { "nenhum" }}.
             Intercomunicador: ${intercomStatus()}
         """.trimIndent()
     }
@@ -1896,7 +1906,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             withContext(Dispatchers.Main) {
                 val me = myLocation ?: return@withContext "Estou sem GPS agora."
                 val n = a.optString("nome").trim().ifBlank { return@withContext "Qual nome?" }
-                placeFinder.remember(Place(n, "salvo pelo piloto", me), n)
+                placeFinder.remember(Place(n, com.motorota.data.PlaceFinder.BY_RIDER, me), n)
                 "Guardei aqui como $n."
             }
         },
@@ -2043,30 +2053,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private suspend fun jarvisNavigate(dest: String): String {
         if (dest.isBlank()) return "Faltou dizer o destino."
         val here = withContext(Dispatchers.Main) { myLocation }
-        // 1) lugar já achado antes (funciona sem internet)
-        var pl: Place? = placeFinder.findSaved(dest)?.let { Place(it.name, it.detail, it.point) }
-        if (pl != null) Http.report("jarvis-destino", "pediu \"$dest\" -> guardado: ${pl.name}")
-        if (pl == null) {
-            // 2) busca do mapa
-            val found = try { Geocoder.search(dest, here) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { emptyList() }
-            val first = found.firstOrNull()
-            if (first != null && Geocoder.matches(first, dest)) {
-                pl = first
-                Http.report("jarvis-destino", "pediu \"$dest\" -> " + found.take(4).joinToString(" | ") { "${it.name} (${it.detail})" })
-            } else {
-                // 3) o mapa não conhece: pesquisa no Google (comércio, empresa antiga, nome com erro de voz)
-                pl = runCatching { placeFinder.googlePlaces(dest, here) }.getOrNull()
-                    ?: runCatching { placeFinder.webSearch(dest, here) }.getOrNull()
-                if (pl == null) {
-                    Http.report("jarvis-destino", "pediu \"$dest\" -> nada (mapa nem Google)")
-                    return if (found.isEmpty()) "Não encontrei \"$dest\" no mapa nem na busca do Google. Peça o endereço ou o bairro."
-                    else "Não achei exatamente \"$dest\". Os mais parecidos: " +
-                        found.take(3).joinToString("; ") { "${it.name} (${it.detail})" } +
-                        ". Pergunte ao piloto qual é, ou peça o endereço."
-                }
-            }
-        }
-        val place = pl!!
+        val f = placeFinder.find(dest, here)
+        Http.report("jarvis-destino", "pediu \"$dest\" -> " + (f.sure?.let { "${it.name} (${it.detail})" } ?: ("em dúvida: " + f.options.joinToString(" | ") { it.name })))
+        val place = f.sure ?: return if (f.options.isEmpty()) "Não encontrei \"$dest\" no mapa nem no Google. Peça a rua ou o bairro."
+        else "Não achei exatamente \"$dest\" e NÃO tracei rota. Parecidos: " + f.options.joinToString("; ") { "${it.name} (${it.detail})" } +
+            ". Pergunte se é algum desses; se ele disser qual, chame navegar_para com o nome completo da lista."
         placeFinder.remember(place, dest)
         val p2 = place
         withContext(Dispatchers.Main) {
@@ -2139,7 +2130,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             if (RouteSearch.isCategory(place)) return "Não achei $place no caminho da rota."
         }
         val here = withContext(Dispatchers.Main) { myLocation }
-        val p = Geocoder.search(place, here).firstOrNull() ?: return "Não encontrei \"$place\"."
+        val f = placeFinder.find(place, here)
+        val p = f.sure ?: return if (f.options.isEmpty()) "Não encontrei \"$place\"."
+        else "Não achei exatamente \"$place\". Parecidos: " + f.options.joinToString("; ") { "${it.name} (${it.detail})" } + ". Pergunte qual é."
         withContext(Dispatchers.Main) {
             if (navigating) pendingStart = true
             addStop(Waypoint(p.point, p.name))
@@ -2317,7 +2310,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private suspend fun jarvisSearch(q: String): String {
         if (q.isBlank()) return "Faltou dizer o que procurar."
         val here = withContext(Dispatchers.Main) { myLocation }
-        val found = Geocoder.search(q, here).take(5)
+        val found = placeFinder.googlePlaces(q, here).ifEmpty { Geocoder.search(q, here).take(5) }
         if (found.isEmpty()) return "Não encontrei nada para \"$q\"."
         return found.joinToString("; ") { "${it.name} (${it.detail})" }
     }

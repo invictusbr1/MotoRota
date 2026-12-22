@@ -16,11 +16,15 @@ class SpeechInput(private val ctx: Context) {
 
     fun available(): Boolean = SpeechRecognizer.isRecognitionAvailable(ctx)
 
+    /** outras formas que o reconhecedor ouviu a última frase ("sabenalto" / "sabe na alto"): a IA escolhe a que faz sentido */
+    var alternatives: List<String> = emptyList(); private set
+
     /** Devolve o texto falado, ou null se não ouviu nada / deu erro. */
-    suspend fun listen(onPartial: (String) -> Unit): String? = withContext(Dispatchers.Main) {
+    suspend fun listen(names: List<String> = emptyList(), onPartial: (String) -> Unit): String? = withContext(Dispatchers.Main) {
         suspendCancellableCoroutine { cont ->
             val sr = SpeechRecognizer.createSpeechRecognizer(ctx)
             var finished = false
+            alternatives = emptyList()
             fun finish(text: String?) {
                 if (finished) return
                 finished = true
@@ -40,7 +44,9 @@ class SpeechInput(private val ctx: Context) {
                         ?.firstOrNull()?.takeIf { it.isNotBlank() }?.let(onPartial)
                 }
                 override fun onResults(results: Bundle?) {
-                    finish(results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull())
+                    val all = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION).orEmpty().filter { it.isNotBlank() }.distinctBy { it.lowercase() }
+                    alternatives = all.drop(1).take(2)
+                    finish(all.firstOrNull())
                 }
             })
             val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
@@ -48,7 +54,10 @@ class SpeechInput(private val ctx: Context) {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE, "pt-BR")
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "pt-BR")
                 putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+                if (android.os.Build.VERSION.SDK_INT >= 33 && names.isNotEmpty()) {
+                    putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, ArrayList(names))
+                }
                 // dá tempo de pensar no meio da frase (vento e capacete atrapalham)
                 putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1500L)
                 putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1200L)

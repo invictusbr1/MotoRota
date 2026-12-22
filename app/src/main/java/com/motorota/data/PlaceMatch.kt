@@ -37,6 +37,7 @@ object PlaceMatch {
         var ask = words(query)
         // "Gramado, Rio Grande do Sul": o estado já foi conferido, não faz parte do nome
         if (asked != null && state != null && !STREET.containsMatchIn(q)) ask = words(q.replace(asked, " ")).ifEmpty { ask }
+        if (!area && norm(name) == q) return 1.0
         val nameW = words(name); val placeW = words(detail)
         if (ask.isEmpty() || nameW.isEmpty()) return 0.0
         // pediu um comércio: bairro ou cidade não serve
@@ -47,7 +48,7 @@ object PlaceMatch {
         for (i in ask.indices) if (nameW.zipWithNext().any { (a, b) -> same(ask[i], a + b) }) hit[i] = true
         val naming = ask.indices.filter { i -> hit[i] || (ask[i] !in GENERIC && placeW.none { same(ask[i], it) }) }
         // só bateu palavra genérica ou de endereço ("distribuidora", "Caxias"): ninguém disse o nome
-        if (naming.none { hit[it] && ask[it] !in GENERIC && (placeW.none { p -> same(ask[it], p) } || naming.size == ask.size) }) return 0.0
+        if (naming.none { hit[it] && ask[it] !in GENERIC && placeW.none { p -> same(ask[it], p) } }) return 0.0
         return naming.count { hit[it] }.toDouble() / naming.size
     }
 

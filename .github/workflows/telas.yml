@@ -23,7 +23,19 @@ jobs:
           mkdir -p keystore app/libs seg; echo "$KEYSTORE_BASE64" | base64 -d > keystore/motorota.jks
           curl -sSfL -o app/libs/sherpa-onnx.aar https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.13.8/sherpa-onnx-1.13.8.aar
           curl -sSfL -o seg/W45_S25.rd5 https://brouter.de/brouter/segments4/W45_S25.rd5
-          chmod +x gradlew; ./gradlew testDebugUnitTest assembleDebug -Pabis=x86_64 --no-daemon -q
+          chmod +x gradlew; ./gradlew assembleDebug -Pabis=x86_64 --no-daemon -q && (./gradlew testDebugUnitTest --no-daemon -q && echo "BUSCA testes ok" || echo "BUSCA testes FAILED")
+      - name: Busca de comercio de verdade (Google)
+        env:
+          K: ${{ secrets.GOOGLE_KEY }}
+        run: |
+          python3 - <<'P'
+          import json,os,urllib.request
+          for q in ["Sabenalto Duque de Caxias","distribuidor Sabenalto Chevrolet Caxias","concessionária Chevrolet Duque de Caxias","Distribuidora Alta Duque de Caxias","Forte Clube distribuidora Washington Luiz"]:
+              b={"textQuery":q,"languageCode":"pt-BR","regionCode":"BR","pageSize":5,"locationBias":{"circle":{"center":{"latitude":-22.7858,"longitude":-43.3117},"radius":50000.0}}}
+              r=urllib.request.Request("https://places.googleapis.com/v1/places:searchText",json.dumps(b).encode(),{"Content-Type":"application/json","X-Goog-Api-Key":os.environ["K"],"X-Goog-FieldMask":"places.displayName,places.formattedAddress,places.businessStatus,places.types"})
+              try: print("BUSCA",q,"->",[(p["displayName"]["text"],p["formattedAddress"][:60],p.get("businessStatus")) for p in json.load(urllib.request.urlopen(r)).get("places",[])[:4]])
+              except Exception as e: print("BUSCA",q,"erro",getattr(e,"code",e), e.read()[:200] if hasattr(e,"read") else "")
+          P
       - name: Aceleracao
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

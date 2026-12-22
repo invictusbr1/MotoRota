@@ -25,6 +25,7 @@ class PlaceMatchTest {
     }
 
     @Test fun mesmaCidadeNaoEhMesmoLugar() {
+        assertEquals(0.0, s("Barra", "CFMOTO Barra" to "Av. Lúcio Costa, 6388 - Barra da Tijuca, Rio de Janeiro - RJ"), 0.0)
         assertEquals(0.0, s("Fortlub Duque de Caxias", sabenauto), 0.0)
         assertEquals(0.0, s("Distribuidora Alta Duque de Caxias", sabenauto), 0.0)
         assertEquals(0.0, s("Distribuidora Alta Duque de Caxias", "Distribuidora da Hora" to "2,4 km · Food · Mantiquira · Duque de Caxias · RJ"), 0.0)
