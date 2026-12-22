@@ -1,6 +1,6 @@
 """Quanto de cada rota e rua local, e o que a troca pela TomTom faz com isso."""
 import json, math, os, re, sys, urllib.request, urllib.error, collections
-KEY = os.environ["TOMTOM_KEY"]; D = sys.argv[1]; MODO = ["Segura", "Desempenho", "Rapida"]
+KEY = os.environ.get("TOMTOM_KEY", ""); D = sys.argv[1]; MODO = ["Segura", "Desempenho", "Rapida"]
 def dist(p, q):
     return 6371000 * math.hypot(math.radians(q[1]-p[1]) * math.cos(math.radians((p[0]+q[0])/2)), math.radians(q[0]-p[0]))
 def cls(t):
@@ -54,32 +54,33 @@ def tally(cum, c, only=None):
         if only is None or only[i]: t[k] += cum[i+1] - cum[i]
     return "  ".join(f"{k} {v/1000:.1f}" for k, v in t.most_common())
 conf = collections.Counter()
-for line in open("scripts/diag/rotas.txt"):
-    if not line.strip(): continue
-    n, ll = line.strip().split(";"); A, B = [tuple(map(float, x.split(",")))[::-1] for x in ll.split("|")]
-    print(f"\n######## {n}")
-    direct = tt(f"{A[0]},{A[1]}:{B[0]},{B[1]}", "&traffic=false")
-    for m in range(3):
-        f = f"{D}/{n}_{m}.json"
-        if not os.path.exists(f): print(MODO[m], "sem rota"); continue
-        pts, cum, c = load(f); g = grid(pts, cum)
-        print(f"{MODO[m]:10} offline {cum[-1]/1000:6.1f} km | {tally(cum, c)}")
-        gu = []; nx = 30000
-        for i in range(len(pts)):
-            if cum[i] >= nx and cum[-1] - cum[i] > 10000: gu.append(pts[i]); nx = cum[i] + 30000
-        cand = [("direto", direct)]
-        if gu:
-            fmt = lambda G: ":".join([f"{A[0]},{A[1]}"] + G + [f"{B[0]},{B[1]}"])
-            cand.append(("guiado", tt(fmt([f"{p[0]:.6f},{p[1]:.6f}" for p in gu]), "&traffic=true")))
-            cand.append(("circulo", tt(fmt([f"circle({p[0]:.6f},{p[1]:.6f},300)" for p in gu]), "&traffic=true")))
-        for nome, r in cand:
-            if not r: continue
-            tp, tc, tk, ub = r; nn = [near(g, tuple((tp[i][x]+tp[i+1][x])/2 for x in (0, 1))) for i in range(len(tk))]
-            off = [d[0] > 60 for d in nn]; g2 = grid(tp, tc)
-            boff = [near(g2, tuple((pts[i][x]+pts[i+1][x])/2 for x in (0, 1)))[0] > 60 for i in range(len(c))]
-            if m == 1 and nome == "direto":
-                for i, k in enumerate(tk):
-                    if nn[i][0] < 12: conf[(c[nn[i][1]], k)] += tc[i+1] - tc[i]
-            print(f"   {nome:8} {tc[-1]/1000:6.1f} km | fora do offline: {tally(tc, tk, off) or '-'}  || trecho offline trocado: {tally(cum, c, boff) or '-'}")
-print("\n== mesma via: classe no mapa offline x limite TomTom (km) ==")
-for (a, b), v in sorted(conf.items()): print(f"{a:9} {b:5} {v/1000:.1f}")
+if __name__ == "__main__":
+  for line in open("scripts/diag/rotas.txt"):
+      if not line.strip(): continue
+      n, ll = line.strip().split(";"); A, B = [tuple(map(float, x.split(",")))[::-1] for x in ll.split("|")]
+      print(f"\n######## {n}")
+      direct = tt(f"{A[0]},{A[1]}:{B[0]},{B[1]}", "&traffic=false")
+      for m in range(3):
+          f = f"{D}/{n}_{m}.json"
+          if not os.path.exists(f): print(MODO[m], "sem rota"); continue
+          pts, cum, c = load(f); g = grid(pts, cum)
+          print(f"{MODO[m]:10} offline {cum[-1]/1000:6.1f} km | {tally(cum, c)}")
+          gu = []; nx = 30000
+          for i in range(len(pts)):
+              if cum[i] >= nx and cum[-1] - cum[i] > 10000: gu.append(pts[i]); nx = cum[i] + 30000
+          cand = [("direto", direct)]
+          if gu:
+              fmt = lambda G: ":".join([f"{A[0]},{A[1]}"] + G + [f"{B[0]},{B[1]}"])
+              cand.append(("guiado", tt(fmt([f"{p[0]:.6f},{p[1]:.6f}" for p in gu]), "&traffic=true")))
+              cand.append(("circulo", tt(fmt([f"circle({p[0]:.6f},{p[1]:.6f},300)" for p in gu]), "&traffic=true")))
+          for nome, r in cand:
+              if not r: continue
+              tp, tc, tk, ub = r; nn = [near(g, tuple((tp[i][x]+tp[i+1][x])/2 for x in (0, 1))) for i in range(len(tk))]
+              off = [d[0] > 60 for d in nn]; g2 = grid(tp, tc)
+              boff = [near(g2, tuple((pts[i][x]+pts[i+1][x])/2 for x in (0, 1)))[0] > 60 for i in range(len(c))]
+              if m == 1 and nome == "direto":
+                  for i, k in enumerate(tk):
+                      if nn[i][0] < 12: conf[(c[nn[i][1]], k)] += tc[i+1] - tc[i]
+              print(f"   {nome:8} {tc[-1]/1000:6.1f} km | fora do offline: {tally(tc, tk, off) or '-'}  || trecho offline trocado: {tally(cum, c, boff) or '-'}")
+  print("\n== mesma via: classe no mapa offline x limite TomTom (km) ==")
+  for (a, b), v in sorted(conf.items()): print(f"{a:9} {b:5} {v/1000:.1f}")
