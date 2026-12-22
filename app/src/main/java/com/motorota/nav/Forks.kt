@@ -28,8 +28,9 @@ object Forks {
         val near = rivals(x)
         if (near.isEmpty()) return x
         val right = near.all { it.angle < j.angle }
-        // prioridade ímpar = alça (motorway_link 29, trunk_link 27...); via principal = par e maior
-        val leaves = j.prio % 2 == 1 && near.any { it.prio % 2 == 0 && it.prio > j.prio }
+        // sai da via principal: ela segue mais reta e é maior. Prioridade ímpar = alça (29, 27...); de rodovia
+        // (28+) para via menor também é saída (pista lateral, avenida)
+        val leaves = near.any { it.prio % 2 == 0 && it.prio > j.prio && abs(it.angle) <= abs(j.angle) && (j.prio % 2 == 1 || it.prio >= 28) }
         return x.copy(cmd = if (leaves) (if (right) 18 else 17) else if (right) 9 else 8)
     }
 

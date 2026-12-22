@@ -556,14 +556,14 @@ object MapLayers {
         )))
     }
 
-    /** ponta da seta da manobra: triângulo branco com contorno escuro, apontando para cima */
+    /** ponta da seta da manobra: ponta comprida (triângulo de lados iguais não deixa claro para onde aponta), para cima */
     private fun turnHeadBitmap(): Bitmap {
         val size = 150
         val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-        val path = Path().apply { moveTo(75f, 18f); lineTo(134f, 100f); lineTo(16f, 100f); close() }
+        val path = Path().apply { moveTo(75f, 14f); lineTo(121f, 128f); lineTo(75f, 104f); lineTo(29f, 128f); close() }
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeJoin = Paint.Join.ROUND }
         Canvas(bmp).apply {
-            paint.style = Paint.Style.STROKE; paint.strokeWidth = 24f; paint.color = android.graphics.Color.parseColor("#0B1220")
+            paint.style = Paint.Style.STROKE; paint.strokeWidth = 20f; paint.color = android.graphics.Color.parseColor("#0B1220")
             drawPath(path, paint)
             paint.style = Paint.Style.FILL; paint.color = android.graphics.Color.WHITE
             drawPath(path, paint)

@@ -56,6 +56,7 @@ class ForksTest {
         assertEquals(8, cmd(6, Junction(0, 28, 30, listOf(Branch(65, 29)))))
         // alca saindo da rodovia = "pegue a saida", nao "fique na pista"
         assertEquals(18, cmd(6, Junction(0, 9, 27, listOf(Branch(0, 28)))))
+        assertEquals(18, cmd(6, Junction(0, 7, 26, listOf(Branch(-1, 30)))))
         assertEquals(9, cmd(6, Junction(0, 12, 29, listOf(Branch(-10, 29)))))
         // cruzamento de outra manobra: nao mistura
         assertTrue(Forks.resolve(RouteHint(0, 6, 0, angle = 40), Junction(0, -33, 21, listOf(Branch(-23, 6)))).others.isEmpty())

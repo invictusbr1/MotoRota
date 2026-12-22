@@ -201,7 +201,7 @@ object TomTomRouter {
         Http.report("rota-desvio", "${base.mode.label}: mapa novo inteiro recusado (risco ${rTt.toInt()} x ${rBase.toInt()} m, " +
             "${tt.distanceM / 1000} x ${base.distanceM / 1000} km${if (streets) ", entra em rua" else ""}); " +
             "$asked janelas conferidas, ${fixes.size} trocadas")
-        out
+        enrichHints(out, tt) // onde os dois passam pela mesma pista, a placa e as faixas valem
     }
 
     private val windowCache = java.util.concurrent.ConcurrentHashMap<String, RouteResult>()
@@ -540,6 +540,16 @@ object TomTomRouter {
         return parts.joinToString(", ").take(70)
     }
 
+    /** as duas rotas CHEGAM nesses pontos na mesma direção? (a mão contrária da rodovia passa a 20 m) */
+    private fun sameHeading(a: RouteResult, i: Int, b: RouteResult, j: Int): Boolean {
+        fun head(r: RouteResult, k: Int): Double {
+            val to = k.coerceIn(1, r.points.size - 1); val p = r.points[to - 1]; val q = r.points[to]
+            return Math.toDegrees(kotlin.math.atan2((q.lon - p.lon) * cos(Math.toRadians(p.lat)), q.lat - p.lat))
+        }
+        val d = kotlin.math.abs(head(a, i) - head(b, j)) % 360
+        return minOf(d, 360 - d) < 60
+    }
+
     /** setas pintadas em cada faixa; null = todas servem (não ajuda em nada) */
     private fun lanesOf(sec: JSONObject): List<Lane>? {
         val arr = sec.optJSONArray("lanes") ?: return null
@@ -579,16 +589,17 @@ object TomTomRouter {
         val signed = base.hints.map { h ->
             if (h.sign.isNotBlank() || h.cmd == 1) return@map h
             val p = base.points[h.index.coerceIn(0, base.points.size - 1)]
-            val m = withSign.minByOrNull { tt.points[it.index.coerceIn(0, tt.points.size - 1)].distanceTo(p) }
+            val m = withSign.filter { sameHeading(base, h.index, tt, it.index) }
+                .minByOrNull { tt.points[it.index.coerceIn(0, tt.points.size - 1)].distanceTo(p) }
             if (m != null && tt.points[m.index.coerceIn(0, tt.points.size - 1)].distanceTo(p) < 80) h.copy(sign = m.sign) else h
         }
-        /** onde o ponto cai na rota base, em metros (procura só perto do mesmo quilômetro) */
-        fun along(ttM: Double, p: GeoPoint): Double? {
+        /** onde o ponto da TomTom cai na rota base, em metros; só na mesma mão */
+        fun along(i0: Int): Double? {
+            val p = tt.points[i0]
             var best = 30.0; var at: Double? = null
             for (i in 0 until base.points.size - 1) {
-                if (base.cumDist[i + 1] < ttM * 0.95 - 300 || base.cumDist[i] > ttM * 1.05 + 300) continue
                 val d = segDist(p, base.points[i], base.points[i + 1])
-                if (d < best) {
+                if (d < best && sameHeading(base, i, tt, i0)) {
                     best = d
                     at = (base.cumDist[i] + base.points[i].distanceTo(p)).coerceAtMost(base.cumDist[i + 1])
                 }
@@ -597,10 +608,10 @@ object TomTomRouter {
         }
         val lanes = tt.lanes.mapNotNull { l ->
             val i = tt.cumDist.indexOfFirst { it >= l.atM - 0.1 }
-            if (i < 0) null else along(l.atM, tt.points[i])?.let { l.copy(atM = it) }
+            if (i < 0) null else along(i)?.let { l.copy(atM = it) }
         }
         val extra = tt.hints.filter { it.cmd in FORKS }.mapNotNull { h ->
-            val m = along(tt.cumDist[h.index], tt.points[h.index]) ?: return@mapNotNull null
+            val m = along(h.index) ?: return@mapNotNull null
             if (signed.any { kotlin.math.abs(base.cumDist[it.index] - m) < 150 }) return@mapNotNull null
             // só entra se o mapa offline também tem ali uma pista do outro lado: senão a TomTom fala de outro lugar
             val left = h.cmd == 8 || h.cmd == 17

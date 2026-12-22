@@ -248,7 +248,12 @@ class RouteEngine(private val ctx: Context) {
                 val at = h.getInt(0).coerceIn(0, pts.size - 1)
                 // o motor junta manobras coladas: vale o cruzamento mais perto, até 40 m
                 val j = junctions.minByOrNull { abs(cum[it.index] - cum[at]) }?.takeIf { abs(cum[it.index] - cum[at]) < 40 }
-                hints.add(Forks.resolve(RouteHint(at, h.getInt(1), abs(h.getInt(2)), angle = h.optInt(4)), j))
+                val hint = Forks.resolve(RouteHint(at, h.getInt(1), abs(h.getInt(2)), angle = h.optInt(4)), j)
+                // o motor repete a mesma manobra em pontos colados (canteiro, ilha): uma só basta
+                val last = hints.lastOrNull()
+                if (last != null && last.cmd == hint.cmd && hint.others.isNotEmpty() && last.others == hint.others &&
+                    last.angle == hint.angle && cum[at] - cum[last.index] < 40) continue
+                hints.add(hint)
             }
         }
 
