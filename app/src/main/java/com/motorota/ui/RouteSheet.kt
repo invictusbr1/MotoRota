@@ -161,7 +161,7 @@ fun RouteSheet(vm: AppViewModel, onSaveTrip: () -> Unit) {
 
             // Os 3 modos sempre visíveis
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Mode.entries.forEach { m -> ModeCard(vm, m, Modifier.weight(1f)) }
+                Mode.entries.forEach { m -> ModeCard(vm, m, Modifier.weight(1f).heightIn(min = 82.dp)) }
             }
 
             if (expanded) {
@@ -401,12 +401,12 @@ private fun ModeCard(vm: AppViewModel, m: Mode, modifier: Modifier) {
             .background(if (selected) accent.copy(alpha = 0.18f) else SurfaceCard)
             .border(if (selected) 2.dp else 1.dp, if (selected) accent else PanelBorder, RoundedCornerShape(14.dp))
             .clickable { vm.selectMode(m) }
-            .padding(vertical = 8.dp, horizontal = 6.dp),
+            .padding(vertical = 8.dp, horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(m.emoji, fontSize = 15.sp)
-            Spacer(Modifier.width(4.dp))
+            Text(m.emoji, fontSize = 13.sp)
+            Spacer(Modifier.width(3.dp))
             Text(
                 m.label,
                 color = if (selected) Color.White else TextPrimary,

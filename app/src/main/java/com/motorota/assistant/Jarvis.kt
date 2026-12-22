@@ -30,6 +30,8 @@ class Jarvis(
     private val systemPrompt: () -> String,
     private val speak: suspend (String) -> Unit,
     private val notify: (String) -> Unit,
+    /** nomes próprios que o piloto costuma falar (lugares guardados, amigos): ajudam o microfone a acertar */
+    private val names: () -> List<String> = { emptyList() },
     /** chamada do intercomunicador em andamento (o microfone é dela) */
     private val inCall: () -> Boolean = { false },
     /** antes de ouvir: pausa o microfone da chamada e liga o microfone do capacete */
@@ -195,7 +197,7 @@ class Jarvis(
                     delay(180)
                     beforeListen()
                     val text = try {
-                        input.listen { partial -> heard = partial }?.trim().orEmpty()
+                        input.listen(names()) { partial -> heard = partial }?.trim().orEmpty()
                     } finally {
                         afterListen()
                     }
@@ -224,7 +226,7 @@ class Jarvis(
                             rounds > 1 -> "[seguimento] $text"
                             fromWake -> "[chamado] $text"
                             else -> text
-                        }
+                        } + input.alternatives.takeIf { it.isNotEmpty() }?.joinToString(" / ", " (também ouvi: ", ")").orEmpty()
                         val job = scope.async(kotlinx.coroutines.Dispatchers.IO) { think(prompt, asked) }
                         kotlinx.coroutines.withTimeoutOrNull(55_000) { job.await() } ?: run {
                             job.cancel()

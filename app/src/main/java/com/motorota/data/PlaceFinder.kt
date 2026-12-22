@@ -11,13 +11,12 @@ import java.text.Normalizer
 import java.util.Locale
 
 /**
- * Acha lugares que o mapa não conhece (loja antiga, concessionária, oficina, empresa do bairro):
+ * Acha o lugar que o piloto pediu (cidade, rua, loja antiga, concessionária, empresa do bairro):
  *
  * 1. Lugares já achados antes ficam guardados no celular: funcionam SEM internet e na hora.
- * 2. Busca normal do mapa (TomTom + OpenStreetMap).
- * 3. Se o mapa não tiver, pesquisa no Google (Gemini com Busca Google), que conhece praticamente
- *    todo comércio, e corrige erro de reconhecimento de voz ("Sabenalto" -> "Sabenauto").
- *    O endereço que o Google achar é convertido em ponto no mapa.
+ * 2. Rua, bairro e cidade: busca do mapa (TomTom + OpenStreetMap).
+ * 3. Comércio e empresa: Google Places (a base do Google Maps, sempre atual) antes do mapa.
+ * Só vai direto se o NOME bater (PlaceMatch); na dúvida devolve as opções para perguntar.
  */
 class PlaceFinder(ctx: Context) {
     private val file = File(ctx.filesDir, "lugares_salvos.json")
@@ -26,30 +25,33 @@ class PlaceFinder(ctx: Context) {
     data class Saved(val name: String, val detail: String, val point: GeoPoint, val aliases: List<String>, val used: Long)
 
     private var saved: MutableList<Saved> = load()
-    @Volatile private var webBlockedUntil = 0L
 
-    private fun norm(s: String) = Normalizer.normalize(s.lowercase(), Normalizer.Form.NFD)
-        .replace(Regex("\\p{M}+"), "").replace(Regex("[^a-z0-9 ]"), " ").replace(Regex("\\s+"), " ").trim()
+    private fun norm(s: String) = PlaceMatch.norm(s)
 
-    private val stop = setOf("de", "da", "do", "das", "dos", "a", "o", "e", "em", "na", "no", "rj", "rua", "av", "avenida")
+    /** certo = pode ir; senão, options = os parecidos, para perguntar ao piloto */
+    class Found(val sure: Place?, val options: List<Place> = emptyList())
 
-    private fun words(s: String) = norm(s).split(' ').filter { it.length > 1 && it !in stop }.toSet()
+    suspend fun find(query: String, near: GeoPoint?): Found {
+        findSaved(query)?.let { return Found(Place(it.name, it.detail, it.point)) }
+        val map = try { Geocoder.search(query, near) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { emptyList() }
+        fun full(p: Place) = PlaceMatch.score(query, p.name, p.detail, p.area) == 1.0
+        val onMap = map.filter { full(it) }
+        // mesma cidade com vários homônimos longe ("Gramado"): o Google sabe qual é a conhecida
+        val first = onMap.firstOrNull { !it.business }
+        val namesakes = first != null && near != null && near.distanceTo(first.point) > 150_000 &&
+            onMap.count { !it.business && norm(it.name) == norm(first.name) } > 1
+        if (first != null && !namesakes) return Found(first)
+        val google = googlePlaces(query, near)
+        google.firstOrNull { PlaceMatch.score(query, it.name, it.detail, it.area) > 0.5 }?.let { return Found(it) }
+        onMap.firstOrNull()?.let { return Found(it) }
+        return Found(null, (google + map.filter { !it.area }).take(4))
+    }
 
-    /** Procura nos lugares guardados (nome ou como o piloto já pediu antes). */
+    /** Procura nos lugares guardados: o jeito exato que ele já pediu ou o nome completo. */
     fun findSaved(query: String): Saved? {
-        val q = words(query)
-        if (q.isEmpty()) return null
-        var best: Saved? = null; var bestScore = 0.0
-        for (s in saved) {
-            for (cand in listOf(s.name) + s.aliases) {
-                val w = words(cand)
-                if (w.isEmpty()) continue
-                val inter = q.intersect(w).size.toDouble()
-                val score = inter / maxOf(q.size, w.size)
-                if (score > bestScore) { bestScore = score; best = s }
-            }
-        }
-        return if (bestScore >= 0.6) best else null
+        val q = norm(query)
+        return saved.firstOrNull { s -> s.aliases.any { norm(it) == q } }
+            ?: saved.firstOrNull { PlaceMatch.score(query, it.name, it.detail) == 1.0 }
     }
 
     /** Guarda o lugar (e como o piloto falou) para achar de novo, mesmo offline. */
@@ -58,7 +60,8 @@ class PlaceFinder(ctx: Context) {
         val old = saved.firstOrNull { norm(it.name) == key && it.point.distanceTo(p.point) < 300 }
         val aliases = ((old?.aliases ?: emptyList()) + spoken).map { it.trim() }.filter { it.isNotBlank() }.distinct().takeLast(8)
         saved.remove(old)
-        saved.add(0, Saved(p.name, p.detail, p.point, aliases, System.currentTimeMillis()))
+        val detail = p.detail.replace(Regex("^[\\d.,]+ k?m( · |$)"), "") // a distância era de quando ele pediu
+        saved.add(0, Saved(p.name, detail, p.point, aliases, System.currentTimeMillis()))
         if (saved.size > 500) saved = saved.sortedByDescending { it.used }.take(500).toMutableList()
         save()
     }
@@ -74,10 +77,10 @@ class PlaceFinder(ctx: Context) {
      * Google Places (a mesma base do Google Maps): acha comércio, concessionária, empresa antiga,
      * e entende nome com erro de voz. Só é chamado quando o mapa não acha; o resultado fica guardado.
      */
-    suspend fun googlePlaces(query: String, near: GeoPoint?): Place? = withContext(Dispatchers.IO) {
+    suspend fun googlePlaces(query: String, near: GeoPoint?): List<Place> = withContext(Dispatchers.IO) {
         val key = Keys.google
-        if (key.isBlank()) return@withContext null
-        if (!allowGoogle()) return@withContext null
+        if (key.isBlank()) return@withContext emptyList()
+        if (!allowGoogle()) return@withContext emptyList()
         val body = JSONObject().put("textQuery", query).put("languageCode", "pt-BR").put("regionCode", "BR").put("pageSize", 5)
         if (near != null) body.put(
             "locationBias",
@@ -90,28 +93,35 @@ class PlaceFinder(ctx: Context) {
             "https://places.googleapis.com/v1/places:searchText", "POST",
             mapOf(
                 "X-Goog-Api-Key" to key,
-                "X-Goog-FieldMask" to "places.displayName,places.formattedAddress,places.location,places.businessStatus",
+                "X-Goog-FieldMask" to "places.displayName,places.formattedAddress,places.location,places.businessStatus,places.types",
             ),
             body.toString(), readTimeoutMs = 12_000,
         )
         if (!r.ok) {
             Http.report("busca-google", "\"$query\" -> HTTP ${r.code} ${r.reason()} ${r.text.take(250)}")
-            return@withContext null
+            return@withContext emptyList()
         }
         val arr = runCatching { JSONObject(r.text).optJSONArray("places") }.getOrNull()
         if (arr == null || arr.length() == 0) {
             Http.report("busca-google", "\"$query\" -> nada")
-            return@withContext null
+            return@withContext emptyList()
         }
         val list = (0 until arr.length()).map { arr.getJSONObject(it) }
             .filter { it.optString("businessStatus") != "CLOSED_PERMANENTLY" }
-        val o = list.firstOrNull() ?: return@withContext null
-        val loc = o.optJSONObject("location") ?: return@withContext null
-        val name = o.optJSONObject("displayName")?.optString("text").orEmpty().ifBlank { query }
-        val addr = o.optString("formattedAddress")
-        val p = Place(name, addr, GeoPoint(loc.getDouble("latitude"), loc.getDouble("longitude")))
-        Http.report("busca-google", "\"$query\" -> $name | $addr")
-        p
+            .mapNotNull { o ->
+                val loc = o.optJSONObject("location") ?: return@mapNotNull null
+                val area = o.optJSONArray("types")?.toString()?.contains("\"political\"") == true
+                Geocoder.withDistance(
+                    Place(
+                        o.optJSONObject("displayName")?.optString("text").orEmpty().ifBlank { query },
+                        o.optString("formattedAddress").removeSuffix(", Brasil"),
+                        GeoPoint(loc.getDouble("latitude"), loc.getDouble("longitude")), area, business = !area,
+                    ),
+                    near,
+                )
+            }
+        Http.report("busca-google", "\"$query\" -> " + list.take(3).joinToString(" | ") { "${it.name} (${it.detail})" })
+        list
     }
 
     /**
@@ -145,76 +155,6 @@ class PlaceFinder(ctx: Context) {
         return true
     }
 
-    /**
-     * Pesquisa na web (Google, pelo Gemini) quando o mapa não conhece o lugar.
-     * Devolve o lugar já com o ponto no mapa, ou null.
-     */
-    suspend fun webSearch(query: String, near: GeoPoint?): Place? = withContext(Dispatchers.IO) {
-        val key = Keys.gemini
-        if (key.isBlank() || System.currentTimeMillis() < webBlockedUntil) return@withContext null
-        val whereTxt = near?.let { String.format(Locale.US, "O piloto está agora perto de %.5f, %.5f (Brasil).", it.lat, it.lon) } ?: "O piloto está no Brasil."
-        val prompt = """
-            Encontre o lugar/estabelecimento que o piloto pediu por voz: "$query".
-            $whereTxt Prefira o que fica mais perto dele.
-            O nome veio de reconhecimento de voz e pode ter erro de escrita (ex.: "Sabenalto" = "Sabenauto").
-            Pesquise no Google e responda SOMENTE um JSON, sem texto antes ou depois:
-            {"nome":"nome correto do lugar","endereco":"rua, número, bairro, cidade, UF","lat":0.0,"lon":0.0,"achou":true}
-            Se não tiver certeza de qual é o lugar, responda {"achou":false}.
-        """.trimIndent()
-        val body = JSONObject()
-            .put("contents", JSONArray().put(JSONObject().put("role", "user").put("parts", JSONArray().put(JSONObject().put("text", prompt)))))
-            .put("tools", JSONArray().put(JSONObject().put("google_search", JSONObject())))
-            .toString()
-        var text: String? = null
-        for (model in listOf("gemini-flash-latest", "gemini-3.5-flash", "gemini-flash-lite-latest", "gemini-2.5-flash")) {
-            val r = Http.request(
-                "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent",
-                "POST", mapOf("x-goog-api-key" to key), body, readTimeoutMs = 25_000,
-            )
-            if (!r.ok) {
-                Http.report("busca-web", "$model -> ${r.code} ${r.reason()} ${r.text.take(200)}")
-                if (r.code == 429) {
-                    // a busca do Google no Gemini grátis está sem cota: não perde tempo tentando de novo por 6 h
-                    webBlockedUntil = System.currentTimeMillis() + 6 * 3_600_000L
-                    return@withContext null
-                }
-                continue
-            }
-            text = runCatching {
-                val parts = JSONObject(r.text).getJSONArray("candidates").getJSONObject(0)
-                    .getJSONObject("content").getJSONArray("parts")
-                (0 until parts.length()).joinToString("") { parts.getJSONObject(it).optString("text") }
-            }.getOrNull()
-            if (!text.isNullOrBlank()) break
-        }
-        val raw = text ?: return@withContext null
-        val json = runCatching {
-            JSONObject(raw.substring(raw.indexOf('{'), raw.lastIndexOf('}') + 1))
-        }.getOrNull() ?: run {
-            Http.report("busca-web", "\"$query\": resposta sem JSON: ${raw.take(200)}")
-            return@withContext null
-        }
-        if (!json.optBoolean("achou", false)) {
-            Http.report("busca-web", "\"$query\": Google não achou")
-            return@withContext null
-        }
-        val name = json.optString("nome").ifBlank { query }
-        val addr = json.optString("endereco")
-        val gLat = json.optDouble("lat", Double.NaN)
-        val gLon = json.optDouble("lon", Double.NaN)
-        val gPoint = if (!gLat.isNaN() && !gLon.isNaN() && gLat != 0.0) GeoPoint(gLat, gLon) else null
-        // o ponto confiável vem do endereço convertido pelo mapa; a coordenada do Google só desempata
-        val byAddr = if (addr.isNotBlank()) Geocoder.search(addr, gPoint ?: near) else emptyList()
-        val pick = byAddr.minByOrNull { c -> (gPoint ?: near)?.distanceTo(c.point) ?: 0.0 }
-        val point = when {
-            pick != null && (gPoint == null || pick.point.distanceTo(gPoint) < 3_000) -> pick.point
-            gPoint != null -> gPoint
-            else -> pick?.point
-        } ?: return@withContext null
-        Http.report("busca-web", "\"$query\" -> $name | $addr | ${String.format(Locale.US, "%.5f,%.5f", point.lat, point.lon)}")
-        Place(name, addr.ifBlank { "achado na busca do Google" }, point)
-    }
-
     private fun load(): MutableList<Saved> = try {
         if (!file.exists()) mutableListOf() else {
             val arr = JSONArray(file.readText())
@@ -225,6 +165,9 @@ class PlaceFinder(ctx: Context) {
                     o.getString("nome"), o.optString("detalhe"), GeoPoint(o.getDouble("lat"), o.getDouble("lon")),
                     (0 until al.length()).map { al.getString(it) }, o.optLong("usado"),
                 )
+            }.map { s ->
+                // versões antigas guardaram pedido no lugar errado ("Distribuidora Alta..." = centro de Caxias): esquece
+                if (s.detail == BY_RIDER) s else s.copy(aliases = s.aliases.filter { PlaceMatch.score(it, s.name, s.detail) == 1.0 })
             }.toMutableList()
         }
     } catch (_: Exception) {
@@ -240,5 +183,9 @@ class PlaceFinder(ctx: Context) {
             )
         }
         runCatching { file.writeText(arr.toString()) }
+    }
+
+    companion object {
+        const val BY_RIDER = "salvo pelo piloto"
     }
 }

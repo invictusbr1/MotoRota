@@ -56,6 +56,10 @@ object MapLayers {
 
     /** Liga/desliga a imagem de satélite mantendo as vias legíveis por cima. */
     fun setSatellite(style: Style, on: Boolean) {
+        if (on) {
+            poiText(style, "#FFFFFF", "#1B1B1B")
+            style.getLayer("building")?.setProperties(PropertyFactory.visibility(Property.NONE)) // a foto já mostra
+        }
         style.getLayer(LAYER_SAT)?.setProperties(
             PropertyFactory.visibility(if (on) Property.VISIBLE else Property.NONE)
         )
@@ -147,7 +151,7 @@ object MapLayers {
         val secondary: String, val secondaryCase: String,
         val primary: String, val primaryCase: String,
         val motorway: String, val motorwayCase: String,
-        val text: String, val halo: String,
+        val text: String, val halo: String, val building: String, val buildingLine: String,
     )
 
     private val DAY = MapPalette(
@@ -157,15 +161,15 @@ object MapLayers {
         secondary = "#FFFFFF", secondaryCase = "#A3ADB9",
         primary = "#FFF6DC", primaryCase = "#C9A95A",
         motorway = "#FFE9B0", motorwayCase = "#C08A2E",
-        text = "#4A5056", halo = "#FFFFFF",
+        text = "#4A5056", halo = "#FFFFFF", building = "#DADFE6", buildingLine = "#CBD2DB",
     )
     private val NIGHT = MapPalette(
         bg = "#161B22", water = "#0D1620", park = "#16221E",
-        minor = "#323C49", minorCase = "#0E1217",
-        secondary = "#343E4B", secondaryCase = "#141920",
-        primary = "#434F5E", primaryCase = "#141920",
-        motorway = "#566475", motorwayCase = "#141920",
-        text = "#9AA4B2", halo = "#12161C",
+        minor = "#4A5768", minorCase = "#0E1217",
+        secondary = "#566578", secondaryCase = "#0E1217",
+        primary = "#7A6A45", primaryCase = "#0E1217",
+        motorway = "#9A7F43", motorwayCase = "#0E1217",
+        text = "#C4CDD9", halo = "#12161C", building = "#1D242D", buildingLine = "#28313C",
     )
 
     const val ROUTE_BLUE = "#1A73E8"
@@ -175,9 +179,21 @@ object MapLayers {
     fun applyTheme(style: Style, night: Boolean) {
         addRoadLabels(style)
         val t = if (night) NIGHT else DAY
+        poiText(style, if (night) "#DCE4EE" else "#2B333C", t.halo)
         for (layer in style.layers) {
             val id = layer.id
             if (id.startsWith("mr-")) continue
+            if (id == "building" && layer is FillLayer) {
+                // quarteirões e prédios bem de leve: de perto o mapa deixa de ser um cinza vazio
+                layer.setProperties(
+                    PropertyFactory.visibility(Property.VISIBLE),
+                    PropertyFactory.fillColor(t.building), PropertyFactory.fillOutlineColor(t.buildingLine),
+                    PropertyFactory.fillOpacity(1f),
+                )
+                layer.minZoom = 15f
+                layer.maxZoom = 24f
+                continue
+            }
             if (HIDE.any { id.contains(it) }) {
                 layer.setProperties(PropertyFactory.visibility(Property.NONE))
                 continue
@@ -388,6 +404,8 @@ object MapLayers {
             ).withFilter(selected).apply { minZoom = 11.5f }
         )
 
+        addPoiLayers(style)
+
         // Radares: só aparecem em zoom urbano/rodoviário próximo para manter o mapa limpo
         style.addLayer(
             CircleLayer("mr-radar", SRC_RADARS).withProperties(
@@ -545,29 +563,51 @@ object MapLayers {
         )
     }
 
-    /** Camadas dos estabelecimentos (TomTom): bolinha colorida + nome, só de perto. */
+    /**
+     * Estabelecimentos: marcador com o desenho do tipo (bomba, cruz, H...) no lugar das bolinhas. Os que se
+     * encostariam somem até aproximar mais (o mais importante fica), então nunca vira um monte de pontinhos.
+     */
     private fun addPoiLayers(style: Style) {
-        if (style.getLayer("mr-poi-dot") != null) return
-        style.addLayer(
-            CircleLayer("mr-poi-dot", SRC_POIS).withProperties(
-                PropertyFactory.circleColor(Expression.get("cor")),
-                PropertyFactory.circleRadius(5.5f),
-                PropertyFactory.circleStrokeColor("#FFFFFF"),
-                PropertyFactory.circleStrokeWidth(1.5f),
-            ).apply { minZoom = 14f },
-        )
-        style.addLayer(
-            SymbolLayer("mr-poi-label", SRC_POIS).withProperties(
-                PropertyFactory.textField(Expression.get("nome")),
-                PropertyFactory.textFont(arrayOf("Noto Sans Regular")),
-                PropertyFactory.textSize(11f),
-                PropertyFactory.textColor("#374151"),
-                PropertyFactory.textHaloColor("#FFFFFF"),
-                PropertyFactory.textHaloWidth(1.4f),
-                PropertyFactory.textAnchor(Property.TEXT_ANCHOR_TOP),
-                PropertyFactory.textOffset(arrayOf(0f, 0.7f)),
-                PropertyFactory.textOptional(true),
-            ).apply { minZoom = 16f },
+        com.motorota.data.Pois.Kind.entries.forEach { style.addImage("mr-poi-${it.name}", poiBitmap(it)) }
+        fun layer(id: String, filter: Expression, minZoom: Float, gap: Float) = SymbolLayer(id, SRC_POIS).withProperties(
+            PropertyFactory.iconImage(Expression.concat(Expression.literal("mr-poi-"), Expression.get("tipo"))),
+            PropertyFactory.iconSize(Expression.interpolate(Expression.linear(), Expression.zoom(),
+                Expression.stop(14, 0.78f), Expression.stop(17, 1f))),
+            PropertyFactory.iconPadding(gap),
+            PropertyFactory.symbolSortKey(Expression.get("ordem")),
+            PropertyFactory.textField(Expression.step(Expression.zoom(), Expression.literal(""), Expression.stop(16, Expression.get("nome")))),
+            PropertyFactory.textFont(arrayOf("Noto Sans Bold")),
+            PropertyFactory.textSize(11.5f),
+            PropertyFactory.textMaxWidth(8f),
+            PropertyFactory.textAnchor(Property.TEXT_ANCHOR_TOP),
+            PropertyFactory.textOffset(arrayOf(0f, 1.15f)),
+            PropertyFactory.textOptional(true),
+        ).withFilter(filter).apply { this.minZoom = minZoom }
+        val fuel = Expression.eq(Expression.get("tipo"), Expression.literal("POSTO"))
+        style.addLayer(layer("mr-poi-resto", Expression.not(fuel), 15.6f, 34f))
+        style.addLayer(layer("mr-poi-posto", fuel, 14f, 14f))
+    }
+
+    private fun poiBitmap(k: com.motorota.data.Pois.Kind): Bitmap {
+        val d = android.content.res.Resources.getSystem().displayMetrics.density
+        val size = 26 * d
+        val bmp = Bitmap.createBitmap(size.toInt(), size.toInt(), Bitmap.Config.ARGB_8888)
+        bmp.density = android.content.res.Resources.getSystem().displayMetrics.densityDpi
+        val c = Canvas(bmp); val r = size / 2
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        paint.color = 0x33000000; c.drawCircle(r, r + d * 0.7f, r - d * 0.7f, paint)
+        paint.color = android.graphics.Color.WHITE; c.drawCircle(r, r, r - d * 1.2f, paint)
+        paint.color = android.graphics.Color.parseColor(k.color); c.drawCircle(r, r, r - d * 2.7f, paint)
+        paint.color = android.graphics.Color.WHITE
+        val icon = 13 * d
+        c.translate(r - icon / 2, r - icon / 2); c.scale(icon / 24, icon / 24)
+        c.drawPath(androidx.core.graphics.PathParser.createPathFromPathData(k.icon), paint)
+        return bmp
+    }
+
+    private fun poiText(style: Style, color: String, halo: String) = listOf("mr-poi-resto", "mr-poi-posto").forEach {
+        style.getLayer(it)?.setProperties(
+            PropertyFactory.textColor(color), PropertyFactory.textHaloColor(halo), PropertyFactory.textHaloWidth(1.6f),
         )
     }
 
@@ -635,13 +675,13 @@ object MapLayers {
     }
 
     fun updatePois(style: Style, pois: List<com.motorota.data.Pois.Poi>) {
-        addPoiLayers(style)
         val src = style.getSourceAs<GeoJsonSource>(SRC_POIS) ?: return
         src.setGeoJson(
             FeatureCollection.fromFeatures(pois.map { p ->
                 Feature.fromGeometry(Point.fromLngLat(p.point.lon, p.point.lat)).apply {
                     addStringProperty("nome", p.name)
-                    addStringProperty("cor", p.kind.color)
+                    addStringProperty("tipo", p.kind.name)
+                    addNumberProperty("ordem", p.kind.ordinal)
                 }
             })
         )

@@ -165,8 +165,9 @@ object Traffic {
             }
         }
         if (pts.isEmpty()) return null
-        val roads = p.optJSONArray("roadNumbers")?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty()
-        val where = roads.firstOrNull() ?: p.optString("from").takeIf { it.isNotBlank() && it != "null" } ?: ""
+        // às vezes vem lixo ("106\""): só vale o que tem letra
+        val roads = p.optJSONArray("roadNumbers")?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty().filter { r -> r.any { it.isLetter() } }
+        val where = roads.firstOrNull() ?: p.optString("from").takeIf { w -> w != "null" && w.any { it.isLetter() } } ?: ""
         return LiveIncident(
             id = p.optString("id").ifBlank { "${pts[0].lat},${pts[0].lon},$cat" },
             emoji = emoji,
@@ -182,7 +183,7 @@ object Traffic {
                 if (len >= 100) append(", por ${com.motorota.routing.formatDistance(len)}")
                 if (delay > 0) append(", atraso de $delay min")
                 roads.firstOrNull()?.let { append(", na $it") }
-                val ends = listOf(p.optString("from"), p.optString("to")).filter { it.isNotBlank() && it != "null" }
+                val ends = listOf(p.optString("from"), p.optString("to")).filter { w -> w != "null" && w.any { it.isLetter() } }
                 if (ends.isNotEmpty()) append(ends.joinToString(" até ", " (", ")"))
             },
         )

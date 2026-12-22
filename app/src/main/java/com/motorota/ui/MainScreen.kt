@@ -64,6 +64,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -89,6 +90,8 @@ fun MainScreen(vm: AppViewModel, hasLocationPermission: Boolean) {
     var pickedStop by remember { mutableStateOf<Int?>(null) }
     var showSettings by remember { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
+    /** altura real do painel de rota: o mapa enquadra a rota só na parte que sobra à vista */
+    var sheetDp by remember { mutableStateOf(320) }
 
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -167,7 +170,7 @@ fun MainScreen(vm: AppViewModel, hasLocationPermission: Boolean) {
             hasLocationPermission = hasLocationPermission,
             bottomPaddingDp = when {
                 vm.destination != null && vm.editMode -> 240
-                vm.destination != null -> 320
+                vm.destination != null -> sheetDp
                 else -> 48
             },
             onLongPress = { if (!vm.navigating && !vm.editMode) pressPoint = it },
@@ -193,6 +196,7 @@ fun MainScreen(vm: AppViewModel, hasLocationPermission: Boolean) {
                 onSaveTrip = { showSaveTrip = true },
                 onAction = onAction,
                 onMenu = { showMenu = true },
+                onSheetHeight = { sheetDp = it },
             )
         }
 
@@ -327,7 +331,9 @@ private fun PlanningOverlay(
     onSaveTrip: () -> Unit,
     onAction: (QuickAction) -> Unit,
     onMenu: () -> Unit,
+    onSheetHeight: (Int) -> Unit,
 ) {
+    val density = androidx.compose.ui.platform.LocalDensity.current
     val focus = LocalFocusManager.current
     val ctx = LocalContext.current
     var query by remember { mutableStateOf("") }
@@ -432,7 +438,7 @@ private fun PlanningOverlay(
                                 Column(Modifier.weight(1f)) {
                                     Text(place.name, color = Color.White, fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold)
                                     if (place.detail.isNotBlank()) {
-                                        Text(place.detail, color = TextDim, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(place.detail, color = TextDim, fontSize = 12.5.sp, lineHeight = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                     }
                                 }
                             }
@@ -443,7 +449,7 @@ private fun PlanningOverlay(
             }
 
             // Aviso de atualização disponível no GitHub
-            vm.update?.let { up ->
+            vm.update?.takeIf { vm.destination == null && vm.searchResults.isEmpty() }?.let { up ->
                 Surface(
                     color = Color(0xF51E3A8A),
                     shape = RoundedCornerShape(14.dp),
@@ -518,7 +524,7 @@ private fun PlanningOverlay(
         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
             when {
                 vm.destination != null && vm.editMode -> EditBar(vm, onSaveTrip)
-                vm.destination != null -> RouteSheet(vm, onSaveTrip)
+                vm.destination != null -> Box(Modifier.onSizeChanged { onSheetHeight(with(density) { it.height.toDp().value.toInt() }) }) { RouteSheet(vm, onSaveTrip) }
                 vm.showMapTip -> {
                     Surface(
                         color = Panel,

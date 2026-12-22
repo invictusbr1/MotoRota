@@ -43,7 +43,7 @@ import com.motorota.routing.RouteHint
 
 // Paleta automotiva escura de alto contraste (pensada para sol forte e pilotagem noturna)
 val Bg = Color(0xFF0E1116)
-val Panel = Color(0xF5151A21)
+val Panel = Color(0xFF151A21)
 val SurfaceCard = Color(0xFF1D242E)
 val SurfaceElevated = Color(0xFF262F3C)
 val PanelBorder = Color(0xFF2D3744)
@@ -74,8 +74,16 @@ fun MotoRotaTheme(content: @Composable () -> Unit) {
             background = Bg,
             error = Danger,
         ),
-        content = content,
-    )
+    ) {
+        // entrelinha proporcional ao tamanho da letra (o padrão fixo de 24sp deixava os textos pequenos "abertos").
+        // Aqui e não na typography: o rótulo dos campos de texto anima entre estilos em sp e fecha o app com em.
+        androidx.compose.material3.ProvideTextStyle(
+            androidx.compose.material3.LocalTextStyle.current.copy(
+                lineHeight = androidx.compose.ui.unit.TextUnit(1.35f, androidx.compose.ui.unit.TextUnitType.Em),
+            ),
+            content,
+        )
+    }
 }
 
 @Composable

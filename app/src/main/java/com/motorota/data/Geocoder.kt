@@ -11,8 +11,12 @@ import org.json.JSONObject
 import java.net.URLEncoder
 import java.text.Normalizer
 
-/** area = bairro, cidade, região (e não um comércio ou uma rua) */
-data class Place(val name: String, val detail: String, val point: GeoPoint, val area: Boolean = false)
+/** area = bairro, cidade, região */
+data class Place(
+    val name: String, val detail: String, val point: GeoPoint, val area: Boolean = false,
+    /** comércio/estabelecimento (muda e fecha: o Google é mais atual); falso = rua, endereço, bairro, cidade */
+    val business: Boolean = false,
+)
 
 /**
  * Busca de endereços e lugares (hotel, praça, posto, loja...).
@@ -42,8 +46,8 @@ object Geocoder {
                 throw Exception(why)
             }
             rank(merge(a.getOrDefault(emptyList()) + b.getOrDefault(emptyList())), q, near)
-                .map { withDistance(it, near) }
                 .take(12)
+                .map { withDistance(it, near) }
         }
     }
 
@@ -113,16 +117,6 @@ object Geocoder {
         return quals.all { q -> all.contains(" $q ") || STATES[q]?.let { all.contains(" $it ") } == true }
     }
 
-    /** O lugar escolhido tem mesmo o nome pedido (para o Jarvis não ir para um lugar aleatório). */
-    fun matches(p: Place, query: String): Boolean {
-        val (main, quals) = split(query)
-        val n = clean(p.name)
-        val words = main.split(' ').filter { it.length > 1 && it !in setOf("de", "da", "do", "das", "dos", "rua", "av", "avenida") }
-        val nameOk = n == main || n.contains(main) || main.contains(n) && n.length > 3 ||
-            (words.isNotEmpty() && words.all { clean(p.name + " " + p.detail).contains(it) })
-        return nameOk && qualifiersOk(p, quals)
-    }
-
     private fun rank(list: List<Place>, query: String, near: GeoPoint?): List<Place> {
         val (q, quals) = split(query)
         val words = q.split(' ').filter { it.length > 1 }
@@ -155,14 +149,14 @@ object Geocoder {
         for (p in all) {
             val dup = out.any { o ->
                 val d = o.point.distanceTo(p.point)
-                d < 25 || (d < 150 && norm(o.name) == norm(p.name))
+                d < 25 || norm(o.name) == norm(p.name) && (d < 150 || o.area && p.area && d < 8_000)
             }
             if (!dup) out.add(p)
         }
         return out
     }
 
-    private fun withDistance(p: Place, near: GeoPoint?): Place {
+    fun withDistance(p: Place, near: GeoPoint?): Place {
         if (near == null) return p
         val d = formatDistance(near.distanceTo(p.point))
         return p.copy(detail = if (p.detail.isBlank()) d else "$d · ${p.detail}")
@@ -211,7 +205,7 @@ object Geocoder {
                 addr.optString("municipality"),
                 addr.optString("countrySubdivisionCode").ifBlank { addr.optString("countrySubdivision") },
             ).filter { it.isNotBlank() && !it.equals(name, ignoreCase = true) }.distinct().joinToString(" · ")
-            out.add(Place(name, detail, GeoPoint(pos.getDouble("lat"), pos.getDouble("lon")), area = r.optString("type") == "Geography"))
+            out.add(Place(name, detail, GeoPoint(pos.getDouble("lat"), pos.getDouble("lon")), area = r.optString("type") == "Geography", business = poiName.isNotBlank()))
         }
         return out
     }
@@ -248,7 +242,7 @@ object Geocoder {
                 p.optString("state").takeIf { it.isNotBlank() },
             ).filter { !it.equals(name, ignoreCase = true) }.distinct().joinToString(" · ")
             val isArea = p.optString("osm_key") == "place" || p.optString("osm_key") == "boundary"
-            out.add(Place(name, detail, GeoPoint(c.getDouble(1), c.getDouble(0)), area = isArea))
+            out.add(Place(name, detail, GeoPoint(c.getDouble(1), c.getDouble(0)), area = isArea, business = !isArea && p.optString("osm_key") !in setOf("highway", "natural", "waterway") && p.optString("name").isNotBlank()))
         }
         return out
     }
