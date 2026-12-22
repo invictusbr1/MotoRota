@@ -17,7 +17,7 @@ gps() { adb emu geo fix $1 $2 >/dev/null; }
 
 adb install -r -g app/build/outputs/apk/debug/app-debug.apk || exit 1
 sh settings put system time_12_24 24; sh cmd alarm set-timezone America/Sao_Paulo; sh cmd uimode night no
-sh settings put global window_animation_scale 0
+sh settings put global window_animation_scale 0; sh settings put global hide_error_dialogs 1; sh input keyevent 4
 cat > /tmp/preferencias.xml <<X
 <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
 <map><boolean name="boas_vindas_ok" value="true"/><boolean name="dica_vista" value="true"/><boolean name="jarvis_escuta" value="false"/>
