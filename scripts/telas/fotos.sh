@@ -44,7 +44,7 @@ t "Tema" ; foto 05_noite 4
 t "Tema"; zoom 0; t "Imagem de sat"; foto 06_satelite 8
 t "Imagem de sat"; sleep 1; sh cmd input tap 540 700
 i=20; for p in "Minha moto" "Di.rio" "Jarvis" "Intercomunicador" "Mapa" "Navega"; do
-  t "Menu"; sleep 2; t "$p"; foto "${i}_menu" 3; i=$((i+1)); sh input keyevent 4; sleep 1; sh input keyevent 4; sleep 1; done
+  t "Menu"; sleep 2; t "$p"; foto "${i}_menu" 3; i=$((i+1)); sh input keyevent 4; sleep 2; dump | grep -q "Para onde" || sh input keyevent 4; sleep 1; sh am start -n $P/.MainActivity >/dev/null; sleep 1; done
 sh input swipe 540 1150 540 1150 1300; foto 30_segurar 3; sh input keyevent 4; sleep 1
 t "Para onde"; sleep 1; sh input text "sabenauto"; foto 09_busca 7
 sh input keyevent 4; t "Limpar"; t "Para onde"; sh input text "Petropolis"; sleep 7; sh input keyevent 4; sleep 1
