@@ -400,7 +400,7 @@ def limpa(g, solda, minimo):
     return [Polygon(p.exterior, [h for h in p.interiors if Polygon(h).area > 150000]) for p in ps]
 def aneis(p): return [[[round(y, 5), round(x, 5)] for y, x in r.coords] for r in [p.exterior, *p.interiors]]
 def ll(ps): return list(gpd.GeoSeries(ps, crs=M).to_crs(4326))
-CT = (200, 420, 750)
+CT = (200, 350, 750)
 feats = []
 for n, cut in enumerate(CT, 1):  # cada nivel inclui os de cima: as cores se somam e nao sobra fresta entre eles
     ps = limpa(st.loc[st["NOTA"] >= cut, "geometry"], 60, 150000)
@@ -422,7 +422,10 @@ for q in lista:
     if q[0] == "E" and perto.area.sum() > cir.area * 0.12: ps = limpa(perto.geometry, 40, 4000); usadas |= set(perto["CD_FCU"]); como = "favela: " + ", ".join(perto["NM_FCU"].head(6))
     elif len(b_): ps = limpa(b_.geometry, 1, 4000); como = "bairro"
     elif len(perto): ps = limpa(perto.geometry, 40, 4000); usadas |= set(perto["CD_FCU"]); como = "favela pequena: " + ", ".join(perto["NM_FCU"].head(4))
-    else: ps = []
+    else:  # pelo nome ali perto; senao, os quarteiroes de dentro do circulo
+        n_ = fv[(fv["NM_FCU"].map(norm).str.contains(alvo, regex=False)) & (fv.distance(ce) < 2500)]
+        q_ = st[st.distance(ce) < raio * 0.7] if not len(n_) else n_
+        ps = limpa(q_.geometry, 40, 4000); como = "nome perto: " + ", ".join(n_["NM_FCU"].head(4)) if len(n_) else "quarteiroes"
     P("  ", q[0], q[4], "|", como or "SEM CONTORNO", "| km2", round(sum(p.area for p in ps) / 1e6, 2), "circulo", round(cir.area / 1e6, 2))
     if ps: saida.append(dict(nome=q[4], lista=True, aneis=[aneis(p)[0] for p in ll(ps)]))
 extra = fv[(fv["NOTA"] >= CT[2]) & ~fv["CD_FCU"].isin(usadas) & (fv.area > 8000)]
