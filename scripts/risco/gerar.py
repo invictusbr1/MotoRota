@@ -430,3 +430,4 @@ for nm, g_ in zip(extra["NM_FCU"], extra.geometry):
     ps = limpa(gpd.GeoSeries([g_]), 15, 4000)
     if ps: saida.append(dict(nome=nm.title() if nm.isupper() else nm, lista=False, aneis=[aneis(p)[0] for p in ll(ps)]))
 json.dump(saida, open(OUT + "/risco_contornos.json", "w", encoding="utf8"), ensure_ascii=False, separators=(",", ":")); P("risco_contornos", len(saida), os.path.getsize(OUT + "/risco_contornos.json") // 1024, "KB")
+# contornos
