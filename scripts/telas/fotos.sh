@@ -47,7 +47,7 @@ if [ "$TELAS" = nav ]; then # so a navegacao: dirige pela rota e fotografa as bi
   sh input swipe 540 2000 540 1500 400; foto 41_risco 2; t "Ver as"; foto 42_cidades 2; sh input swipe 540 1500 540 2100 300
   t "INICIAR"; sleep 10; [ "$DEST" = petropolis ] && t "Tema"; sh run-as $P cat files/rota.txt > $S/rota.txt
   grep "^H" $S/rota.txt | sed 's/^/BUSCA /'
-  python3 scripts/telas/dirige.py $S; fim
+  python3 scripts/telas/dirige.py $S; sh logcat -d | grep -oE "transito-rota.*|rota-tomtom.*|rota-desvio.*" | sort | uniq -c | head -12 | sed 's/^/BUSCA /'; fim
 fi
 echo "BUSCA cpu: $(sh top -b -n 2 -d 3 -o %CPU,ARGS | grep com.motorota | tail -1)"
 foto 01_inicio 6

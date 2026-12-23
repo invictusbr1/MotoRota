@@ -18,4 +18,14 @@ class StreetsTest {
     @Test fun acessoCurto_aceita() = assertFalse(TomTomRouter.moreStreets(rodovia, route(-43.21, 1..4)))
     @Test fun mesmaVia_aceita() = assertFalse(TomTomRouter.moreStreets(rodovia, route(-43.20, 1..50)))
     @Test fun tiraDaRua_aceita() = assertFalse(TomTomRouter.moreStreets(route(-43.20, 1..50), route(-43.21, 1..20)))
+
+    /** a TomTom desenha a mesma pista 10 m ao lado; o trecho lento tem de cair nos metros certos da rota */
+    @Test fun trechoLentoCaiNoLugarCertoDaRota() {
+        val tt = List(26) { GeoPoint(-22.5 + (it + 20) * 0.0009, -43.2001) } // começa no metro 2000
+        val j = TomTomRouter.placeJams(rodovia, tt, listOf(Triple(5, 10, 2), Triple(10, 12, 2), Triple(15, 20, 3), Triple(1, 3, 0)), 2000.0)
+        assertTrue("$j", j.size == 2 && j[0].level == 2 && j[1].level == 3)
+        assertTrue("$j", kotlin.math.abs(j[0].fromM - 2500) < 30 && kotlin.math.abs(j[0].toM - 3200) < 30)
+        // caminho da TomTom em outra pista (1 km ao lado): nada é pintado
+        assertTrue(TomTomRouter.placeJams(rodovia, tt.map { GeoPoint(it.lat, -43.21) }, listOf(Triple(5, 10, 2)), 2000.0).isEmpty())
+    }
 }

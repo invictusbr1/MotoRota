@@ -669,6 +669,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
 
+        watchRisk(p, nowMs)
         nav.speechFor(st, loc.speed)?.let { say(it, urgent = true) }
 
         currentLimit = nav.limitAt(st.alongM)
@@ -713,6 +714,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         closureRounds = 0
         liveIncidents = emptyList()
         trafficStatus = null
+        jams = null
+    }
+
+    /** trânsito em cima da linha da rota: a rota a que pertence e os trechos lentos */
+    var jams by mutableStateOf<Pair<RouteResult, List<com.motorota.routing.JamSegment>>?>(null); private set
+
+    /** está passando por área de risco agora? (sirene na tela) */
+    var inRisk by mutableStateOf(false); private set
+    private val riskWatch = com.motorota.nav.RiskWatch()
+
+    private fun watchRisk(p: GeoPoint, nowMs: Long) {
+        val siren = riskWatch.update(knownRisksOn && KnownRisks.risky(p), nowMs)
+        inRisk = riskWatch.inside
+        if (siren && voiceOn) viewModelScope.launch(Dispatchers.IO) { runCatching { com.motorota.assistant.Siren.play() } }
     }
 
     private fun hasInternet(): Boolean {
@@ -760,6 +775,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 return@launch
             }
             if (gen != generation) return@launch
+            launch {
+                val from = if (navigating) (navState?.alongM ?: 0.0) else 0.0
+                com.motorota.routing.TomTomRouter.jams(r, from)?.let { if (gen == generation) jams = r to it }
+            }
             val newClosures = found.filter { inc ->
                 inc.isClosure && closures.none { it.point.distanceTo(inc.point) < 30 }
             }
@@ -1051,6 +1070,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         currentLimit = null
         rerouting = false
         gpsLost = false
+        inRisk = false
         NavigationService.stop(getApplication())
     }
 

@@ -228,13 +228,7 @@ public final class CorridorIndex {
     if (rKeys == null || rKeys.length == 0) return 0;
     double lat = (ilat1 + ilat2) / 2e6 - 90.0, lon = (ilon1 + ilon2) / 2e6 - 180.0;
     if (outside(lat, lon)) return 0;
-    long k = key(rcell(lat), rcell(lon));
-    int i = (int) (mix(k) & rMask);
-    while (rKeys[i] != Long.MIN_VALUE) {
-      if (rKeys[i] == k) return rVals[i] * distM;
-      i = (i + 1) & rMask;
-    }
-    return 0;
+    return smooth(rKeys, rVals, rMask, lat, lon) * distM;
   }
 
   /** custo de zona urbana de risco (antes do fator urban_zone_factor, aplicado no OsmPath) */
@@ -244,13 +238,24 @@ public final class CorridorIndex {
     if (zKeys == null || zKeys.length == 0) return 0;
     double lat = (ilat1 + ilat2) / 2e6 - 90.0, lon = (ilon1 + ilon2) / 2e6 - 180.0;
     if (outside(lat, lon)) return 0;
-    long k = key(rcell(lat), rcell(lon));
-    int i = (int) (mix(k) & zMask);
-    while (zKeys[i] != Long.MIN_VALUE) {
-      if (zKeys[i] == k) return zVals[i] * distM;
-      i = (i + 1) & zMask;
-    }
-    return 0;
+    return smooth(zKeys, zVals, zMask, lat, lon) * distM;
+  }
+
+  /**
+   * Peso no ponto, interpolado entre os centros dos 4 quadrados vizinhos. Sem isso o peso mudava em degrau na borda
+   * do quadrado: na Washington Luis (Reduc) a borda cai entre a pista principal e a lateral, e a rota ia para a lateral.
+   */
+  private static double smooth(long[] keys, double[] vals, int mask, double lat, double lon) {
+    double a = lat / REGION_CELL_DEG - 0.5, o = lon / REGION_CELL_DEG - 0.5;
+    int a0 = (int) Math.floor(a), o0 = (int) Math.floor(o);
+    double fa = a - a0, fo = o - o0;
+    return (1 - fa) * ((1 - fo) * value(keys, vals, mask, a0, o0) + fo * value(keys, vals, mask, a0, o0 + 1))
+      + fa * ((1 - fo) * value(keys, vals, mask, a0 + 1, o0) + fo * value(keys, vals, mask, a0 + 1, o0 + 1));
+  }
+
+  private static double value(long[] keys, double[] vals, int mask, int a, int o) {
+    int i = slot(keys, mask, key(a, o));
+    return keys[i] == Long.MIN_VALUE ? 0 : vals[i];
   }
 
   /** maior peso de um trecho perigoso que passa a menos de halfWidthM do ponto (0 se nenhum) */

@@ -55,6 +55,7 @@ object MapLayers {
     private const val SRC_SAT = "mr-sat"
     private const val SRC_AREAS = "mr-areas"
     private const val SRC_FLOW = "mr-flow"
+    private const val SRC_JAMS = "mr-jams"
 
     /**
      * Uma cor para cada assunto, sem repetir: ROXO = risco de assalto; amarelo/laranja/vermelho = trânsito;
@@ -353,7 +354,7 @@ object MapLayers {
             style.addSource(VectorSource(SRC_FLOW, TileSet("2.1.0",
                 "https://api.tomtom.com/traffic/map/4/tile/flow/relative/{z}/{x}/{y}.pbf?key=${com.motorota.data.Keys.tomtom}",
             ).apply { minZoom = 6f; maxZoom = 16f }))
-            below(flowLayer("mr-flow-layer", 1f))
+            below(flowLayer())
         }
 
         // Áreas bloqueadas pelo usuário
@@ -442,8 +443,16 @@ object MapLayers {
                 PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
             ).withFilter(selected)
         )
-        // o azul cobre o trânsito da própria rota: um filete por cima mostra onde está lento à frente
-        if (com.motorota.data.Traffic.enabled) below(flowLayer("mr-flow-route", 0.6f))
+        // trecho lento: a PRÓPRIA linha da rota muda de cor (mesmo desenho e largura, sem uma linha ao lado da outra)
+        style.addSource(GeoJsonSource(SRC_JAMS))
+        below(
+            LineLayer("mr-route-jam", SRC_JAMS).withProperties(
+                PropertyFactory.lineColor(Expression.get("cor")),
+                PropertyFactory.lineWidth(zoomWidth(3.5f, 9.5f, 17f)),
+                PropertyFactory.lineCap(Property.LINE_CAP_BUTT),
+                PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
+            )
+        )
         below(
             SymbolLayer("mr-route-arrows", SRC_ROUTES).withProperties(
                 PropertyFactory.symbolPlacement(Property.SYMBOL_PLACEMENT_LINE),
@@ -593,6 +602,17 @@ object MapLayers {
         src.setGeoJson(FeatureCollection.fromFeatures(listOf(f)))
     }
 
+    /** Pinta os trechos lentos da rota que ainda estão à frente da moto ([alongM]). */
+    fun updateJams(style: Style, route: RouteResult?, jams: List<com.motorota.routing.JamSegment>, alongM: Double) {
+        val src = style.getSourceAs<GeoJsonSource>(SRC_JAMS) ?: return
+        src.setGeoJson(FeatureCollection.fromFeatures(jams.mapNotNull { j ->
+            val line = route?.takeIf { j.toM > alongM + 5 }?.let { smoothForDrawing(it.between(maxOf(j.fromM, alongM), j.toM)) }
+            if (line == null || line.size < 2) return@mapNotNull null
+            Feature.fromGeometry(LineString.fromLngLats(line.map { Point.fromLngLat(it.lon, it.lat) }))
+                .apply { addStringProperty("cor", when (j.level) { 1 -> "#F97316"; 2 -> "#E11D1D"; else -> "#991B1B" }) }
+        }))
+    }
+
     /** Seta da manobra: de 45 m antes a 55 m depois do ponto [atM] da rota, só à frente da moto ([alongM]). null = apaga. */
     fun updateTurn(style: Style, route: RouteResult?, atM: Double, alongM: Double) {
         val src = style.getSourceAs<GeoJsonSource>(SRC_TURN) ?: return
@@ -655,22 +675,22 @@ object MapLayers {
 
     private const val EMPTY = "{\"type\":\"FeatureCollection\",\"features\":[]}"
 
-    private fun flowLayer(id: String, scale: Float): LineLayer {
+    private fun flowLayer(): LineLayer {
         val level = Expression.toNumber(Expression.get("traffic_level"))
         fun cor(hex: String) = Expression.color(android.graphics.Color.parseColor(hex))
-        return LineLayer(id, SRC_FLOW).apply { sourceLayer = "Traffic flow"; minZoom = 9f }.withFilter(
+        return LineLayer("mr-flow-layer", SRC_FLOW).apply { sourceLayer = "Traffic flow"; minZoom = 9f }.withFilter(
             Expression.lt(level, Expression.literal(0.7f)),
         ).withProperties(
             PropertyFactory.lineColor(Expression.step(level, cor("#991B1B"), Expression.stop(0.2f, cor("#E11D1D")), Expression.stop(0.45f, cor("#F97316")))),
             PropertyFactory.lineWidth(Expression.interpolate(Expression.linear(), Expression.zoom(),
-                Expression.stop(9, 1.2f * scale), Expression.stop(13, 3f * scale), Expression.stop(16, 6f * scale), Expression.stop(19, 13f * scale))),
+                Expression.stop(9, 1.2f), Expression.stop(13, 3f), Expression.stop(16, 6f), Expression.stop(19, 13f))),
             PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
             PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
         )
     }
 
     fun setTraffic(style: Style, on: Boolean) {
-        for (l in listOf("mr-flow-layer", "mr-flow-route")) style.getLayer(l)?.setProperties(PropertyFactory.visibility(if (on) Property.VISIBLE else Property.NONE))
+        style.getLayer("mr-flow-layer")?.setProperties(PropertyFactory.visibility(if (on) Property.VISIBLE else Property.NONE))
     }
 
     fun updateWaypoints(style: Style, origin: Waypoint?, stops: List<Waypoint>, dest: Waypoint?) {

@@ -42,7 +42,23 @@ data class KnownRisk(
 /** Favela dentro de área com índice de violência no nível mais alto: só desenha o contorno, sem aviso de voz. */
 class RiskShape(val name: String, val rings: List<List<GeoPoint>>)
 
+/** Pedaço do mapa roxo: nível 1 a 3, contorno de fora e buracos. */
+private class RiskPatch(val level: Int, val rings: List<List<GeoPoint>>) {
+    private val la0 = rings[0].minOf { it.lat }; private val la1 = rings[0].maxOf { it.lat }
+    private val lo0 = rings[0].minOf { it.lon }; private val lo1 = rings[0].maxOf { it.lon }
+    fun contains(p: GeoPoint) = p.lat in la0..la1 && p.lon in lo0..lo1 &&
+        KnownRisk.inside(p, rings[0]) && rings.drop(1).none { KnownRisk.inside(p, it) }
+}
+
 object KnownRisks {
+    @Volatile private var patches: List<RiskPatch> = emptyList()
+
+    /** O ponto está no roxo mais forte do mapa (níveis 2 e 3), numa favela ou numa rodovia com muitos assaltos? */
+    fun risky(p: GeoPoint): Boolean =
+        patches.any { it.level >= 2 && it.contains(p) } || all.any { it.avoid && it.near(p) && it.contains(p) } ||
+            Corridors.all.any { p.lat in it.minLat..it.maxLat && p.lon in it.minLon..it.maxLon && it.probe.weightAt(p.lat, p.lon) > 0 }
+
+
     @Volatile var all: List<KnownRisk> = emptyList(); private set
     @Volatile var shapes: List<RiskShape> = emptyList(); private set
     /** GeoJSON das áreas perigosas (3 níveis), pronto para o mapa */
@@ -63,6 +79,13 @@ object KnownRisks {
         }
         shapes = extra
         areasJson = ctx.assets.open("risco_areas.json").bufferedReader().use { it.readText() }
+        val feats = org.json.JSONObject(areasJson).getJSONArray("features")
+        patches = (0 until feats.length()).map { i ->
+            val f = feats.getJSONObject(i); val rs = f.getJSONObject("geometry").getJSONArray("coordinates")
+            RiskPatch(f.getJSONObject("properties").getInt("n"), (0 until rs.length()).map { k ->
+                val r = rs.getJSONArray(k); (0 until r.length()).map { GeoPoint(r.getJSONArray(it).getDouble(1), r.getJSONArray(it).getDouble(0)) }
+            })
+        }
         ctx.assets.open("areas_risco.csv").bufferedReader().useLines { lines ->
             for (line in lines) {
                 if (line.isBlank() || line.startsWith("#") || line.startsWith("nivel")) continue

@@ -204,6 +204,70 @@ object TomTomRouter {
         enrichHints(out, tt) // onde os dois passam pela mesma pista, a placa e as faixas valem
     }
 
+    /**
+     * Trechos lentos AGORA em cima da rota, a partir de [fromM] e por até 60 km. A TomTom refaz o mesmo caminho
+     * (pontos de apoio) e diz de onde até onde está lento, já no sentido certo da pista. null = sem resposta.
+     */
+    suspend fun jams(route: RouteResult, fromM: Double): List<JamSegment>? = withContext(Dispatchers.IO) {
+        val total = route.cumDist.last()
+        val toM = minOf(total, fromM + 60_000)
+        if (!available || toM - fromM < 500) return@withContext emptyList()
+        val way = route.between(fromM, toM)
+        val sup = ArrayList<GeoPoint>(); var acc = 0.0; var next = 0.0
+        for (i in way.indices) {
+            if (i > 0) acc += way[i - 1].distanceTo(way[i])
+            if (acc >= next) { sup.add(way[i]); next = acc + 200 }
+        }
+        val body = JSONObject().put("supportingPoints", JSONArray().apply {
+            sup.forEach { put(JSONObject().put("latitude", it.lat).put("longitude", it.lon)) }
+        }).toString()
+        val (a, b) = way.first() to way.last()
+        val res = Http.request(
+            "https://api.tomtom.com/routing/1/calculateRoute/" +
+                String.format(Locale.US, "%.6f,%.6f:%.6f,%.6f", a.lat, a.lon, b.lat, b.lon) +
+                "/json?key=${Keys.tomtom}&travelMode=car&routeType=fastest&traffic=true&sectionType=traffic&computeTravelTimeFor=none",
+            "POST", body = body, readTimeoutMs = 12_000,
+        )
+        if (!res.ok) { Http.report("transito-rota", "HTTP ${res.code} ${res.reason()}"); return@withContext null }
+        runCatching {
+            val r = JSONObject(res.text).getJSONArray("routes").getJSONObject(0)
+            val pts = ArrayList<GeoPoint>(); val legs = r.getJSONArray("legs")
+            for (l in 0 until legs.length()) {
+                val lp = legs.getJSONObject(l).getJSONArray("points")
+                for (i in 0 until lp.length()) lp.getJSONObject(i).let { pts.add(GeoPoint(it.getDouble("latitude"), it.getDouble("longitude"))) }
+            }
+            val ss = r.optJSONArray("sections") ?: JSONArray()
+            val raw = (0 until ss.length()).map { ss.getJSONObject(it) }.filter { it.optString("sectionType") == "TRAFFIC" }
+                .map { Triple(it.getInt("startPointIndex"), it.getInt("endPointIndex"), it.optInt("magnitudeOfDelay")) }
+            placeJams(route, pts, raw, fromM).also { Http.report("transito-rota", "${raw.size} trechos lentos, ${it.size} na rota") }
+        }.getOrElse { Http.report("transito-rota", "resposta estranha: $it"); null }
+    }
+
+    /** Leva os trechos (índices de [pts], desenho da TomTom) para metros da rota do app; fora da mesma pista (40 m), descarta. */
+    internal fun placeJams(route: RouteResult, pts: List<GeoPoint>, raw: List<Triple<Int, Int, Int>>, fromM: Double): List<JamSegment> {
+        var hint = route.cumDist.indexOfFirst { it >= fromM }.coerceAtLeast(0)
+        val pos = DoubleArray(pts.size) { i ->
+            val (d, at) = nearest(route.points, pts[i], hint)
+            if (d > 40) Double.NaN else {
+                hint = at
+                val j = (at + 1).coerceAtMost(route.points.size - 1)
+                (route.cumDist[at] + route.points[at].distanceTo(pts[i])).coerceAtMost(route.cumDist[j])
+            }
+        }
+        val out = ArrayList<JamSegment>()
+        for ((a, b, delay) in raw.sortedBy { it.first }) {
+            val on = (a..b).mapNotNull { i -> pos.getOrNull(i)?.takeIf { !it.isNaN() } }
+            if (delay !in 1..3 || on.size < 2 || on.size < (b - a + 1) * 0.7) continue
+            val s = JamSegment(on.min(), on.max(), delay)
+            val drawn = (a until b).sumOf { pts[it].distanceTo(pts[it + 1]) }
+            if (s.toM - s.fromM > drawn * 1.3 + 100) continue // caiu em outra passagem da rota
+            val last = out.lastOrNull()
+            if (last != null && last.level == s.level && s.fromM - last.toM < 60) out[out.size - 1] = last.copy(toM = maxOf(last.toM, s.toM))
+            else out.add(s)
+        }
+        return out
+    }
+
     private val windowCache = java.util.concurrent.ConcurrentHashMap<String, RouteResult>()
 
     /** Caminho da TomTom entre dois pontos (com cache: os 3 modos costumam ter as mesmas janelas). */

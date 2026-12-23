@@ -26,3 +26,9 @@ for n, h in enumerate(sorted(bons[:6])):
             with open(f"{S}/5{n}_{len(fotos)}.png", "wb") as f: subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=f)
             fotos.pop(0)
         m += 14
+# estrada aberta, longe de manobra: como fica a pista, a sirene e o transito na cor da rota
+hs = [0.0] + [h[0] for h in H]; meio = sorted((b - a, (a + b) / 2) for a, b in zip(hs, hs[1:]))[-2:]
+for n, (_, c) in enumerate(sorted(meio, key=lambda x: x[1])):
+    m = c - 400
+    while m < c: gps(m); time.sleep(0.9); m += 24
+    with open(f"{S}/6{n}_reta.png", "wb") as f: subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=f)
