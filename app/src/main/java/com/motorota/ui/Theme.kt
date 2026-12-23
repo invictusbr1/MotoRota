@@ -81,10 +81,24 @@ fun MotoRotaTheme(content: @Composable () -> Unit) {
             androidx.compose.material3.LocalTextStyle.current.copy(
                 lineHeight = androidx.compose.ui.unit.TextUnit(1.35f, androidx.compose.ui.unit.TextUnitType.Em),
             ),
-            content,
+            // letra do sistema muito grande quebrava os cartões; os textos do app já são grandes para pilotar
+            content = {
+                val d = androidx.compose.ui.platform.LocalDensity.current
+                androidx.compose.runtime.CompositionLocalProvider(
+                    androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, d.fontScale.coerceAtMost(1.15f)),
+                    content = content,
+                )
+            },
         )
     }
 }
+
+/** Celular deitado: painéis à esquerda, mapa livre à direita. */
+@Composable
+fun isWide(): Boolean = androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp && it.screenHeightDp < 600 }
+
+/** parte da largura que os painéis ocupam com o celular deitado */
+const val WIDE_PANEL = 0.46f
 
 /** Mapa claro na tela? Então os botões por cima dele também são claros. */
 val LocalLight = androidx.compose.runtime.compositionLocalOf { false }

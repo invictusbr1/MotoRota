@@ -79,7 +79,7 @@ import java.time.format.DateTimeFormatter
 fun RouteSheet(vm: AppViewModel, onSaveTrip: () -> Unit) {
     var expanded by remember { mutableStateOf(true) }
     val screenH = LocalConfiguration.current.screenHeightDp
-    val maxH = (screenH * if (expanded) 0.58f else 0.36f).dp
+    val maxH = (screenH * if (isWide()) 1f else if (expanded) 0.58f else 0.36f).dp
 
     val r = vm.currentRoute
     val err = vm.routeErrors[vm.mode]
@@ -410,13 +410,15 @@ private fun ModeCard(vm: AppViewModel, m: Mode, modifier: Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(m.emoji, fontSize = 13.sp)
-            Spacer(Modifier.width(3.dp))
+            // tela estreita: só o nome, sem cortar "Desempenho"
+            val cfg = LocalConfiguration.current
+            val roomy = cfg.screenWidthDp >= 390 && !isWide()
+            if (roomy) { Text(m.emoji, fontSize = 13.sp); Spacer(Modifier.width(3.dp)) }
             Text(
                 m.label,
                 color = if (selected) Color.White else TextPrimary,
                 fontWeight = FontWeight.Bold,
-                fontSize = 13.sp,
+                fontSize = if (roomy) 13.sp else 12.5.sp,
                 maxLines = 1,
                 softWrap = false,
             )

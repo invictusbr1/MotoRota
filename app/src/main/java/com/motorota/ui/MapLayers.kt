@@ -223,6 +223,10 @@ object MapLayers {
         for (layer in style.layers) {
             val id = layer.id
             if (id.startsWith("mr-")) continue
+            // o estilo original prefere o nome em inglês ("Meriti River")
+            if (layer is SymbolLayer && (id.startsWith("label") || id.startsWith("water"))) layer.setProperties(
+                PropertyFactory.textField(Expression.coalesce(Expression.get("name:pt"), Expression.get("name"))),
+            )
             if (id == "building" && layer is FillLayer) {
                 // quarteirões e prédios bem de leve: de perto o mapa deixa de ser um cinza vazio
                 layer.setProperties(

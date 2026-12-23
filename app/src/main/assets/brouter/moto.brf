@@ -32,6 +32,8 @@ assign f_recup          = 400
 assign p_standby        = 0
 
 # instrucoes de curva
+# ate quantos metros de uma rua o ponto pode estar (o app repete com mais quando o toque cai no mato)
+assign waypointCatchingRange        = 250 # %waypointCatchingRange% | alcance do ponto | number
 assign turnInstructionMode          = 9
 assign turnInstructionCatchingRange = 40
 assign turnInstructionRoundabouts   = true

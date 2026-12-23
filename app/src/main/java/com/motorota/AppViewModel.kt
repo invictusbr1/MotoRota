@@ -1160,7 +1160,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                message = if (!hasInternet()) "Sem internet para buscar. Toque e segure no mapa para marcar o destino."
+                if (searchResults.isEmpty()) searchResults = RiskMap.grid?.startingWith(q).orEmpty()
+                    .map { Geocoder.withDistance(Place(it.name, "Cidade · ${it.uf}", it.point, area = true), myLocation) }
+                message = if (searchResults.isNotEmpty()) "Sem internet: só cidades e lugares salvos."
+                else if (!hasInternet()) "Sem internet para buscar. Toque e segure no mapa para marcar o destino."
                 else "A busca falhou (${e.message}). Tente de novo ou toque e segure no mapa."
             } finally {
                 searching = false
