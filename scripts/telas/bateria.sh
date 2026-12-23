@@ -4,7 +4,7 @@ ok() { echo "BUSCA ok     $1"; }; ruim() { echo "BUSCA FALHOU $1"; }
 vivo() { # $1 = etapa: o app continua aberto, sem erro fatal nem "não está respondendo"?
   sleep 1; local e; e=$(sh logcat -d -b crash | grep -m1 -A6 "FATAL EXCEPTION"); local a; a=$(sh logcat -d | grep -m1 "ANR in $P")
   if [ -n "$e" ]; then ruim "$1: FECHOU"; echo "$e" | sed 's/^/BUSCA      /'; sh logcat -b crash -c; reabre
-  elif [ -n "$a" ]; then ruim "$1: TRAVOU"; sh logcat -c; reabre
+  elif [ -n "$a" ]; then ruim "$1: TRAVOU"; pilha; sh logcat -c; reabre
   elif [ -z "$(sh pidof $P)" ]; then ruim "$1: processo sumiu"; reabre
   else ok "$1"; fi; }
 roxo() { adb exec-out screencap -p > /tmp/r.png; python3 - <<'PY'
@@ -13,11 +13,16 @@ i = Image.open("/tmp/r.png").convert("RGB").crop((0, 400, 850, 1700)).resize((17
 print(round(100 * sum(1 for r, g, b in p if r - g > 14 and b - g > 14) / len(p)))
 PY
 }
+pilha() { # onde a tela estava parada quando travou
+  adb root >/dev/null 2>&1; sleep 3; sh 'ls -t /data/anr/* | head -1 | xargs cat' > /tmp/anr.txt; grep -m1 "^Subject\|^Cmd" /tmp/anr.txt | sed 's/^/BUSCA      /'
+  sh logcat -d | grep -A8 -m1 "ANR in $P" | cut -c1-200 | sed 's/^/BUSCA      /'
+  sed -n '/^"main"/,/^$/p' /tmp/anr.txt | grep -E "^\"main|^  (at|- |native)" | head -45 | sed 's/^/BUSCA      /'; }
 mem() { sh dumpsys meminfo $P | grep -m1 "TOTAL PSS" | grep -oE '[0-9]+' | head -1; }
 tem() { dump | grep -q "$1"; }
 rota() { t "Para onde"; sleep 1; sh input text "$1"; sleep 8; sh input keyevent 4; sleep 1; t "$2"; for _ in $(seq 1 45); do sleep 2; tem INICIAR && ! tem "Calculando" && return 0; done; return 1; }
 M0=$(mem)
 
+if [ "$DEST" = barra ]; then echo "BUSCA so toques aleatorios"; else
 # 1. liga/desliga pela legenda, e a escolha fica guardada
 a=$(roxo); t "Risco de assalto"; sleep 3; b=$(roxo); foto 70_sem_risco 1
 [ "$a" -gt 30 ] && [ "$b" -lt 6 ] && ok "risco desliga pela legenda ($a% -> $b% roxo)" || ruim "risco pela legenda ($a% -> $b% roxo)"
@@ -57,8 +62,9 @@ sh wm size reset; sh wm density reset; sh am force-stop $P; reabre
 # 8. sem permissao de GPS
 sh pm revoke $P android.permission.ACCESS_FINE_LOCATION; sh pm revoke $P android.permission.ACCESS_COARSE_LOCATION; sh am start -n $P/.MainActivity >/dev/null; sleep 7; foto 87_sem_gps 1; vivo "sem permissao de GPS"
 sh pm grant $P android.permission.ACCESS_FINE_LOCATION; sh pm grant $P android.permission.ACCESS_COARSE_LOCATION; reabre
+fi
 # 9. toques aleatorios (4 rodadas): o que um bolso ou uma crianca fariam
-for s in 11 22 33 44; do
+for s in 22 44 55 66 77; do
   sh am start -n $P/.MainActivity >/dev/null; sleep 3
   sh "monkey -p $P -s $s --throttle 60 --pct-syskeys 0 --pct-appswitch 3 --pct-touch 60 --pct-motion 20 --ignore-security-exceptions 1500" > /tmp/mk.txt 2>&1
   grep -E "CRASH|NOT RESPONDING|Short Msg|Long Msg|^// at" /tmp/mk.txt | head -8 | sed 's/^/BUSCA      /'; vivo "toques aleatorios rodada $s"
