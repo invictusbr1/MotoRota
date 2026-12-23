@@ -359,13 +359,13 @@ object TomTomRouter {
 
     /** metros rodados dentro de áreas críticas conhecidas e zonas urbanas densas */
     fun exposure(r: RouteResult, known: List<KnownRisk>, zones: List<UrbanZone>): Double {
-        val circles = known.filter { it.avoid }.map { it.point to it.radiusM.toDouble() } +
-            zones.filter { it.dense }.map { it.point to it.radiusM * 0.6 }
-        if (circles.isEmpty()) return 0.0
+        val areas = known.filter { it.avoid }
+        val circles = zones.filter { it.dense }.map { it.point to it.radiusM * 0.6 }
+        if (circles.isEmpty() && areas.isEmpty()) return 0.0
         var m = 0.0
         for (i in 1 until r.points.size) {
             val p = r.points[i]
-            if (circles.any { (c, rad) -> p.distanceTo(c) < rad }) m += r.cumDist[i] - r.cumDist[i - 1]
+            if (circles.any { (c, rad) -> p.distanceTo(c) < rad } || areas.any { it.near(p) && it.contains(p) }) m += r.cumDist[i] - r.cumDist[i - 1]
         }
         return m
     }

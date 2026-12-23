@@ -149,6 +149,8 @@ fun MainScreen(vm: AppViewModel, hasLocationPermission: Boolean) {
             QuickAction.PASSEIOS -> showTrips = true
             QuickAction.TEMA -> vm.night = !vm.night
             QuickAction.SATELITE -> vm.toggleSatellite()
+            QuickAction.TRANSITO -> vm.toggleTraffic()
+            QuickAction.RISCO -> vm.toggleRiskOnMap()
             QuickAction.AVISAR -> vm.myLocation?.let { reportAt = it }
                 ?: run { vm.message = "Sem sinal de GPS para reportar na posição atual." }
             QuickAction.VOZ -> vm.toggleVoice()
@@ -518,6 +520,11 @@ private fun PlanningOverlay(
             RoundButton(onClick = { vm.centerOnMe() }, size = if (hasRouteSheet) 46.dp else 50.dp) {
                 Icon(Icons.Rounded.MyLocation, "Minha posição", tint = Color.White, modifier = Modifier.size(22.dp))
             }
+        }
+
+        // Legenda das cores (some quando há rota ou busca aberta)
+        if (!hasRouteSheet && vm.searchResults.isEmpty() && !vm.showMapTip) {
+            MapLegend(vm, Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = 34.dp))
         }
 
         // ---- 3. Rodapé: Painel de Rota, Edição ou Dica inicial dispensável ----

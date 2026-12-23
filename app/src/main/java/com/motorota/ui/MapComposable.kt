@@ -165,10 +165,11 @@ fun MapLibreMapView(
     LaunchedEffect(style, vm.radarsVersion) {
         style?.let { MapLayers.updateRadars(it, vm.radarStore.all) }
     }
-    LaunchedEffect(style, vm.night, vm.satellite) {
+    LaunchedEffect(style, vm.night, vm.satellite, vm.trafficOn) {
         style?.let {
             MapLayers.applyTheme(it, vm.night)
             MapLayers.setSatellite(it, vm.satellite)
+            MapLayers.setTraffic(it, vm.trafficOn)
         }
     }
     // Motos do comboio
@@ -199,10 +200,11 @@ fun MapLibreMapView(
     LaunchedEffect(style, vm.risks) {
         style?.let { MapLayers.updateRisks(it, vm.risks) }
     }
-    LaunchedEffect(style, vm.knownRisksVersion) {
+    LaunchedEffect(style, vm.knownRisksVersion, vm.riskOnMap) {
         style?.let {
-            MapLayers.updateKnownRisks(it, vm.known())
-            MapLayers.updateCorridors(it, vm.corridors())
+            val on = vm.knownRisksOn && vm.riskOnMap
+            MapLayers.updateKnownRisks(it, if (on) vm.known() else emptyList(), if (on) com.motorota.data.KnownRisks.shapes else emptyList(), if (on) com.motorota.data.KnownRisks.areasJson else "")
+            MapLayers.updateCorridors(it, if (on) vm.corridors() else emptyList())
         }
     }
     LaunchedEffect(style, vm.origin, vm.stops, vm.destination) {

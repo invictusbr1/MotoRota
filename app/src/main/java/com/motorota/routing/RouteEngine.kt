@@ -112,7 +112,11 @@ class RouteEngine(private val ctx: Context) {
                 Mode.DESEMPENHO -> 6
                 Mode.RAPIDA -> 4
             }
-            known.filter { it.avoid }.mapTo(nogos) { "${it.point.lon},${it.point.lat},${it.radiusM},$weight" }
+            // com contorno real, o desvio vale só dentro dele: o círculo pegava rua boa em volta e deixava rua ruim de fora
+            val avoid = known.filter { it.avoid }
+            avoid.filter { it.shape.isEmpty() }.mapTo(nogos) { "${it.point.lon},${it.point.lat},${it.radiusM},$weight" }
+            val polys = avoid.flatMap { it.shape }.map { ring -> ring.joinToString(",") { "${it.lon},${it.lat}" } + ",$weight" }
+            if (polys.isNotEmpty()) params["polygons"] = polys.joinToString("|")
             if (nogos.isNotEmpty()) params["nogos"] = nogos.joinToString("|")
             // Trechos perigosos + zonas urbanas. Principio: rodovia isolada > rodovia na area urbana
             // > rua de bairro. Rapida = menor tempo (so avisa); Desempenho prefere rodovia por fora;
