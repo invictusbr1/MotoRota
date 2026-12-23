@@ -2,7 +2,7 @@ name: Mapa de risco das cidades
 on:
   workflow_dispatch:
   push:
-    branches: [risco]
+    branches: [risco, contorno]
     paths: ['scripts/risco/gerar.py']
 permissions:
   contents: write

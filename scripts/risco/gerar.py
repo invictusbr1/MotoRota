@@ -13,8 +13,8 @@ OUT = sys.argv[1]; os.makedirs(OUT, exist_ok=True)
 UFS = {"RJ": 33, "SP": 35, "MG": 31, "PR": 41}
 C = 0.01  # celula de ~1,1 km (a mesma do motor de rota)
 log = open(OUT + "/resumo.txt", "w", encoding="utf8")
-def P(*a):
-    print("BUSCA", *a, flush=True); print(*a, file=log, flush=True)
+def P(*a, sep=" "):
+    print("BUSCA", *a, sep=sep, flush=True); print(*a, sep=sep, file=log, flush=True)
 def curl(u, f, minimo=1000, precisa=True):
     # ja baixado nos ultimos 10 dias (cache do Actions): nao baixa de novo
     if os.path.exists(f) and os.path.getsize(f) >= minimo and time.time() - os.path.getmtime(f) < 10 * 86400: return f
@@ -344,3 +344,83 @@ for (ref, _, _), t in trechos.items():
 saida.sort(key=lambda s: -s["n"])
 for s in saida[:40]: P("  rodovia", s["nome"], "|", s["cidade"], "|", s["n"], "em", s["km"], "km | peso", s["peso"], "| noite", s["noite"])
 json.dump(saida, open(OUT + "/risco_rodovias.json", "w", encoding="utf8"), ensure_ascii=False, separators=(",", ":")); P("trechos de rodovia", len(saida), os.path.getsize(OUT + "/risco_rodovias.json") // 1024, "KB")
+
+# ---------- contornos para o MAPA: a area perigosa como ela e (setores do Censo), nao um circulo ----------
+from shapely.geometry import Point, Polygon, MultiPolygon, mapping
+from shapely.ops import unary_union
+from shapely import make_valid, STRtree
+SETOR = "https://geoftp.ibge.gov.br/organizacao_do_territorio/malhas_territoriais/malhas_de_setores_censitarios__divisoes_intramunicipais/censo_2022/"
+M = 5880  # projecao em metros
+ss = []
+for uf in UFS:
+    curl(SETOR + f"setores/shp/UF/{uf}_setores_CD2022.zip", f"s{uf}.zip", 10**6)
+    ss.append(gpd.read_file(f"zip://s{uf}.zip").to_crs(M))
+st = gpd.GeoDataFrame(pd.concat(ss, ignore_index=True), crs=M); del ss
+st.columns = [c.upper() if c != "geometry" else c for c in st.columns]
+P("setores", len(st), [c for c in st.columns])
+st["POPS"] = pd.to_numeric(st["V0001"], errors="coerce").fillna(0); st["KM2"] = st.geometry.area / 1e6; st["MUN"] = st["CD_MUN"].astype(int)
+fav = st[st["CD_FCU"].astype(str).str.len() > 5]  # antes do filtro: favela tem setor sem morador
+st = st[st["POPS"] / st["KM2"].clip(lower=1e-6) > 800].copy()
+ct = gpd.GeoSeries(st.geometry.representative_point(), crs=M).to_crs(4326); st["LA"], st["LO"] = ct.y, ct.x
+# nota do setor = raiz(ocorrencias por km2 habitado x por 100 mil hab.); morte violenta pesa 10 (aqui o que importa e "da medo passar")
+let = collections.Counter()
+rows = [r for r in linhas("rj.csv") if int(r["ano"]) >= hoje.year - 2]; fim = max(int(r["ano"]) * 12 + int(r["mes"]) for r in rows); nome_dp = {}
+for r in rows:
+    if mes_ok(int(r["ano"]), int(r["mes"]), fim): let[int(r["cisp"])] += num(r["letalidade_violenta"]); nome_dp[int(r["cisp"])] = r["munic"]
+i = np.floor(st["LA"] / C).astype(int).clip(la0, la0 + H - 1) - la0; j = np.floor(st["LO"] / C).astype(int).clip(lo0, lo0 + L - 1) - lo0
+st["DP"] = cisp[i, j]; st["GR"] = ((rob + 2 * vei) / km2)[i, j]; st["NOTA"] = 0.0
+tab = []
+for k, d in dp.items():
+    m = st["DP"] == k; a, p_ = st.loc[m, "KM2"].sum(), st.loc[m, "POPS"].sum()
+    if p_ < 3000: continue
+    s_ = d[0] + 2 * d[1] + 10 * let[k]; n_ = math.sqrt(s_ / a * min(s_ / p_ * 1e5, 4000)); st.loc[m, "NOTA"] = n_
+    b_ = st.loc[m].groupby("NM_BAIRRO")["POPS"].sum().sort_values(ascending=False).index[:3] if "NM_BAIRRO" in st else []
+    tab.append((round(n_), k, nome_dp[k], "/".join(map(str, b_)), round(d[0]), round(d[1]), round(let[k]), int(p_), round(a, 1)))
+for x in sorted(tab, reverse=True): P("  DP", *x, sep=" | ")
+for k, c in cid.items():
+    if c["uf"] == "RJ": continue
+    m = st["MUN"] == k; a = st.loc[m, "KM2"].sum()
+    if not a: continue
+    s_ = c["roubo"] + 2 * c["veic"] + 10 * c["mortes"]; tx = min(s_ / c["pop"] * 1e5, 4000)
+    dens = st.loc[m, "GR"] * 1.0 + 10 * c["mortes"] / a if c["uf"] == "SP" else s_ / a
+    st.loc[m, "NOTA"] = np.sqrt(dens * tx)
+for uf, n in (("SP", 35), ("MG", 31), ("PR", 41)):
+    g_ = st[st["MUN"] // 100000 == n].groupby("MUN").apply(lambda x: (x["NOTA"] * x["POPS"]).sum() / x["POPS"].sum(), include_groups=False).sort_values(ascending=False)
+    P("  cidades", uf, [(cid[k]["nome"], round(v)) for k, v in g_.head(25).items()])
+def limpa(g, solda, minimo):
+    g = make_valid(unary_union(g.values)).buffer(solda).buffer(-solda).simplify(18)
+    ps = [p for p in (g.geoms if hasattr(g, "geoms") else [g]) if isinstance(p, Polygon) and p.area > minimo]
+    return [Polygon(p.exterior, [h for h in p.interiors if Polygon(h).area > 150000]) for p in ps]
+def aneis(p): return [[[round(y, 5), round(x, 5)] for y, x in r.coords] for r in [p.exterior, *p.interiors]]
+def ll(ps): return list(gpd.GeoSeries(ps, crs=M).to_crs(4326))
+CT = (200, 420, 750)
+feats = []
+for n, cut in enumerate(CT, 1):  # cada nivel inclui os de cima: as cores se somam e nao sobra fresta entre eles
+    ps = limpa(st.loc[st["NOTA"] >= cut, "geometry"], 60, 150000)
+    P("contorno nivel", n, "areas", len(ps), "km2", round(sum(p.area for p in ps) / 1e6))
+    feats += [dict(type="Feature", properties=dict(n=n), geometry=dict(type="Polygon", coordinates=aneis(p))) for p in ll(ps)]
+json.dump(dict(type="FeatureCollection", features=feats), open(OUT + "/risco_areas.json", "w"), separators=(",", ":")); P("risco_areas", os.path.getsize(OUT + "/risco_areas.json") // 1024, "KB")
+
+# favelas: contorno do IBGE. So entram as da lista de tiroteio (areas_risco.csv) e as que ficam em area do nivel mais alto
+fv = fav[["CD_FCU", "NM_FCU", "MUN", "geometry"]].dissolve("CD_FCU", aggfunc="first").reset_index()
+nt = st[st["CD_FCU"].astype(str).str.len() > 5].groupby("CD_FCU")["NOTA"].max(); fv["NOTA"] = fv["CD_FCU"].map(nt).fillna(0)
+curl(SETOR + "bairros/shp/BR/BR_bairros_CD2022.zip", "bairros.zip", 10**6); ba = gpd.read_file("zip://bairros.zip").to_crs(M)
+P("favelas", len(fv), "bairros", len(ba), list(ba.columns))
+lista = [l.strip().split(";") for l in open(os.environ.get("GITHUB_WORKSPACE", ".") + "/app/src/main/assets/areas_risco.csv", encoding="utf8") if l[:2] in ("E;", "A;")]
+usadas = set(); saida = []
+for q in lista:
+    ce = gpd.GeoSeries([Point(float(q[2]), float(q[1]))], crs=4326).to_crs(M)[0]; raio = float(q[3]); cir = ce.buffer(raio); alvo = norm(re.sub(r"\(.*", "", q[4])); como = ""
+    perto = fv[fv.intersects(cir)]; perto = perto[perto.intersection(cir).area / perto.area > 0.4]
+    b_ = ba[(ba["NM_BAIRRO"].map(norm) == re.sub("^(COMPLEXODA|COMPLEXODO)", "", alvo)) | (ba["NM_BAIRRO"].map(norm) == alvo)]; b_ = b_[b_.distance(ce) < 1500]
+    if q[0] == "E" and perto.area.sum() > cir.area * 0.12: ps = limpa(perto.geometry, 40, 4000); usadas |= set(perto["CD_FCU"]); como = "favela: " + ", ".join(perto["NM_FCU"].head(6))
+    elif len(b_): ps = limpa(b_.geometry, 1, 4000); como = "bairro"
+    elif len(perto): ps = limpa(perto.geometry, 40, 4000); usadas |= set(perto["CD_FCU"]); como = "favela pequena: " + ", ".join(perto["NM_FCU"].head(4))
+    else: ps = []
+    P("  ", q[0], q[4], "|", como or "SEM CONTORNO", "| km2", round(sum(p.area for p in ps) / 1e6, 2), "circulo", round(cir.area / 1e6, 2))
+    if ps: saida.append(dict(nome=q[4], lista=True, aneis=[aneis(p)[0] for p in ll(ps)]))
+extra = fv[(fv["NOTA"] >= CT[2]) & ~fv["CD_FCU"].isin(usadas) & (fv.area > 8000)]
+P("favelas em area do nivel mais alto", len(extra), collections.Counter(cid[m]["nome"] for m in extra["MUN"]).most_common(12))
+for nm, g_ in zip(extra["NM_FCU"], extra.geometry):
+    ps = limpa(gpd.GeoSeries([g_]), 15, 4000)
+    if ps: saida.append(dict(nome=nm.title() if nm.isupper() else nm, lista=False, aneis=[aneis(p)[0] for p in ll(ps)]))
+json.dump(saida, open(OUT + "/risco_contornos.json", "w", encoding="utf8"), ensure_ascii=False, separators=(",", ":")); P("risco_contornos", len(saida), os.path.getsize(OUT + "/risco_contornos.json") // 1024, "KB")
