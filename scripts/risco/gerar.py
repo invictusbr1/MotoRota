@@ -452,6 +452,24 @@ P("  bairros Curitiba", sorted(tab, reverse=True)[:14])
 for uf, n in (("SP", 35), ("MG", 31), ("PR", 41)):
     g_ = st[st["MUN"] // 100000 == n].groupby("MUN").apply(lambda x: (x["NOTA"] * x["POPS"]).sum() / x["POPS"].sum(), include_groups=False).sort_values(ascending=False)
     P("  cidades", uf, [(cid[k]["nome"], round(v)) for k, v in g_.head(25).items()])
+# A media da cidade escondia o interior: Cabo Frio e Sao Pedro da Aldeia tem indice medio e saiam sem marca nenhuma.
+# Cidade de nivel 3+ aparece sempre. RJ e PR (sem dado por bairro): a area urbana inteira, como atencao. SP e MG: so os
+# setores que juntam metade do risco. Cidade de nivel 2 com mais de 50 mil hab. em SP e MG: os que juntam um terco, se a nota passar de 60.
+PISO = {3: 110, 4: 110, 5: 200}; tab = collections.Counter(); feitas = collections.defaultdict(list)
+for k, ix in st.groupby("MUN").groups.items():
+    c = cid.get(k)
+    if not c or not (c["nivel"] >= 3 or c["nivel"] == 2 and c["pop"] > 50000 and c["uf"] in ("SP", "MG")): continue
+    x = st.loc[ix]; antes = x.loc[x["NOTA"] >= 110, "KM2"].sum() / x["KM2"].sum(); alvo = ix
+    if c["uf"] in ("SP", "MG"):
+        x = x.sort_values("NOTA", ascending=False); ac = (x["NOTA"] * x["KM2"]).cumsum() / max((x["NOTA"] * x["KM2"]).sum(), 1e-9)
+        ok = ac <= (0.5 if c["nivel"] >= 3 else 0.33)
+        if c["nivel"] == 2: ok &= x["NOTA"] >= 60
+        alvo = x.index[ok]
+    if not len(alvo): tab[(c["uf"], "sem setor acima do piso")] += 1; continue
+    st.loc[alvo, "NOTA"] = st.loc[alvo, "NOTA"].clip(lower=PISO.get(c["nivel"], 110))
+    tab[(c["uf"], c["nivel"])] += 1
+    if antes < 0.05: feitas[c["uf"]].append((c["nome"], round(100 * st.loc[alvo, "KM2"].sum() / st.loc[ix, "KM2"].sum())))
+P("cidades com piso", dict(tab)); [P("  passaram a aparecer", u, len(v), v) for u, v in feitas.items()]
 def limpa(g, solda, minimo):
     g = make_valid(unary_union(g.values)).buffer(solda).buffer(-solda).simplify(18)
     ps = [p for p in (g.geoms if hasattr(g, "geoms") else [g]) if isinstance(p, Polygon) and p.area > minimo]
