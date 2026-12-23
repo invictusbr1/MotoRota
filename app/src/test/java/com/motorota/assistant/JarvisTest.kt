@@ -23,4 +23,13 @@ class JarvisTest {
         val rss = "<channel><title>x</title><item><title>Fla vence &amp; lidera - ge</title><link>a</link><pubDate>Tue, 22 Dec 2026 02:30:00 GMT</pubDate></item></channel>"
         assertEquals(listOf("Fla vence & lidera - ge (21/12 23:30)"), News.parse(rss))
     }
+
+    @Test fun modoFaladoPeloPiloto() {
+        val m = com.motorota.routing.Mode
+        assertEquals(com.motorota.routing.Mode.SEGURA, m.spoken("isso, vai na mais segura"))
+        assertEquals(com.motorota.routing.Mode.RAPIDA, m.spoken("não a segura, a rápida"))
+        assertEquals(com.motorota.routing.Mode.DESEMPENHO, m.spoken("desempenho"))
+        assertEquals(null, m.spoken("é essa mesmo"))
+        assertEquals(null, m.spoken("segurança do trabalho, em Caxias"))
+    }
 }

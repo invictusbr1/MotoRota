@@ -21,7 +21,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -356,9 +356,14 @@ private fun PlanningOverlay(
     var query by remember { mutableStateOf("") }
     val hasRouteSheet = vm.destination != null
     val wide = isWide()
-    val typing = androidx.compose.foundation.layout.WindowInsets.ime.getBottom(density) > 0
+    // teclado aberto: a área útil encolhe, e legenda e avisos sairiam por cima do mapa
+    var usableDp by remember { mutableStateOf(9999) }
+    val typing = usableDp < androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.75f
 
-    Box(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+    Box(
+        Modifier.fillMaxSize().onSizeChanged { usableDp = with(density) { it.height.toDp().value.toInt() } }
+            .statusBarsPadding().navigationBarsPadding().imePadding(),
+    ) {
 
         // ---- 1. Topo: Barra de busca limpa + Resultados sobrepostos + Avisos ----
         Column(

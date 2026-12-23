@@ -412,7 +412,7 @@ private fun ModeCard(vm: AppViewModel, m: Mode, modifier: Modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             // tela estreita: só o nome, sem cortar "Desempenho"
             val cfg = LocalConfiguration.current
-            val roomy = cfg.screenWidthDp >= 390 && !isWide()
+            val roomy = cfg.screenWidthDp >= 390 && cfg.fontScale <= 1.05f && !isWide()
             if (roomy) { Text(m.emoji, fontSize = 13.sp); Spacer(Modifier.width(3.dp)) }
             Text(
                 m.label,

@@ -1789,7 +1789,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             navigating -> "navegando para ${destination?.name ?: "o destino"}"
             destination != null -> "rota planejada para ${destination?.name}, ainda não iniciada"
             else -> "sem rota no momento"
-        }
+        } + waitingPlace()?.let {
+            "; ESPERANDO o piloto dizer se o destino é ${it.place.name} (${it.place.detail}): a próxima fala dele é a resposta, chame confirmar_destino"
+        }.orEmpty()
         val painel = tripPanel()
         return """
             Você é o Jarvis, copiloto de voz do MotoRota, um app de navegação para moto. O piloto fala com você de capacete, pilotando, e ouve a resposta em voz alta.
@@ -1807,8 +1809,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
             AGIR
             - O PAINEL abaixo é de agora: responda por ele quanto falta, chegada, trânsito na rota, clima, velocidade, tanque. Para o resto use as funções. O histórico já está velho; não repita número de lá.
-            - Ele pediu, você faz na hora, sem pedir confirmação. Ele só comentou ("tô com fome", "preciso de um café"): use só buscar_na_rota e ofereça ("tem X a tantos quilômetros, quer parar?"). adicionar_parada, só se ele pedir ou aceitar.
-            - "Me leva", "bora pra X" = navegar_para, com o nome e tudo que ele disse do lugar (marca, bairro, cidade). O microfone erra nome próprio: se vier "também ouvi", ou se parecer com um dos lugares guardados, use o nome que faz sentido. Depois, ao confirmar, diga bairro ou cidade e a distância, para ele notar se for o lugar errado. "Para num posto" = adicionar_parada.
+            - Ele pediu, você faz na hora, sem pedir confirmação (só destino novo se confirma). Ele só comentou ("tô com fome", "preciso de um café"): use só buscar_na_rota e ofereça ("tem X a tantos quilômetros, quer parar?"). adicionar_parada, só se ele pedir ou aceitar.
+            - "Me leva", "bora pra X" = navegar_para, com o nome e tudo que ele disse do lugar (marca, bairro, cidade). O microfone erra nome próprio: se vier "também ouvi", ou se parecer com um dos lugares guardados, use o nome que faz sentido. A função devolve o lugar achado: pergunte curto ("Sabenauto em Saracuruna, a 14 quilômetros, é essa? Vai de segura, desempenho ou rápida?"). Ele respondeu = confirmar_destino com sim ou nao e o modo. Se ele corrigir o lugar, chame navegar_para de novo. "Para num posto" = adicionar_parada.
+            - "Muda pra rápida", "vai pela mais segura" com rota em andamento = trocar_modo_da_rota.
             - Recado para amigo ou grupo do MotoRota = mandar_recado; para os outros, ou se ele falar WhatsApp = enviar_whatsapp. Ligação = ligar.
             - Mensagens: diga só de quem são; leia o texto apenas se ele pedir.
 
@@ -1994,10 +1997,28 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         },
         Tool(
             "navegar_para",
-            "Traça a rota até um lugar e começa a navegação.",
-            mapOf("destino" to ("STRING" to "lugar, endereço, bairro, cidade ou estabelecimento, como o piloto falou")),
+            "Acha o lugar para onde ele quer ir. NÃO traça ainda: devolve o que achou para você perguntar se é esse.",
+            mapOf(
+                "destino" to ("STRING" to "lugar, endereço, bairro, cidade ou estabelecimento, como o piloto falou"),
+                "modo" to ("STRING" to "segura, desempenho ou rapida, só se ELE disse; senão vazio"),
+            ),
             listOf("destino"),
-        ) { a -> jarvisNavigate(a.optString("destino")) },
+        ) { a -> jarvisNavigate(a.optString("destino"), a.optString("modo")) },
+        Tool(
+            "confirmar_destino",
+            "Depois que ele respondeu à sua pergunta sobre o lugar: sim traça a rota e começa; nao descarta.",
+            mapOf(
+                "resposta" to ("STRING" to "sim ou nao"),
+                "modo" to ("STRING" to "segura, desempenho ou rapida, o que ele escolheu; vazio se não disse"),
+            ),
+            listOf("resposta"),
+        ) { a -> jarvisConfirm(a.optString("resposta"), a.optString("modo")) },
+        Tool(
+            "trocar_modo_da_rota",
+            "Troca a rota atual para segura, desempenho ou rapida.",
+            mapOf("modo" to ("STRING" to "segura, desempenho ou rapida")),
+            listOf("modo"),
+        ) { a -> jarvisMode(a.optString("modo")) },
         Tool(
             "adicionar_parada",
             "Põe uma parada no caminho da rota atual (posto, restaurante, lugar específico) e recalcula.",
@@ -2108,31 +2129,67 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private fun norm(s: String) = java.text.Normalizer.normalize(s.lowercase(), java.text.Normalizer.Form.NFD)
         .replace(Regex("\\p{M}+"), "").trim()
 
-    private suspend fun jarvisNavigate(dest: String): String {
+    /** Destino que o Jarvis achou e está esperando o piloto dizer "é esse" (e em que modo quer ir). */
+    private class PendingPlace(val place: Place, val spoken: String, val saved: Boolean, val mode: Mode?, val heard: String, val at: Long)
+    @Volatile private var pendingPlace: PendingPlace? = null
+
+    private fun waitingPlace() = pendingPlace?.takeIf { SystemClock.elapsedRealtime() - it.at < 180_000 }
+
+    /** Acha o lugar e PERGUNTA. A rota só sai em [jarvisConfirm]: nome ouvido errado já mandou o piloto para o lugar errado. */
+    private suspend fun jarvisNavigate(dest: String, how: String = ""): String {
         if (dest.isBlank()) return "Faltou dizer o destino."
         val here = withContext(Dispatchers.Main) { myLocation }
         val f = placeFinder.find(dest, here)
         Http.report("jarvis-destino", "pediu \"$dest\" -> " + (f.sure?.let { "${it.name} (${it.detail})" } ?: ("em dúvida: " + f.options.joinToString(" | ") { it.name })))
-        val place = f.sure ?: return if (f.options.isEmpty()) "Não encontrei \"$dest\" no mapa nem no Google. Peça a rua ou o bairro."
+        val found = f.sure ?: return if (f.options.isEmpty()) "Não encontrei \"$dest\" no mapa nem no Google. Peça a rua ou o bairro."
         else "Não achei exatamente \"$dest\" e NÃO tracei rota. Parecidos: " + f.options.joinToString("; ") { "${it.name} (${it.detail})" } +
             ". Pergunte se é algum desses; se ele disser qual, chame navegar_para com o nome completo da lista."
-        placeFinder.remember(place, dest)
-        val p2 = place
+        val saved = placeFinder.findSaved(dest)
+        // lugar guardado vem sem a distância
+        val place = if (saved != null) Geocoder.withDistance(found, here) else found
+        val m = Mode.spoken(jarvis.heard) ?: Mode.spoken(how)
+        val p = PendingPlace(place, dest, saved != null, m, jarvis.heard, SystemClock.elapsedRealtime())
+        // lugar que ele mesmo gravou ("casa") e já com o modo: não tem o que perguntar
+        if (saved?.detail == com.motorota.data.PlaceFinder.BY_RIDER && m != null) return startTo(p, m)
+        pendingPlace = p
+        return "AINDA NÃO tracei a rota. Achei: ${place.name} (${place.detail})." +
+            (if (f.others.isNotEmpty()) " Com o mesmo nome também tem: " + f.others.joinToString("; ") { "${it.name} (${it.detail})" } + "." else "") +
+            " PERGUNTE ao piloto, em uma frase: diga o nome, o bairro ou a cidade e a distância, pergunte se é esse" +
+            (if (m == null) " e se vai de segura, desempenho ou rápida" else "") + ". Quando ele responder, chame confirmar_destino."
+    }
+
+    private suspend fun jarvisConfirm(answer: String, how: String): String {
+        val p = waitingPlace() ?: return "Não tem destino esperando confirmação. Se ele quer ir a algum lugar, chame navegar_para."
+        if (jarvis.heard == p.heard) return "O piloto ainda não respondeu. Faça a pergunta e espere: ${p.place.name} (${p.place.detail}), é esse?"
+        pendingPlace = null
+        if (norm(answer).startsWith("n")) {
+            // tinha aprendido errado: esquece, senão a próxima busca acha o mesmo lugar de novo
+            if (p.saved) placeFinder.findSaved(p.spoken)?.takeIf { it.detail != com.motorota.data.PlaceFinder.BY_RIDER }?.let { placeFinder.forget(it.name) }
+            return "Descartei ${p.place.name}, nenhuma rota foi traçada. Se ele já disse qual é o certo, chame navegar_para com isso; senão pergunte a rua, o bairro ou a cidade."
+        }
+        return startTo(p, Mode.spoken(jarvis.heard) ?: Mode.spoken(how) ?: p.mode)
+    }
+
+    /** Traça e começa. Sem modo escolhido, vai no último usado e diz qual foi. */
+    private suspend fun startTo(pending: PendingPlace, chosen: Mode?): String {
+        val p = pending.place
+        placeFinder.remember(p, pending.spoken)
         withContext(Dispatchers.Main) {
+            chosen?.let { mode = it }
             stops = emptyList()
             origin = null
             pendingStart = true
-            goTo(Waypoint(p2.point, p2.name))
+            goTo(Waypoint(p.point, p.name))
         }
-        val p = p2
         repeat(150) { // viagem longa pode levar até ~45 s para calcular
             delay(300)
             val done = withContext(Dispatchers.Main) {
                 val r = currentRoute
                 val err = routeErrors[mode]
                 when {
-                    r != null -> "Destino: ${p.name} (${p.detail}). Rota de ${formatDistance(r.distanceM.toDouble())}, " +
-                        "cerca de ${formatDuration(r.timeS)}. Navegação iniciada."
+                    r != null -> "Destino: ${p.name} (${p.detail}). Rota ${mode.label.lowercase()} de ${formatDistance(r.distanceM.toDouble())}, " +
+                        "cerca de ${formatDuration(r.timeS)}. Navegação iniciada." +
+                        (if (chosen == null) " Ele não escolheu o modo: diga que foi na ${mode.label.lowercase()} e que pode trocar para ${Mode.entries.filter { it != mode }.joinToString(" ou ") { it.label.lowercase() }}." else "")
                     err != null -> "Achei ${p.name} (${p.detail}), mas não consegui traçar a rota: $err"
                     myLocation == null -> "Achei ${p.name}, mas estou sem GPS para traçar a rota."
                     else -> null
@@ -2141,6 +2198,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             if (done != null) return done
         }
         return "Destino ${p.name} definido; a rota ainda está sendo calculada."
+    }
+
+    private suspend fun jarvisMode(how: String): String {
+        val m = Mode.spoken(how) ?: Mode.spoken(jarvis.heard) ?: return "Pergunte qual: segura, desempenho ou rápida."
+        val ok = withContext(Dispatchers.Main) {
+            if (destination == null) return@withContext false
+            if (navigating) { mode = m; myLocation?.let { reroute(it) } } else selectMode(m)
+            true
+        }
+        return if (ok) "Trocado para a rota ${m.label.lowercase()}, recalculando daqui." else "Não tem rota traçada."
     }
 
     /** Rota atual e onde a moto está nela (metros desde o início). */
