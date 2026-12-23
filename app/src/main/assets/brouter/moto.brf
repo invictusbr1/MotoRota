@@ -45,6 +45,7 @@ assign pass2coefficient    = -1
 
 assign classifier_none        = 1
 assign classifier_ferry       = 2
+assign classifier_rodovia     = 3
 
 assign is_avoided_toll_road and avoid_toll toll=yes
 
@@ -83,11 +84,14 @@ assign caraccess_destination
 
 assign initialclassifier =
      if route=ferry then classifier_ferry
+     else if highway=motorway|trunk then classifier_rodovia
      else classifier_none
 
 assign initialcost =
      if      ( and highway= not route=ferry ) then 10000
      else if ( equal initialclassifier classifier_ferry ) then 10000
+     # cada ENTRADA na rodovia custa 400 m: sair para a pista lateral e voltar logo depois nao compensa
+     else if ( equal initialclassifier classifier_rodovia ) then 400
      else 0
 
 assign accessspeedlimit = if caraccess then 999 else 0
