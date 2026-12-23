@@ -437,6 +437,17 @@ for (k, b), a in area_b.items():
 for n_ in ("Belo Horizonte", "Contagem", "Betim", "Juiz de Fora", "Ribeirão das Neves", "Uberlândia", "Governador Valadares", "Montes Claros", "Ipatinga", "Barbacena", "Ubá"):
     k = por_nome[("MG", norm(n_))]; t_ = sorted((x[1:] for x in tab if x[0] == k), reverse=True); P("  bairros", n_, len(t_), t_[:12])
 P("MG bairros por nivel", [sum(x[1] >= q for x in tab) for q in (200, 350, 750)])
+# Curitiba: a Sesp divulga os 10 bairros com mais roubos; o resto da cidade divide a sobra
+curl(SETOR + "bairros/shp/BR/BR_bairros_CD2022.zip", "bairros.zip", 10**6); ba = gpd.read_file("zip://bairros.zip").to_crs(M)
+k = 4106902; c = cid[k]; m_ = st["MUN"] == k; q_ = [l.strip().split(";") for l in open(os.environ.get("GITHUB_WORKSPACE", ".") + "/scripts/risco/curitiba.csv", encoding="utf8") if l[0] != "#"]
+cb = ba[ba["CD_MUN"].astype(int) == k]; pt_ = gpd.GeoDataFrame(geometry=st.loc[m_].geometry.representative_point(), crs=M); de = gpd.sjoin(pt_, cb[["NM_BAIRRO", "geometry"]], predicate="within")["NM_BAIRRO"].map(norm); de = de[~de.index.duplicated()]
+D = {norm(b): (num(r_ or 0), num(h_ or 0)) for b, r_, h_ in q_}; P("Curitiba bairros", de.nunique(), "sem par", [b for b in D if b not in set(de)])
+nb = de.value_counts(); sr = max(c["roubo"] - sum(x[0] for x in D.values()), 0); sh = max(c["mortes"] - sum(x[1] for x in D.values()), 0); fr = sum(n for b, n in nb.items() if not D.get(b, (0, 0))[0]); fh = sum(n for b, n in nb.items() if not D.get(b, (0, 0))[1]); tab = []
+for b, ix in de.groupby(de).groups.items():
+    n = len(ix); p_ = c["pop"] * n / len(de); a = max(st.loc[ix, "KM2"].sum(), 0.15); r_, h_ = D.get(b, (0, 0)); r_ = r_ or sr * n / fr; h_ = h_ or sh * n / fh
+    s_ = r_ * (1 + 2 * c["veic"] / c["roubo"]) + 10 * h_; tx = (s_ + 5000 * (c["roubo"] + 2 * c["veic"] + 10 * c["mortes"]) / c["pop"]) / (p_ + 5000)
+    n_ = math.sqrt(tx * p_ / a * min(tx * 1e5, 4000)); st.loc[ix, "NOTA"] = n_; tab.append((round(n_), b, round(r_), round(h_), round(p_)))
+P("  bairros Curitiba", sorted(tab, reverse=True)[:14])
 for uf, n in (("SP", 35), ("MG", 31), ("PR", 41)):
     g_ = st[st["MUN"] // 100000 == n].groupby("MUN").apply(lambda x: (x["NOTA"] * x["POPS"]).sum() / x["POPS"].sum(), include_groups=False).sort_values(ascending=False)
     P("  cidades", uf, [(cid[k]["nome"], round(v)) for k, v in g_.head(25).items()])
@@ -446,18 +457,17 @@ def limpa(g, solda, minimo):
     return [Polygon(p.exterior, [h for h in p.interiors if Polygon(h).area > 150000]) for p in ps]
 def aneis(p): return [[[round(y, 5), round(x, 5)] for y, x in r.coords] for r in [p.exterior, *p.interiors]]
 def ll(ps): return list(gpd.GeoSeries(ps, crs=M).to_crs(4326))
-CT = (200, 350, 750)
+CT = (110, 200, 350, 750)  # 0 = atencao: a regua dos outros foi feita para o Rio, e nela Sorocaba, Campinas e Curitiba quase sumiam
 feats = []
-for n, cut in enumerate(CT, 1):  # cada nivel inclui os de cima: as cores se somam e nao sobra fresta entre eles
+for n, cut in enumerate(CT):  # cada nivel inclui os de cima: as cores se somam e nao sobra fresta entre eles
     ps = limpa(st.loc[st["NOTA"] >= cut, "geometry"], 60, 150000)
-    P("contorno nivel", n, "areas", len(ps), "km2", round(sum(p.area for p in ps) / 1e6))
+    P("contorno nivel", n, "areas", len(ps), "km2", round(sum(p.area for p in ps) / 1e6), "por UF", {u: round(st.loc[(st["NOTA"] >= cut) & (st["MUN"] // 100000 == x), "KM2"].sum()) for u, x in UFS.items()})
     feats += [dict(type="Feature", properties=dict(n=n), geometry=dict(type="Polygon", coordinates=aneis(p))) for p in ll(ps)]
 json.dump(dict(type="FeatureCollection", features=feats), open(OUT + "/risco_areas.json", "w"), separators=(",", ":")); P("risco_areas", os.path.getsize(OUT + "/risco_areas.json") // 1024, "KB")
 
 # favelas: contorno do IBGE. So entram as da lista de tiroteio (areas_risco.csv) e as que ficam em area do nivel mais alto
 fv = fav[["CD_FCU", "NM_FCU", "MUN", "geometry"]].dissolve("CD_FCU", aggfunc="first").reset_index()
 nt = st[st["CD_FCU"].astype(str).str.len() > 5].groupby("CD_FCU")["NOTA"].max(); fv["NOTA"] = fv["CD_FCU"].map(nt).fillna(0)
-curl(SETOR + "bairros/shp/BR/BR_bairros_CD2022.zip", "bairros.zip", 10**6); ba = gpd.read_file("zip://bairros.zip").to_crs(M)
 P("favelas", len(fv), "bairros", len(ba), list(ba.columns))
 da_pesquisa = {f"{q[2]} ({q[1]})" for q in (l.strip().split(";") for l in open(os.environ.get("GITHUB_WORKSPACE", ".") + "/scripts/risco/pesquisa.csv", encoding="utf8")) if len(q) > 4}
 lista = [q for q in (l.strip().split(";") for l in open(APP + "areas_risco.csv", encoding="utf8") if l[:2] in ("E;", "A;")) if q[4] not in da_pesquisa]
@@ -493,7 +503,7 @@ for q in [l.strip().split(";") for l in open(os.environ.get("GITHUB_WORKSPACE", 
     u_ = unary_union(ps); ce = gpd.GeoSeries([u_.representative_point()], crs=M).to_crs(4326)[0]; nome_ = f"{loc} ({nm})"
     saida.append(dict(nome=nome_, lista=True, aneis=[aneis(p)[0] for p in ll(ps)])); novas.append(f"{niv};{ce.y:.4f};{ce.x:.4f};{min(900, max(200, round(math.sqrt(u_.area / math.pi))))};{nome_};{nm};{mot}")
 open(OUT + "/areas_pesquisa.csv", "w", encoding="utf8").write("\n".join(novas) + "\n"); P("lugares da pesquisa no mapa", len(novas))
-extra = fv[(fv["NOTA"] >= CT[2]) & ~fv["CD_FCU"].isin(usadas) & (fv.area > 8000)]
+extra = fv[(fv["NOTA"] >= CT[3]) & ~fv["CD_FCU"].isin(usadas) & (fv.area > 8000)]
 P("favelas em area do nivel mais alto", len(extra), collections.Counter(cid[m]["nome"] for m in extra["MUN"]).most_common(12))
 for nm, g_ in zip(extra["NM_FCU"], extra.geometry):
     ps = limpa(gpd.GeoSeries([g_]), 15, 4000)
