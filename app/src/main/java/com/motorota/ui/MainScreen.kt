@@ -82,6 +82,14 @@ import kotlinx.coroutines.delay
 
 @Composable
 fun MainScreen(vm: AppViewModel, hasLocationPermission: Boolean) {
+    val light = !vm.night && !vm.satellite
+    // hora e bateria do celular: escuras sobre o mapa claro (brancas, sumiam)
+    val view = androidx.compose.ui.platform.LocalView.current
+    androidx.compose.runtime.SideEffect {
+        (view.context as? android.app.Activity)?.window?.let {
+            androidx.core.view.WindowCompat.getInsetsController(it, view).isAppearanceLightStatusBars = light && !vm.navigating
+        }
+    }
     var showDownloads by remember { mutableStateOf(false) }
     var pressPoint by remember { mutableStateOf<GeoPoint?>(null) }
     var showTrips by remember { mutableStateOf(false) }
@@ -192,6 +200,7 @@ fun MainScreen(vm: AppViewModel, hasLocationPermission: Boolean) {
         if (vm.navigating) {
             NavigationHud(vm, onAction = onAction, onMenu = { showMenu = true })
         } else {
+            androidx.compose.runtime.CompositionLocalProvider(LocalLight provides light) {
             PlanningOverlay(
                 vm = vm,
                 onOpenDownloads = { showDownloads = true },
@@ -200,6 +209,7 @@ fun MainScreen(vm: AppViewModel, hasLocationPermission: Boolean) {
                 onMenu = { showMenu = true },
                 onSheetHeight = { sheetDp = it },
             )
+            }
         }
 
         IntercomBar(
@@ -354,12 +364,12 @@ private fun PlanningOverlay(
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Surface(
-                    color = Panel,
-                    shape = RoundedCornerShape(16.dp),
+                    color = if (LocalLight.current) Color.White else Panel,
+                    shape = RoundedCornerShape(26.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .shadow(8.dp, RoundedCornerShape(16.dp))
-                        .border(1.dp, PanelBorder, RoundedCornerShape(16.dp)),
+                        .shadow(8.dp, RoundedCornerShape(26.dp))
+                        .border(1.dp, if (LocalLight.current) Color(0xFFDCE2EA) else PanelBorder, RoundedCornerShape(26.dp)),
                 ) {
                     TextField(
                         value = query,
@@ -389,7 +399,7 @@ private fun PlanningOverlay(
                             }
                         },
                         singleLine = true,
-                        textStyle = TextStyle(fontSize = 16.sp, color = Color.White),
+                        textStyle = TextStyle(fontSize = 16.sp, color = buttonInk()),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                         keyboardActions = KeyboardActions(onSearch = { vm.search(query); focus.clearFocus() }),
                         colors = TextFieldDefaults.colors(
@@ -397,8 +407,8 @@ private fun PlanningOverlay(
                             unfocusedContainerColor = Color.Transparent,
                             focusedIndicatorColor = Color.Transparent,
                             unfocusedIndicatorColor = Color.Transparent,
-                            focusedTextColor = Color.White,
-                            unfocusedTextColor = Color.White,
+                            focusedTextColor = buttonInk(),
+                            unfocusedTextColor = buttonInk(),
                         ),
                     )
                 }
@@ -512,13 +522,13 @@ private fun PlanningOverlay(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             RoundButton(onClick = onMenu, size = if (hasRouteSheet) 46.dp else 50.dp) {
-                Icon(Icons.Rounded.MoreVert, "Menu", tint = Color.White, modifier = Modifier.size(24.dp))
+                Icon(Icons.Rounded.MoreVert, "Menu", tint = buttonInk(), modifier = Modifier.size(24.dp))
             }
             if (!hasRouteSheet) {
                 PinnedButtons(vm, nav = false, maxVisible = 4, buttonSize = 50.dp, onAction = onAction)
             }
             RoundButton(onClick = { vm.centerOnMe() }, size = if (hasRouteSheet) 46.dp else 50.dp) {
-                Icon(Icons.Rounded.MyLocation, "Minha posição", tint = Color.White, modifier = Modifier.size(22.dp))
+                Icon(Icons.Rounded.MyLocation, "Minha posição", tint = buttonInk(), modifier = Modifier.size(22.dp))
             }
         }
 

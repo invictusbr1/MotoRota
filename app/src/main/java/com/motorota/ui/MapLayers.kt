@@ -55,6 +55,8 @@ object MapLayers {
     private const val SRC_SAT = "mr-sat"
     private const val SRC_AREAS = "mr-areas"
     private const val SRC_FLOW = "mr-flow"
+    private val BUILDING_UFS = listOf(33, 35, 31, 41)
+    private const val BUILDINGS_URL = "https://github.com/invictusbr1/MotoRota/releases/download/mapa"
     private const val SRC_JAMS = "mr-jams"
 
     /**
@@ -71,8 +73,9 @@ object MapLayers {
     fun setSatellite(style: Style, on: Boolean) {
         if (on) {
             poiText(style, "#FFFFFF", "#1B1B1B")
-            style.getLayer("building")?.setProperties(PropertyFactory.visibility(Property.NONE)) // a foto já mostra
+            (BUILDING_UFS.map { "mr-predios-$it" } + "building").forEach { style.getLayer(it)?.setProperties(PropertyFactory.visibility(Property.NONE)) } // a foto já mostra
         }
+        else for (uf in BUILDING_UFS) style.getLayer("mr-predios-$uf")?.setProperties(PropertyFactory.visibility(Property.VISIBLE))
         style.getLayer(LAYER_SAT)?.setProperties(
             PropertyFactory.visibility(if (on) Property.VISIBLE else Property.NONE)
         )
@@ -93,6 +96,8 @@ object MapLayers {
                     else -> "#FFF0B8" to 0.72f
                 }
                 layer.setProperties(PropertyFactory.lineColor(color), PropertyFactory.lineOpacity(alpha))
+                // na foto a linha é só um guia no meio da rua: larga, taparia o asfalto
+                roadWidth(id, casing, near = 0.4f)?.let { layer.setProperties(PropertyFactory.lineWidth(it)) }
             } else if (layer is SymbolLayer && !id.startsWith("poi") && !id.contains("shield")) {
                 if (on) layer.setProperties(
                     PropertyFactory.textColor("#FFFFFF"),
@@ -138,7 +143,8 @@ object MapLayers {
         )
         layer.sourceLayer = "transportation_name"
         layer.setFilter(Expression.match(Expression.get("class"), Expression.literal(false),
-            Expression.stop("motorway", true), Expression.stop("trunk", true), Expression.stop("primary", true)))
+            Expression.stop("motorway", true), Expression.stop("trunk", true), Expression.stop("primary", true),
+            Expression.stop("secondary", true), Expression.stop("tertiary", true)))
         layer.minZoom = 7f
         // por CIMA da linha azul da rota (antes o nome da rodovia ficava escondido embaixo dela),
         // mas abaixo de radares, alertas e pontos da rota
@@ -168,13 +174,13 @@ object MapLayers {
     )
 
     private val DAY = MapPalette(
-        // ruas brancas com contorno bem marcado sobre fundo cinza: dá para ver as ruas ao redor
-        bg = "#E9ECF0", water = "#8FC7EE", park = "#CFE0C6",
-        minor = "#FFFFFF", minorCase = "#B9C1CB",
-        secondary = "#FFFFFF", secondaryCase = "#A3ADB9",
-        primary = "#FFF6DC", primaryCase = "#C9A95A",
-        motorway = "#FFE9B0", motorwayCase = "#C08A2E",
-        text = "#4A5056", halo = "#FFFFFF", building = "#DADFE6", buildingLine = "#CBD2DB",
+        // ruas azuladas sobre fundo quase branco (como nos mapas que todo mundo conhece): quanto mais importante, mais escura
+        bg = "#F6F7F9", water = "#90CCF0", park = "#D3EBD3",
+        minor = "#C0CCDA", minorCase = "#A9B7C8",
+        secondary = "#AFBFD2", secondaryCase = "#95A8BF",
+        primary = "#A3B6CD", primaryCase = "#869CB8",
+        motorway = "#8BA3C1", motorwayCase = "#6C88AB",
+        text = "#4A5056", halo = "#FFFFFF", building = "#E7E9EF", buildingLine = "#D2D6E0",
     )
     private val NIGHT = MapPalette(
         bg = "#171C23", water = "#17466B", park = "#1D3328",
@@ -185,6 +191,27 @@ object MapLayers {
         text = "#C4CDD9", halo = "#12161C", building = "#1D242D", buildingLine = "#28313C",
     )
 
+    /**
+     * Largura de VERDADE: de perto a rua ocupa os metros que tem na vida real (dobra a cada nível de zoom), então a avenida
+     * se destaca da travessa. No estilo original a largura quase não crescia e tudo virava risco fino.
+     */
+    private fun roadWidth(id: String, casing: Boolean, near: Float = 1f): Expression? {
+        val (m, z8, z14) = when {
+            id.contains("motorway_link") || id.contains("_link") -> Triple(6.5f, 0f, 2f)
+            id.contains("motorway") -> Triple(14f, 1.6f, 4.4f)
+            id.contains("trunk_primary") -> Triple(14f, 1.1f, 4f)
+            id.contains("secondary_tertiary") -> Triple(12.5f, 0.6f, 3.3f)
+            id.contains("minor") || id.contains("street") -> Triple(8f, 0f, 1.9f)
+            id.contains("service_track") -> Triple(4.5f, 0f, 0.7f)
+            else -> return null
+        }
+        val edge = if (casing) 1f else 0f
+        // 72160 = metros por dp no zoom 0, na latitude do Sudeste
+        return Expression.interpolate(Expression.exponential(2f), Expression.zoom(),
+            Expression.stop(8, z8 + edge * 0.8f), Expression.stop(12, z8 + (z14 - z8) * 0.35f + edge),
+            Expression.stop(14, z14 + edge * 1.4f), Expression.stop(20, m * 14.53f * near + edge * 3f))
+    }
+
     const val ROUTE_BLUE = "#1A73E8"
     private const val ROUTE_BLUE_NIGHT = "#4C8DF6"
 
@@ -192,7 +219,7 @@ object MapLayers {
     fun applyTheme(style: Style, night: Boolean) {
         addRoadLabels(style)
         val t = if (night) NIGHT else DAY
-        poiText(style, if (night) "#DCE4EE" else "#2B333C", t.halo)
+        poiText(style, if (night) "#DCE4EE" else POI_DAY, t.halo)
         for (layer in style.layers) {
             val id = layer.id
             if (id.startsWith("mr-")) continue
@@ -235,6 +262,10 @@ object MapLayers {
                         else -> if (casing) t.minorCase else t.minor
                     }
                     layer.setProperties(PropertyFactory.lineColor(c))
+                    roadWidth(id, casing)?.let {
+                        layer.setProperties(PropertyFactory.lineWidth(it), PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
+                            PropertyFactory.lineCap(if (casing) Property.LINE_CAP_BUTT else Property.LINE_CAP_ROUND))
+                    }
                 }
                 is SymbolLayer -> if (id.startsWith("poi")) {
                     // estabelecimentos (posto, restaurante, farmácia...): aparecem de perto, sem poluir
@@ -262,8 +293,18 @@ object MapLayers {
             PropertyFactory.lineColor(if (night) "#636E7B" else "#8E96A0")
         )
         style.getLayer(LAYER_ROAD_LABEL)?.setProperties(
-            PropertyFactory.textColor(if (night) "#F3D58A" else "#3A2A00"),
-            PropertyFactory.textHaloColor(if (night) "#12161C" else "#FFFFFF"),
+            PropertyFactory.textColor(if (night) "#F3D58A" else "#FFFFFF"),
+            PropertyFactory.textHaloColor(if (night) "#12161C" else "#52657E"),
+            PropertyFactory.textHaloWidth(2f),
+        )
+        style.getLayer("highway-name-minor")?.setProperties(
+            PropertyFactory.textColor(if (night) t.text else "#FFFFFF"),
+            PropertyFactory.textHaloColor(if (night) t.halo else "#64788F"),
+            PropertyFactory.textHaloWidth(1.8f),
+            PropertyFactory.textSize(Expression.interpolate(Expression.linear(), Expression.zoom(), Expression.stop(14, 11f), Expression.stop(17, 13.5f))),
+        )
+        for (uf in BUILDING_UFS) style.getLayer("mr-predios-$uf")?.setProperties(
+            PropertyFactory.fillColor(t.building), PropertyFactory.fillOutlineColor(t.buildingLine),
         )
         val risk = if (night) RISK_NIGHT else RISK_DAY
         for (l in listOf("mr-area-fill", "mr-known-fill", "mr-risk-fill")) style.getLayer(l)?.setProperties(PropertyFactory.fillColor(risk))
@@ -329,6 +370,12 @@ object MapLayers {
         }?.id
         fun underRoads(l: Layer) { if (firstRoad != null) style.addLayerBelow(l, firstRoad) else below(l) }
         underRoads(satLayer)
+
+        // Casas e prédios: o mapa gratuito quase não tem fora das capitais. Recorte da base aberta Overture (predios.yml), por estado
+        for (uf in BUILDING_UFS) {
+            style.addSource(VectorSource("mr-predios-$uf", "pmtiles://$BUILDINGS_URL/p$uf.pmtiles"))
+            underRoads(FillLayer("mr-predios-$uf", "mr-predios-$uf").apply { sourceLayer = "building"; minZoom = 15.2f })
+        }
 
         // Áreas perigosas (assalto + morte violenta): mancha roxa por BAIXO das ruas, mais forte quanto pior.
         // São 3 contornos um dentro do outro: a transparência se soma.
@@ -677,14 +724,19 @@ object MapLayers {
 
     private fun flowLayer(): LineLayer {
         val level = Expression.toNumber(Expression.get("traffic_level"))
+        val oneSide = Expression.eq(Expression.get("traffic_road_coverage"), Expression.literal("one_side"))
         fun cor(hex: String) = Expression.color(android.graphics.Color.parseColor(hex))
         return LineLayer("mr-flow-layer", SRC_FLOW).apply { sourceLayer = "Traffic flow"; minZoom = 9f }.withFilter(
             Expression.lt(level, Expression.literal(0.7f)),
         ).withProperties(
             PropertyFactory.lineColor(Expression.step(level, cor("#991B1B"), Expression.stop(0.2f, cor("#E11D1D")), Expression.stop(0.45f, cor("#F97316")))),
-            PropertyFactory.lineWidth(Expression.interpolate(Expression.linear(), Expression.zoom(),
-                Expression.stop(9, 1.2f), Expression.stop(13, 3f), Expression.stop(16, 6f), Expression.stop(19, 13f))),
-            PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
+            // cabe dentro da rua: metade dela, do lado certo da mão (one_side = só esse sentido); a rua continua aparecendo
+            PropertyFactory.lineWidth(Expression.interpolate(Expression.exponential(2f), Expression.zoom(),
+                Expression.stop(9, 1.1f), Expression.stop(14, 1.7f), Expression.stop(20, 58f))),
+            PropertyFactory.lineOffset(Expression.interpolate(Expression.exponential(2f), Expression.zoom(),
+                Expression.stop(13, 0f), Expression.stop(14, Expression.switchCase(oneSide, Expression.literal(0.8f), Expression.literal(0f))),
+                Expression.stop(20, Expression.switchCase(oneSide, Expression.literal(42f), Expression.literal(0f))))),
+            PropertyFactory.lineCap(Property.LINE_CAP_BUTT),
             PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
         )
     }
@@ -763,8 +815,19 @@ object MapLayers {
 
     private fun poiText(style: Style, color: String, halo: String) = listOf("mr-poi-resto", "mr-poi-posto").forEach {
         style.getLayer(it)?.setProperties(
-            PropertyFactory.textColor(color), PropertyFactory.textHaloColor(halo), PropertyFactory.textHaloWidth(1.6f),
+            // de dia o nome sai na cor do tipo (posto, comida, mercado...), como o ícone
+            if (color == POI_DAY) PropertyFactory.textColor(Expression.match(Expression.get("tipo"), Expression.color(android.graphics.Color.parseColor(POI_DAY)),
+                *com.motorota.data.Pois.Kind.entries.map { k -> Expression.stop(k.name, Expression.color(darker(k.color))) }.toTypedArray()))
+            else PropertyFactory.textColor(color),
+            PropertyFactory.textHaloColor(halo), PropertyFactory.textHaloWidth(1.6f),
         )
+    }
+
+    private const val POI_DAY = "#2B333C"
+
+    private fun darker(hex: String): Int = android.graphics.Color.parseColor(hex).let {
+        fun f(v: Int) = (v * 0.78f).toInt()
+        android.graphics.Color.rgb(f(android.graphics.Color.red(it)), f(android.graphics.Color.green(it)), f(android.graphics.Color.blue(it)))
     }
 
     private const val SRC_CONVOY = "mr-comboio"

@@ -86,6 +86,14 @@ fun MotoRotaTheme(content: @Composable () -> Unit) {
     }
 }
 
+/** Mapa claro na tela? Então os botões por cima dele também são claros. */
+val LocalLight = androidx.compose.runtime.compositionLocalOf { false }
+val LightInk = Color(0xFF3C4A5C)
+
+/** cor do ícone dos botões redondos: branco no tema escuro, cinza-azulado no claro */
+@Composable
+fun buttonInk(c: Color = Color.White): Color = if (LocalLight.current && c == Color.White) LightInk else c
+
 @Composable
 fun RoundButton(
     onClick: () -> Unit,
@@ -93,8 +101,9 @@ fun RoundButton(
     size: Dp = 52.dp,
     content: @Composable () -> Unit,
 ) {
-    val bg = if (highlight) Blue else Panel
-    val borderCol = if (highlight) Color(0xFF60A5FA) else PanelBorder
+    val light = LocalLight.current
+    val bg = if (highlight) Blue else if (light) Color.White else Panel
+    val borderCol = if (highlight) Color(0xFF60A5FA) else if (light) Color(0xFFDCE2EA) else PanelBorder
     Box(
         Modifier
             .size(size)

@@ -31,14 +31,14 @@ fun MapLegend(vm: AppViewModel, modifier: Modifier = Modifier) {
     )
     if (rows.isEmpty()) return
     Column(
-        modifier.clip(RoundedCornerShape(10.dp)).background(Panel).border(1.dp, PanelBorder, RoundedCornerShape(10.dp)).padding(horizontal = 9.dp, vertical = 6.dp),
+        modifier.clip(RoundedCornerShape(10.dp)).background(if (LocalLight.current) Color.White else Panel).border(1.dp, if (LocalLight.current) Color(0xFFDCE2EA) else PanelBorder, RoundedCornerShape(10.dp)).padding(horizontal = 9.dp, vertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         rows.forEach { (name, colors) ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Spacer(Modifier.width(26.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Brush.horizontalGradient(colors)))
                 Spacer(Modifier.width(7.dp))
-                Text(name, color = Color.White, fontSize = 12.sp)
+                Text(name, color = buttonInk(), fontSize = 12.sp)
             }
         }
     }

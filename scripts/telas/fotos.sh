@@ -52,8 +52,9 @@ fi
 echo "BUSCA cpu: $(sh top -b -n 2 -d 3 -o %CPU,ARGS | grep com.motorota | tail -1)"
 foto 01_inicio 6
 # areas de risco de longe: Costa Barros/Madureira e Belford Roxo (toque + arrasto = zoom para longe)
-for l in "costabarros -43.3680 -22.8180" "belford -43.3990 -22.7640"; do set -- $l
+for l in "costabarros -43.3680 -22.8180" "belford -43.3990 -22.7640" "imbarie -43.2060 -22.6420"; do set -- $l
   for _ in 1 2 3 4; do gps $2 $3; sleep 2; done; t "Minha posi"; foto 01_$1 6
+  [ $1 = imbarie ] && { zoom 2; foto 01_imbarie_perto 9; t "Tema"; foto 01_imbarie_noite 6; t "Tema"; t "Minha posi"; sleep 3; }
   sh "cmd input tap 540 1500; sleep 0.05; cmd input swipe 540 1500 540 900 400"; foto 01_$1_longe 7
   [ $1 = belford ] && { t "Tema"; foto 01_belford_noite 5; t "Tema"; }; t "Minha posi"; done
 for _ in 1 2 3 4; do gps $LON $LAT; sleep 2; done; t "Minha posi"; sleep 2
