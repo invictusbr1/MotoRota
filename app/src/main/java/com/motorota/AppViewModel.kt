@@ -1071,6 +1071,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         rerouting = false
         gpsLost = false
         inRisk = false
+        riskWatch.reset()
         NavigationService.stop(getApplication())
     }
 

@@ -194,7 +194,7 @@ fun QuickMenuDialog(
                                     )
                                     val sub = when (a) {
                                         QuickAction.VOZ -> if (vm.voiceOn) "Ativado" else "Silenciado"
-                                        QuickAction.TRANSITO -> if (vm.trafficOn) "Amarelo, laranja e vermelho" else "Desligado"
+                                        QuickAction.TRANSITO -> if (vm.trafficOn) "Laranja e vermelho no mapa" else "Desligado"
                                         QuickAction.RISCO -> if (vm.riskOnMap) "Roxo no mapa" else "Escondido (a rota ainda evita)"
                                         QuickAction.SATELITE -> if (vm.satellite) "Ativado" else "Mapa padrão"
                                         QuickAction.TEMA -> if (vm.night) "Modo noturno" else "Modo diurno"

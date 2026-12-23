@@ -14,5 +14,8 @@ class RiskWatchTest {
         assertFalse(w.update(true, 60_000)); assertTrue(w.inside) // voltou logo: mostra, sem sirene
         w.update(false, 100_000)
         assertTrue(w.update(true, 300_000)) // bem depois: toca de novo
+        assertTrue(w.update(true, 900_000)) // 10 min sem GPS e reaparece dentro da área: toca
+        w.reset(); assertFalse(w.inside)
+        assertTrue(w.update(true, 901_000)) // viagem nova: toca
     }
 }

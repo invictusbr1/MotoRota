@@ -50,6 +50,7 @@ if [ "$TELAS" = nav ]; then # so a navegacao: dirige pela rota e fotografa as bi
   python3 scripts/telas/dirige.py $S; sh logcat -d | grep -oE "transito-rota.*|rota-tomtom.*|rota-desvio.*" | sort | uniq -c | head -12 | sed 's/^/BUSCA /'; fim
 fi
 echo "BUSCA cpu: $(sh top -b -n 2 -d 3 -o %CPU,ARGS | grep com.motorota | tail -1)"
+if [ "$TELAS" = bateria ]; then . scripts/telas/bateria.sh; fim; fi
 foto 01_inicio 6
 # areas de risco de longe: Costa Barros/Madureira e Belford Roxo (toque + arrasto = zoom para longe)
 for l in "costabarros -43.3680 -22.8180" "belford -43.3990 -22.7640" "imbarie -43.2060 -22.6420"; do set -- $l

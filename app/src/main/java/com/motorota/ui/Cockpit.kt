@@ -320,7 +320,7 @@ fun NavigationHud(
                             Text(a.emoji, fontSize = 24.sp)
                             Spacer(Modifier.width(10.dp))
                             Text(
-                                "${a.title}  ·  ${formatDistance(d)}",
+                                "${a.title}  ·  ${if (d < 20) "agora" else formatDistance(d)}",
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White,

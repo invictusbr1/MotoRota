@@ -2,16 +2,17 @@ name: Fotos das telas
 on:
   workflow_dispatch:
     inputs:
-      telas: { description: 'tudo ou nav (so bifurcacoes)', default: tudo }
+      telas: { description: 'tudo, nav (so bifurcacoes) ou bateria (testes)', default: tudo }
       destino: { description: 'barra ou petropolis', default: barra }
 permissions:
   contents: write
 jobs:
   telas:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v5
+      - run: pip install -q pillow
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
