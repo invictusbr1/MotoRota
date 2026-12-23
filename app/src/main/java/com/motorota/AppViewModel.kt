@@ -2129,6 +2129,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private fun norm(s: String) = java.text.Normalizer.normalize(s.lowercase(), java.text.Normalizer.Form.NFD)
         .replace(Regex("\\p{M}+"), "").trim()
 
+    /** Estados sem capital de mesmo nome (São Paulo e Rio de Janeiro valem como cidade) */
+    private val STATES = setOf(
+        "acre", "alagoas", "amapa", "amazonas", "bahia", "ceara", "espirito santo", "goias", "maranhao", "mato grosso",
+        "mato grosso do sul", "minas gerais", "minas", "para", "paraiba", "parana", "pernambuco", "piaui", "rio grande do norte",
+        "rio grande do sul", "rondonia", "roraima", "santa catarina", "sergipe", "tocantins",
+    )
+
     /** Destino que o Jarvis achou e está esperando o piloto dizer "é esse" (e em que modo quer ir). */
     private class PendingPlace(val place: Place, val spoken: String, val saved: Boolean, val mode: Mode?, val heard: String, val at: Long)
     @Volatile private var pendingPlace: PendingPlace? = null
@@ -2138,6 +2145,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Acha o lugar e PERGUNTA. A rota só sai em [jarvisConfirm]: nome ouvido errado já mandou o piloto para o lugar errado. */
     private suspend fun jarvisNavigate(dest: String, how: String = ""): String {
         if (dest.isBlank()) return "Faltou dizer o destino."
+        if (norm(dest).removePrefix("estado do ").removePrefix("estado de ").removePrefix("estado da ") in STATES)
+            return "$dest é um estado inteiro, NÃO tracei rota. Pergunte para qual cidade de lá ele quer ir."
         val here = withContext(Dispatchers.Main) { myLocation }
         val f = placeFinder.find(dest, here)
         Http.report("jarvis-destino", "pediu \"$dest\" -> " + (f.sure?.let { "${it.name} (${it.detail})" } ?: ("em dúvida: " + f.options.joinToString(" | ") { it.name })))
