@@ -10,4 +10,4 @@ jobs:
       - uses: actions/checkout@v5
       - run: pip install -q geopandas pyogrio; python3 scripts/risco/olha_mg.py
         env:
-          T: ${{ github.token }}
+          TOMTOM_KEY: ${{ secrets.TOMTOM_KEY }}
