@@ -1,0 +1,386 @@
+cidades 1989 contornos 1989 sem contorno []
+grade 1251 x 1479 celulas com cidade 935474
+grade 1km ['g/g/BR1KM.shp'] 8860553 ['nome_1KM', 'QUADRANTE', 'TOTAL', 'TOTAL_DOM'] EPSG:4674
+populacao na grade 92045234 IBGE 96817185
+mortes ate 2026 11 total 8741.0 sem cidade []
+RJ ate 2026 11 roubos por delegacia 88216.0 por cidade 88217.0 delegacias 137 sem contorno []
+CNEFE MG 12038190 bairros 70345
+MG roubos com bairro achado {'fora': np.float64(2093.0), 'bairro': np.float64(7737.0)}
+MG ate 2026 11 roubos 9816.0
+MG roubos por 100 mil, por faixa de tamanho [(2246, 8), (3237, 12), (3977, 10), (4654, 9), (5391, 10), (6323, 9), (7400, 14), (8884, 15), (10914, 15), (13338, 17), (16886, 17), (22982, 15), (36754, 24), (94573, 28), (554362, 94)]
+expoente medido em MG 1.41
+PR 2025 roubos 14854 regioes 23 cidades sem regiao [('São João do Triunfo', 'usou regiao de', 'Rebouças', 4)]
+SP nomes sem codigo 0 []
+SP ponto cai na cidade informada 97.4 %
+SP por mes [(24311, 13538), (24312, 13690), (24313, 13489), (24314, 12973), (24315, 14407), (24316, 13564), (24317, 13251), (24318, 12322), (24319, 12390), (24320, 11951), (24321, 11302), (24322, 12337)]
+SP ate 2026 10 roubos 155214 sem cidade 0 ponto generico (meio da rua) 658 com ponto bom 141741 em rodovia 3790
+== RJ niveis [(1, 25), (2, 42), (3, 16), (4, 2), (5, 7)] percentis [65, 122, 222, 417, 1142]
+   piores [('Duque de Caxias', 1547, 7139, 2826, 216, 866167), ('São João de Meriti', 1443, 4061, 1247, 77, 466487), ('Rio de Janeiro', 1292, 56292, 13541, 1203, 6731133), ('Nova Iguaçu', 1086, 5259, 1666, 191, 843367), ('São Gonçalo', 980, 4624, 2217, 118, 959977), ('Belford Roxo', 953, 2623, 925, 159, 518442), ('Mesquita', 919, 1084, 287, 13, 178780), ('Nilópolis', 722, 779, 174, 11, 155478), ('Itaboraí', 518, 606, 264, 40, 240169), ('Magé', 420, 600, 152, 41, 244166), ('Niterói', 388, 1285, 248, 62, 516820), ('Queimados', 343, 304, 55, 35, 149155), ('Seropédica', 322, 137, 38, 22, 84821), ('Japeri', 305, 126, 30, 43, 102182), ('Itaguaí', 298, 193, 36, 35, 124040), ('Saquarema', 298, 118, 30, 36, 95355), ('Campos dos Goytacazes', 273, 747, 122, 126, 519378), ('São Francisco de Itabapoana', 269, 28, 17, 25, 47411), ('Cabo Frio', 265, 288, 69, 64, 236772), ('São Pedro da Aldeia', 251, 84, 40, 38, 110735), ('Itatiaia', 245, 9, 1, 26, 32721), ('Araruama', 235, 148, 52, 23, 137922)]
+   melhores >50 mil [('Nova Friburgo', 52), ('Teresópolis', 71), ('Valença', 72), ('Angra dos Reis', 74), ('Barra do Piraí', 75), ('Petrópolis', 95), ('Volta Redonda', 103), ('Macaé', 116)]
+== SP niveis [(1, 474), (2, 108), (3, 43), (4, 18), (5, 2)] percentis [24, 52, 82, 190, 455]
+   piores [('Itapecerica da Serra', 1099, 1266, 278, 13, 163187), ('São Paulo', 913, 92747, 7211, 510, 11911337), ('Embu das Artes', 803, 1600, 244, 13, 260113), ('Santo André', 760, 4740, 571, 35, 784290), ('Diadema', 721, 2104, 394, 17, 403802), ('Itaquaquecetuba', 706, 1770, 448, 26, 384436), ('Poá', 696, 587, 91, 4, 106288), ('São Vicente', 621, 1496, 276, 26, 338253), ('Carapicuíba', 616, 1925, 246, 20, 398772), ('Itapevi', 598, 944, 247, 15, 243967), ('Osasco', 595, 3659, 412, 20, 761441), ('Taboão da Serra', 588, 1315, 173, 14, 286201), ('São Bernardo do Campo', 584, 3649, 606, 26, 842558), ('Cotia', 584, 1127, 275, 16, 291704), ('Ferraz de Vasconcelos', 524, 751, 115, 6, 186816), ('Franco da Rocha', 499, 456, 146, 8, 150648), ('Guarulhos', 487, 4512, 964, 47, 1351284), ('Praia Grande', 484, 1603, 77, 18, 371190), ('Suzano', 461, 1005, 225, 13, 321600), ('Campinas', 460, 3572, 815, 92, 1189761), ('Mauá', 444, 1389, 240, 14, 429064), ('Arujá', 432, 217, 90, 5, 90644)]
+   melhores >50 mil [('Penápolis', 34), ('Fernandópolis', 38), ('Lins', 39), ('Botucatu', 43), ('Itapeva', 43), ('São José do Rio Pardo', 44), ('Assis', 45), ('Lençóis Paulista', 48)]
+== MG niveis [(np.int64(1), 753), (np.int64(2), 96), (np.int64(3), 4)] percentis [24, 39, 56, 84, 127]
+   piores [('Contagem', 297, 917, 363, 103, 652973), ('Belo Horizonte', 259, 3817, 777, 292, 2415451), ('Juatuba', 220, 33, 15, 8, 33730), ('Betim', 207, 382, 155, 71, 433902), ('Perdigão', 178, 15, 8, 1, 13301), ('Itaipé', 177, 2, 0, 9, 10418), ('Rio Acima', 169, 8, 1, 6, 10772), ('São Joaquim de Bicas', 169, 27, 12, 7, 37509), ('Mathias Lobato', 162, 1, 1, 4, 3037), ('Jampruca', 157, 1, 0, 5, 4229), ('Vespasiano', 155, 93, 26, 26, 140004), ('Igarapé', 153, 30, 16, 7, 49729), ('Prata', 149, 17, 10, 5, 29903), ('Mateus Leme', 148, 28, 8, 8, 41371), ('Buritizeiro', 146, 10, 1, 10, 23756), ('Imbé de Minas', 141, 4, 1, 4, 7277), ('Paracatu', 140, 51, 11, 24, 99578), ('Ubá', 140, 63, 18, 19, 107613), ('Orizânia', 140, 4, 2, 4, 8893), ('Ponte Nova', 137, 10, 4, 23, 59703), ('Ribeirão das Neves', 133, 197, 55, 52, 348996), ('Esmeraldas', 131, 34, 13, 23, 94543)]
+   melhores >50 mil [('Três Pontas', 28), ('Januária', 29), ('Barbacena', 30), ('Teófilo Otoni', 32), ('Guaxupé', 32), ('Muriaé', 32), ('Araxá', 33), ('Cataguases', 34)]
+== PR niveis [(1, 244), (2, 147), (3, 7), (4, 1)] percentis [46, 70, 94, 125, 185]
+   piores [('Foz do Iguaçu', 686, 1182, 357, 65, 299112), ('Curitiba', 371, 5929, 211, 151, 1832183), ('Medianeira', 332, 119, 36, 7, 58681), ('Paranaguá', 295, 328, 19, 29, 150436), ('São Miguel do Iguaçu', 259, 48, 14, 5, 30624), ('Santa Terezinha de Itaipu', 226, 37, 11, 3, 25510), ('Guaratuba', 206, 61, 3, 11, 45529), ('São José dos Pinhais', 204, 540, 56, 23, 353874), ('Ponta Grossa', 200, 557, 59, 26, 378527), ('Matinhos', 194, 55, 3, 9, 42671), ('Itaipulândia', 193, 13, 4, 4, 12267), ('Colombo', 192, 317, 33, 27, 242698), ('Campo Mourão', 185, 97, 29, 14, 104881), ('Almirante Tamandaré', 185, 127, 13, 28, 127031), ('Telêmaco Borba', 184, 67, 20, 13, 77798), ('Pontal do Paraná', 178, 40, 2, 7, 33730), ('Maringá', 177, 534, 78, 24, 432635), ('Cascavel', 173, 451, 54, 27, 372026), ('Cianorte', 171, 70, 21, 11, 83579), ('Morretes', 167, 18, 1, 6, 19248), ('Londrina', 161, 694, 76, 30, 584465), ('Araucária', 159, 183, 19, 12, 164291)]
+   melhores >50 mil [('Palmas', 78), ('Rolândia', 82), ('Francisco Beltrão', 89), ('Marechal Cândido Rondon', 89), ('Irati', 93), ('Arapongas', 94), ('Cambé', 98), ('Prudentópolis', 100)]
+nota das celulas habitadas 31919 percentis [(25, 4.2), (50, 10.0), (75, 27.5), (85, 55.0), (90, 91.9), (95, 211.4), (98, 328.3), (99.5, 596.6)]
+celulas por nivel {1: 921509, 2: 7778, 3: 2904, 4: 1428, 5: 1855}
+  ponto Caxias centro -> Duque de Caxias densidade 346.3 taxa 2278 nota 888 nivel 5
+  ponto Belford Roxo -> Belford Roxo densidade 38.6 taxa 1064 nota 203 nivel 5
+  ponto Pavuna -> Rio de Janeiro densidade 291.8 taxa 3000 nota 936 nivel 5
+  ponto Leblon -> Rio de Janeiro densidade 128.6 taxa 950 nota 350 nivel 5
+  ponto Tijuca -> Rio de Janeiro densidade 315.6 taxa 1534 nota 696 nivel 5
+  ponto Barra -> Rio de Janeiro densidade 19.4 taxa 1105 nota 146 nivel 4
+  ponto Sao Goncalo -> São Gonçalo densidade 140.6 taxa 1117 nota 396 nivel 5
+  ponto Petropolis -> Petrópolis densidade 3.4 taxa 89 nota 17 nivel 2
+  ponto Teresopolis -> Teresópolis densidade 3.2 taxa 68 nota 15 nivel 1
+  ponto Cabo Frio -> Cabo Frio densidade 10.7 taxa 287 nota 55 nivel 3
+  ponto Se SP -> São Paulo densidade 956.4 taxa 913 nota 934 nivel 5
+  ponto Capao Redondo -> São Paulo densidade 282.7 taxa 913 nota 508 nivel 5
+  ponto Campinas -> Campinas densidade 120.7 taxa 460 nota 236 nivel 5
+  ponto Campos do Jordao -> Campos do Jordão densidade 3.6 taxa 89 nota 18 nivel 2
+  ponto Madureira -> Rio de Janeiro densidade 411.3 taxa 3000 nota 1111 nivel 5
+  ponto Osasco -> Osasco densidade 118.1 taxa 595 nota 265 nivel 5
+  ponto Santos -> Santos densidade 38.7 taxa 311 nota 110 nivel 4
+  ponto BH centro -> Belo Horizonte densidade 140.1 taxa 259 nota 190 nivel 5
+  ponto Juiz de Fora -> Juiz de Fora densidade 8.0 taxa 38 nota 17 nivel 2
+  ponto Tiradentes -> Tiradentes densidade 0.2 taxa 41 nota 3 nivel 1
+  ponto Curitiba centro -> Curitiba densidade 31.8 taxa 371 nota 109 nivel 4
+  ponto Foz -> Foz do Iguaçu densidade 21.7 taxa 686 nota 122 nivel 4
+  ponto Serra da Graciosa -> Morretes densidade 0.0 taxa 167 nota 0 nivel 1
+grade gravada 126 KB
+rodovias: quadros de 2 km 1103 com 6+ roubos 161
+  rodovia Rodovia Presidente Dutra (BR-116) | Guarulhos | 121 em 19.6 km | peso 0.102 | noite False
+  rodovia Rodovia Fernão Dias (BR-381) | São Paulo | 97 em 7.7 km | peso 0.15 | noite False
+  rodovia Rodovia Ayrton Senna (SP-070) | Guarulhos | 81 em 9.4 km | peso 0.126 | noite False
+  rodovia Rodovia dos Imigrantes (SP-160) | São Paulo | 60 em 10.0 km | peso 0.1 | noite True
+  rodovia Rodovia Presidente Dutra (BR-116) | Guarulhos | 57 em 9.6 km | peso 0.099 | noite False
+  rodovia Rodovia Raposo Tavares (BR-272) | São Paulo | 52 em 6.8 km | peso 0.116 | noite True
+  rodovia Rodovia Fernão Dias (BR-381) | Guarulhos | 50 em 3.1 km | peso 0.15 | noite False
+  rodovia Rodovia Ayrton Senna (SP-070) | São Paulo | 48 em 3.6 km | peso 0.15 | noite False
+  rodovia Rodovia Ayrton Senna (SP-070) | Itaquaquecetuba | 47 em 9.4 km | peso 0.09 | noite True
+  rodovia Rodovia Comunicador Silvio Santos (BR-050) | São Paulo | 46 em 4.9 km | peso 0.133 | noite True
+  rodovia Rodovia Fernão Dias (BR-381) | São Paulo | 40 em 7.5 km | peso 0.094 | noite False
+  rodovia Rodovia Presidente Dutra (BR-116) | São Paulo | 40 em 6.8 km | peso 0.099 | noite True
+  rodovia Rodoanel Mário Covas (SP-021) | São Bernardo do Campo | 39 em 4.8 km | peso 0.121 | noite True
+  rodovia Rodovia dos Imigrantes (SP-160) | Diadema | 38 em 10.0 km | peso 0.078 | noite False
+  rodovia Rodovia dos Bandeirantes (SP-348) | São Paulo | 33 em 5.7 km | peso 0.098 | noite True
+  rodovia Rodoanel Mário Covas (SP-021) | São Paulo | 31 em 3.9 km | peso 0.119 | noite True
+  rodovia Rodovia Anchieta (BR-050) | São Paulo | 28 em 6.2 km | peso 0.085 | noite False
+  rodovia Rodovia Régis Bittencourt (BR-116) | Itapecerica da Serra | 27 em 4.6 km | peso 0.098 | noite False
+  rodovia Rodovia dos Bandeirantes (SP-348) | São Paulo | 27 em 6.4 km | peso 0.082 | noite True
+  rodovia Rodovia Armando Salles (SP-228) | Itapecerica da Serra | 27 em 1.5 km | peso 0.15 | noite False
+  rodovia Rodovia Anhanguera (Marginal) (SPM 330 D) | Sumaré | 25 em 1.4 km | peso 0.15 | noite False
+  rodovia Rodovia Padre Manoel da Nóbrega (BR-101) | São Vicente | 24 em 4.1 km | peso 0.098 | noite False
+  rodovia Rodovia Presidente Castelo Branco (BR-374) | Barueri | 23 em 3.8 km | peso 0.1 | noite False
+  rodovia Rodovia Cônego Domênico Rangoni (BR-101) | Cubatão | 22 em 7.1 km | peso 0.071 | noite False
+  rodovia Rodovia João Afonso de Souza Castellano (SP-066) | Itaquaquecetuba | 22 em 5.1 km | peso 0.083 | noite False
+  rodovia Rodovia Presidente Dutra (BR-116) | Arujá | 22 em 6.3 km | peso 0.075 | noite False
+  rodovia Rodovia José Simões Louro Júnior (SP-214) | Itapecerica da Serra | 22 em 1.5 km | peso 0.15 | noite True
+  rodovia Rodovia Engenheiro Renê Benedito Silva (SP-274) | Itapevi | 22 em 3.2 km | peso 0.108 | noite False
+  rodovia Rodovia Raposo Tavares (BR-272) | Cotia | 21 em 5.0 km | peso 0.082 | noite False
+  rodovia Rodovia Régis Bittencourt (BR-116) | Itapecerica da Serra | 19 em 1.1 km | peso 0.15 | noite True
+  rodovia Rodovia Régis Bittencourt (BR-116) | Taboão da Serra | 19 em 2.3 km | peso 0.124 | noite True
+  rodovia Rodovia Anchieta (BR-050) | São Bernardo do Campo | 17 em 4.3 km | peso 0.08 | noite True
+  rodovia Rodovia Presidente Tancredo de Almeida Neves (SP-332) | Caieiras | 17 em 4.9 km | peso 0.075 | noite True
+  rodovia Rodovia Presidente Tancredo de Almeida Neves (SP-332) | Jundiaí | 16 em 1.7 km | peso 0.134 | noite False
+  rodovia Rodovia Hélio Smidt (BR-610) | Guarulhos | 16 em 5.1 km | peso 0.071 | noite True
+  rodovia Rodoanel Mário Covas (SP-021) | Barueri | 16 em 4.6 km | peso 0.075 | noite True
+  rodovia Rodovia Comunicador Silvio Santos (BR-050) | São Paulo | 15 em 4.3 km | peso 0.075 | noite False
+  rodovia Rodovia Cônego Domênico Rangoni (SPA-248/055) | Guarujá | 15 em 2.2 km | peso 0.109 | noite True
+  rodovia Rodovia Prefeito Joaquim Simão (SP-056) | Santa Isabel | 14 em 3.7 km | peso 0.078 | noite False
+  rodovia Rodovia Coronel PM Nelson Tranchesi (SP-029) | Itapevi | 14 em 5.9 km | peso 0.064 | noite True
+trechos de rodovia 82 278 KB
+setores 220183 ['CD_SETOR', 'SITUACAO', 'CD_SIT', 'CD_TIPO', 'AREA_KM2', 'CD_REGIAO', 'NM_REGIAO', 'CD_UF', 'NM_UF', 'CD_MUN', 'NM_MUN', 'CD_DIST', 'NM_DIST', 'CD_SUBDIST', 'NM_SUBDIST', 'CD_BAIRRO', 'NM_BAIRRO', 'CD_NU', 'NM_NU', 'CD_FCU', 'NM_FCU', 'CD_AGLOM', 'NM_AGLOM', 'CD_RGINT', 'NM_RGINT', 'CD_RGI', 'NM_RGI', 'CD_CONCURB', 'NM_CONCURB', 'geometry']
+  DP | 1745 | 5 | Rio de Janeiro | Centro/Lapa/Paquetá | 2417 | 46 | 11 | 21503 | 3.4
+  DP | 1697 | 18 | Rio de Janeiro | Tijuca/Maracanã/Praça da Bandeira | 2034 | 205 | 5 | 39422 | 3.5
+  DP | 1644 | 1 | Rio de Janeiro | Centro | 1063 | 12 | 3 | 11167 | 1.7
+  DP | 1392 | 29 | Rio de Janeiro | Madureira/Cascadura/Quintino Bocaiúva | 3399 | 1290 | 59 | 156930 | 13.6
+  DP | 1389 | 39 | Rio de Janeiro | Pavuna/Costa Barros/Acari | 3391 | 1373 | 118 | 194763 | 14.3
+  DP | 1307 | 27 | Rio de Janeiro | Irajá/Vicente de Carvalho/Vila da Penha | 2881 | 953 | 55 | 132272 | 12.5
+  DP | 1175 | 40 | Rio de Janeiro | Rocha Miranda/Coelho Neto/Honório Gurgel | 1630 | 789 | 19 | 107543 | 7.8
+  DP | 1124 | 24 | Rio de Janeiro | Piedade/Pilares/Encantado | 1440 | 625 | 21 | 87514 | 7.6
+  DP | 1107 | 44 | Rio de Janeiro | Engenho da Rainha/Inhaúma/Tomás Coelho | 1716 | 614 | 19 | 98328 | 8.2
+  DP | 969 | 4 | Rio de Janeiro | Santo Cristo/Gamboa/Centro | 849 | 55 | 13 | 31316 | 4.0
+  DP | 881 | 23 | Rio de Janeiro | Cachambi/Todos os Santos/Méier | 932 | 152 | 14 | 58930 | 4.1
+  DP | 868 | 30 | Rio de Janeiro | Marechal Hermes/Bento Ribeiro/Oswaldo Cruz | 1524 | 447 | 18 | 98244 | 9.1
+  DP | 835 | 59 | Duque de Caxias | Gramacho/Parque Duque/Doutor Laureano | 3744 | 1360 | 104 | 287890 | 28.0
+  DP | 773 | 38 | Rio de Janeiro | Cordovil/Vigário Geral/Brás de Pina | 1859 | 669 | 74 | 178858 | 14.5
+  DP | 764 | 26 | Rio de Janeiro | Lins de Vasconcelos/Méier/Engenho de Dentro | 1314 | 303 | 12 | 100492 | 7.1
+  DP | 752 | 31 | Rio de Janeiro | Anchieta/Guadalupe/Ricardo de Albuquerque | 1476 | 612 | 46 | 139735 | 12.6
+  DP | 745 | 21 | Rio de Janeiro | Maré/Ramos/Manguinhos | 2735 | 447 | 60 | 250160 | 12.9
+  DP | 680 | 17 | Rio de Janeiro | São Cristóvão/Caju/Vasco da Gama | 1371 | 196 | 20 | 111043 | 7.5
+  DP | 657 | 19 | Rio de Janeiro | Tijuca/Alto da Boa Vista/Andaraí | 1557 | 212 | 12 | 131065 | 7.8
+  DP | 655 | 25 | Rio de Janeiro | Engenho Novo/Jacarezinho/Rocha | 1364 | 255 | 15 | 126935 | 7.5
+  DP | 653 | 20 | Rio de Janeiro | Vila Isabel/Andaraí/Grajaú | 1408 | 225 | 20 | 137400 | 7.2
+  DP | 631 | 64 | São João de Meriti | Vilar dos Teles/Éden/Coelho da Rocha | 4060 | 1247 | 100 | 413800 | 34.6
+  DP | 611 | 7 | Rio de Janeiro | Santa Teresa/Catumbi/Lapa | 460 | 34 | 12 | 37924 | 3.0
+  DP | 607 | 9 | Rio de Janeiro | Flamengo/Laranjeiras/Catete | 1218 | 63 | 6 | 110136 | 4.9
+  DP | 607 | 6 | Rio de Janeiro | Rio Comprido/Estácio/Catumbi | 770 | 156 | 18 | 83435 | 5.2
+  DP | 523 | 52 | Nova Iguaçu | Centro/da Luz/Santa Eugênia | 1823 | 535 | 21 | 178821 | 19.7
+  DP | 515 | 28 | Rio de Janeiro | Praça Seca/Vila Valqueire/Tanque | 799 | 249 | 24 | 88952 | 10.0
+  DP | 498 | 13 | Rio de Janeiro | Copacabana | 253 | 4 | 1 | 22911 | 1.3
+  DP | 464 | 10 | Rio de Janeiro | Botafogo/Humaitá/Urca | 721 | 39 | 6 | 67500 | 5.1
+  DP | 461 | 32 | Rio de Janeiro | Jacarepaguá/Taquara/Curicica | 3067 | 676 | 190 | 429949 | 43.7
+  DP | 438 | 14 | Rio de Janeiro | Ipanema/Leblon/Copacabana | 727 | 12 | 5 | 91993 | 3.6
+  DP | 436 | 22 | Rio de Janeiro | Penha/Olaria/Complexo do Alemão | 1296 | 266 | 37 | 180161 | 14.1
+  DP | 409 | 60 | Duque de Caxias | Saracuruna/Jardim Primavera/Parque Fluminense | 2137 | 928 | 104 | 296688 | 51.0
+  DP | 395 | 33 | Rio de Janeiro | Realengo/Magalhães Bastos/Jardim Sulacap | 1209 | 539 | 58 | 253713 | 20.8
+  DP | 394 | 16 | Rio de Janeiro | Barra da Tijuca/Itanhangá/Recreio dos Bandeirantes | 1972 | 113 | 53 | 213710 | 22.4
+  DP | 383 | 54 | Belford Roxo | Pauline/Centro/Heliópolis | 2623 | 925 | 168 | 462165 | 55.8
+  DP | 380 | 12 | Rio de Janeiro | Copacabana/Leme | 420 | 2 | 7 | 87985 | 1.9
+  DP | 373 | 53 | Mesquita | Chatuba/Vila Emil/Centro | 1084 | 287 | 16 | 169858 | 14.0
+  DP | 361 | 62 | Duque de Caxias | Imbariê/Cidade Parque Paulista/Barro Branco | 1105 | 488 | 34 | 156896 | 28.6
+  DP | 342 | 72 | São Gonçalo | Rocha/Boaçu/Porto da Rosa | 1377 | 556 | 47 | 228493 | 32.8
+  DP | 340 | 74 | São Gonçalo | Jardim Catarina/Vista Alegre/Bom Retiro | 1671 | 872 | 58 | 281584 | 48.9
+  DP | 333 | 57 | Nilópolis | Centro/Manoel Reis/Santos Dumont | 779 | 174 | 13 | 146350 | 9.8
+  DP | 323 | 34 | Rio de Janeiro | Bangu/Senador Camará/Padre Miguel | 1665 | 611 | 88 | 407462 | 33.4
+  DP | 313 | 41 | Rio de Janeiro | Freguesia (Jacarepaguá)/Pechincha/Tanque | 787 | 162 | 22 | 138850 | 13.0
+  DP | 305 | 76 | Niterói | Centro/Ingá/São Domingos | 387 | 20 | 13 | 50515 | 6.6
+  DP | 292 | 58 | Nova Iguaçu | Austin/Santa Rita/da Cerâmica | 2055 | 628 | 105 | 344017 | 65.0
+  DP | 258 | 73 | São Gonçalo | Porto Novo/Porto da Pedra/Boa Vista | 838 | 409 | 24 | 191687 | 28.1
+  DP | 249 | 56 | Nova Iguaçu | Cabuçu/Comendador Soares/Jardim Guandu | 1381 | 503 | 59 | 287482 | 49.8
+  DP | 248 | 15 | Rio de Janeiro | Lagoa/Jardim Botânico/Gávea | 462 | 29 | 8 | 71922 | 8.1
+  DP | 245 | 42 | Rio de Janeiro | Recreio dos Bandeirantes/Vargem Pequena/Vargem Grande | 1175 | 167 | 46 | 192986 | 33.4
+  DP | 231 | 78 | Niterói | Fonseca/Barreto/Engenhoca | 444 | 137 | 35 | 121634 | 17.5
+  DP | 209 | 99 | Itatiaia |  | 9 | 1 | 25 | 29877 | 5.2
+  DP | 204 | 75 | São Gonçalo | Arsenal/Amendoeira/Jockey | 738 | 380 | 33 | 188743 | 42.7
+  DP | 179 | 147 | São Francisco de Itabapoana |  | 28 | 17 | 22 | 43954 | 5.7
+  DP | 174 | 146 | Campos dos Goytacazes | Parque Guarus/Parque Prazeres/Parque Vicente Gonçalves Dias | 259 | 62 | 85 | 167757 | 30.1
+  DP | 155 | 35 | Rio de Janeiro | Campo Grande/Cosmos/Inhoaíba | 1599 | 626 | 55 | 601465 | 80.1
+  DP | 153 | 63 | Japeri | Centro de Engenheiro Pedreira/Nova Belém/dos Eucaliptos | 126 | 30 | 53 | 92034 | 23.7
+  DP | 150 | 37 | Rio de Janeiro | Jardim Guanabara/Tauá/Portuguesa | 255 | 45 | 42 | 162467 | 16.0
+  DP | 137 | 71 | Itaboraí | Ampliação/Itaboraí/Manilha | 606 | 264 | 44 | 223893 | 59.0
+  DP | 136 | 66 | Magé |  | 440 | 102 | 25 | 137716 | 31.4
+  DP | 131 | 36 | Rio de Janeiro | Santa Cruz/Paciência | 639 | 153 | 77 | 367084 | 46.4
+  DP | 130 | 50 | Itaguaí |  | 193 | 36 | 42 | 113594 | 24.3
+  DP | 123 | 61 | Duque de Caxias | Xerém/Mantiquira/Amapá | 153 | 50 | 18 | 72365 | 17.1
+  DP | 120 | 65 | Magé |  | 160 | 50 | 25 | 85109 | 21.1
+  DP | 119 | 51 | Paracambi |  | 31 | 2 | 17 | 41610 | 7.2
+  DP | 114 | 138 | Laje do Muriaé |  | 1 | 0 | 3 | 6843 | 1.1
+  DP | 112 | 55 | Queimados |  | 304 | 55 | 30 | 141836 | 28.6
+  DP | 110 | 143 | Itaperuna;São José de Ubá |  | 27 | 3 | 50 | 108687 | 21.7
+  DP | 101 | 126 | Cabo Frio | Porto do Carro | 288 | 69 | 72 | 211650 | 60.6
+  DP | 100 | 125 | São Pedro da Aldeia | Campo Redondo/São João/Porto da Aldeia | 84 | 40 | 39 | 103500 | 29.7
+  DP | 99 | 48 | Seropédica |  | 137 | 38 | 21 | 83280 | 22.0
+  DP | 94 | 130 | Quissamã;Carapebus | Centro/Sítio Quissamã/Caxias | 20 | 9 | 8 | 35264 | 4.4
+  DP | 93 | 43 | Rio de Janeiro | Guaratiba/Sepetiba/Pedra de Guaratiba | 427 | 114 | 30 | 211339 | 49.9
+  DP | 87 | 77 | Niterói | Icaraí/Santa Rosa/Cubango | 148 | 14 | 7 | 111954 | 7.1
+  DP | 86 | 90 | Barra Mansa | Ano Bom/Centro/Colônia Santo Antônio | 92 | 26 | 49 | 171367 | 31.5
+  DP | 82 | 79 | Niterói | São Francisco/Charitas/Cantagalo | 149 | 52 | 4 | 83763 | 15.2
+  DP | 81 | 159 | Cachoeiras de Macacu | Ribeira/Boa Vista/Centro-Papucaia | 23 | 4 | 14 | 57010 | 7.9
+  DP | 80 | 67 | Guapimirim |  | 57 | 13 | 10 | 50970 | 10.3
+  DP | 79 | 124 | Saquarema | Jaconé/Itaúna/Bacaxá | 118 | 30 | 34 | 84800 | 51.3
+  DP | 77 | 134 | Campos dos Goytacazes | Centro/Parque Jóckey Club/Horto | 488 | 60 | 36 | 312868 | 50.4
+  DP | 75 | 120 | Silva Jardim |  | 3 | 0 | 7 | 21434 | 4.4
+  DP | 74 | 132 | Arraial do Cabo |  | 16 | 6 | 11 | 28442 | 12.1
+  DP | 74 | 121 | Casimiro de Abreu |  | 14 | 4 | 13 | 46633 | 9.0
+  DP | 71 | 11 | Rio de Janeiro | Rocinha | 11 | 1 | 4 | 56886 | 1.0
+  DP | 69 | 122 | Conceição de Macabú |  | 7 | 1 | 4 | 21041 | 2.4
+  DP | 69 | 89 | Resende | Cidade da Alegria/Paraíso/Vila Julieta | 48 | 6 | 34 | 129709 | 25.6
+  DP | 68 | 140 | Natividade;Varre-Sai |  | 5 | 1 | 7 | 25389 | 5.0
+  DP | 66 | 165 | Mangaratiba |  | 30 | 4 | 11 | 33874 | 14.7
+  DP | 66 | 148 | Cardoso Moreira;Italva |  | 6 | 1 | 8 | 27847 | 6.5
+  DP | 66 | 128 | Rio das Ostras | Bairro E/Bairro I/Bairro G | 170 | 33 | 18 | 148748 | 27.0
+  DP | 62 | 101 | Pinheiral | Centro/Palmeiras/São Jorge | 10 | 4 | 4 | 21128 | 4.2
+  DP | 62 | 93 | Volta Redonda | Retiro/Santo Agostinho/Água Limpa | 85 | 13 | 51 | 256575 | 39.6
+  DP | 60 | 156 | Santa Maria Madalena |  | 2 | 0 | 4 | 10058 | 4.9
+  DP | 60 | 142 | Cambuci |  | 3 | 0 | 4 | 14767 | 3.5
+  DP | 60 | 141 | São Fidélis |  | 12 | 2 | 8 | 39683 | 6.5
+  DP | 59 | 166 | Angra dos Reis | Parque Mambucaba/Frade/Parque Belém | 31 | 3 | 40 | 144216 | 38.1
+  DP | 58 | 145 | São João da Barra |  | 60 | 3 | 6 | 35748 | 13.4
+  DP | 58 | 127 | Armação dos Búzios |  | 59 | 13 | 8 | 36401 | 22.2
+  DP | 58 | 119 | Rio Bonito |  | 40 | 12 | 9 | 56598 | 12.6
+  DP | 56 | 70 | Tanguá | Bandeirantes/Vila Cortes/Centro | 31 | 7 | 4 | 29513 | 7.8
+  DP | 55 | 136 | Santo Antônio de Pádua;Aperibé |  | 10 | 2 | 12 | 50932 | 11.8
+  DP | 52 | 167 | Paraty |  | 17 | 3 | 8 | 45244 | 8.5
+  DP | 52 | 108 | Comendador Levy Gasparian;Areal;Três Rios |  | 54 | 8 | 19 | 98269 | 25.8
+  DP | 50 | 123 | Macaé | Lagomar/Parque Aeroporto/Centro | 130 | 35 | 26 | 227247 | 37.3
+  DP | 50 | 81 | Niterói | Piratininga/Engenho do Mato/Serra Grande | 157 | 25 | 5 | 87382 | 30.8
+  DP | 49 | 158 | Bom Jardim |  | 6 | 0 | 5 | 27918 | 4.7
+  DP | 48 | 118 | Araruama |  | 148 | 52 | 17 | 129510 | 59.0
+  DP | 47 | 168 | Rio Claro |  | 4 | 4 | 3 | 17369 | 4.7
+  DP | 46 | 157 | Trajano de Morais |  | 2 | 0 | 2 | 10251 | 2.3
+  DP | 44 | 82 | Maricá |  | 272 | 34 | 21 | 188880 | 82.1
+  DP | 43 | 100 | Porto Real;Quatis | Nossa Senhora do Rosário/Centro/Jardim Independência | 3 | 0 | 8 | 33758 | 10.9
+  DP | 41 | 135 | Itaocara |  | 5 | 0 | 5 | 22120 | 8.2
+  DP | 41 | 111 | Sumidouro |  | 1 | 0 | 3 | 15409 | 3.6
+  DP | 38 | 144 | Bom Jesus de Itabapoana | Centro/Pimentel Marques/Lia Márcia | 2 | 0 | 6 | 32419 | 8.4
+  DP | 36 | 129 | Iguaba Grande | Cidade Nova/Canellas City/Estação | 12 | 8 | 4 | 27751 | 12.6
+  DP | 35 | 153 | Cantagalo |  | 0 | 0 | 4 | 17371 | 7.4
+  DP | 34 | 91 | Valença | Centro/Cambota/Carambita | 6 | 0 | 12 | 67999 | 19.9
+  DP | 33 | 110 | Teresópolis | São Pedro/Várzea/Alto | 25 | 2 | 19 | 164008 | 26.5
+  DP | 32 | 107 | Paraíba do Sul |  | 14 | 6 | 5 | 42185 | 13.1
+  DP | 30 | 96 | Miguel Pereira;Paty dos Alferes |  | 6 | 0 | 11 | 55795 | 27.1
+  DP | 29 | 139 | Porciúncula |  | 0 | 0 | 2 | 17167 | 2.8
+  DP | 29 | 88 | Barra do Pirai | Centro/Muqueca/Química | 15 | 2 | 12 | 99150 | 22.5
+  DP | 28 | 106 | Petrópolis |  | 28 | 5 | 4 | 51782 | 15.5
+  DP | 28 | 105 | Petrópolis |  | 114 | 7 | 21 | 227416 | 62.1
+  DP | 26 | 95 | Vassouras |  | 9 | 3 | 3 | 33547 | 9.3
+  DP | 24 | 109 | Sapucaia |  | 6 | 1 | 2 | 19954 | 6.8
+  DP | 24 | 94 | Piraí |  | 7 | 0 | 2 | 28312 | 4.4
+  DP | 22 | 154 | Cordeiro;Macuco |  | 5 | 0 | 3 | 27720 | 8.8
+  DP | 21 | 104 | São José do Vale do Rio Preto |  | 2 | 0 | 2 | 22864 | 4.9
+  DP | 20 | 112 | Carmo |  | 1 | 1 | 1 | 16434 | 2.5
+  DP | 20 | 97 | Mendes |  | 3 | 0 | 2 | 17794 | 7.4
+  DP | 13 | 151 | Nova Friburgo | Centro/Olaria/Conselheiro Paulino | 30 | 4 | 7 | 190138 | 39.1
+  DP | 12 | 155 | São Sebastião do Alto |  | 3 | 1 | 0 | 7825 | 2.2
+  DP | 12 | 137 | Miracema |  | 4 | 0 | 1 | 26857 | 5.0
+  DP | 9 | 98 | Engenheiro Paulo de Frontin |  | 2 | 2 | 0 | 11912 | 3.4
+  DP | 2 | 92 | Rio das Flores |  | 1 | 0 | 0 | 8757 | 4.1
+  DP | 1 | 152 | Duas Barras |  | 1 | 0 | 0 | 10941 | 5.4
+  bairros Belo Horizonte 391 [(704, 'CENTRO', 423, 6, 3, 27965, 1.21), (402, 'PEDREIRAPRADOLOPES', 4, 0, 5, 3700, 0.15), (342, 'VILABARRAGEMSANTALUCIA', 4, 0, 6, 4611, 0.28), (323, 'GRANJADEFREITAS', 4, 1, 8, 5550, 0.51), (306, 'VENTOSA', 1, 0, 4, 5512, 0.18), (297, 'SAOCRISTOVAO', 29, 2, 1, 2488, 0.18), (259, 'NOSSASENHORADAAPARECIDA', 0, 0, 3, 2636, 0.1), (251, 'VILAJARDIMALVORADA', 0, 0, 3, 2437, 0.16), (239, 'CONJUNTOSANTAMARIA', 1, 0, 3, 1610, 0.08), (238, 'MARIANODEABREU', 4, 1, 2, 2681, 0.11), (236, 'URCA', 6, 3, 3, 3702, 0.31), (226, 'NOVACACHOEIRINHA', 12, 2, 4, 5376, 0.52)]
+  bairros Contagem 143 [(679, 'CIDADEINDUSTRIAL', 44, 16, 5, 1267, 0.02), (356, 'JARDIMRIACHODASPEDRAS', 20, 5, 2, 1742, 0.05), (272, 'ESTRELADALVA', 0, 0, 5, 5549, 0.33), (228, 'CENTRO', 21, 7, 1, 4502, 0.41), (226, 'GUANABARA', 3, 1, 2, 2739, 0.19), (226, 'CAMPINAVERDE', 12, 10, 0, 997, 0.13), (219, 'CABRAL', 23, 12, 1, 7937, 0.59), (217, 'ARVOREDO', 18, 4, 3, 4118, 0.62), (201, 'PEROBAS', 6, 4, 1, 1614, 0.18), (196, 'JARDIMDOLAGO', 0, 0, 2, 1472, 0.1), (180, 'FUNCIONARIOS', 3, 2, 4, 6022, 0.7), (178, 'RIACHODASPEDRAS', 11, 1, 0, 2182, 0.12)]
+  bairros Betim 96 [(219, 'VILACRISTINA', 12, 5, 1, 1239, 0.15), (213, 'CAPELINHA', 6, 1, 5, 6756, 0.59), (138, 'JARDIMBRASILIA', 4, 2, 2, 3796, 0.5), (137, 'SAOCRISTOVAO', 3, 2, 1, 2931, 0.27), (134, 'MORADADOTREVO', 5, 2, 1, 1740, 0.26), (133, 'SAOJORGE', 1, 0, 1, 1538, 0.04), (125, 'SAOSALVADOR', 1, 1, 1, 983, 0.12), (120, 'CENTRO', 23, 6, 1, 6170, 1.27), (117, 'DUQUEDECAXIAS', 9, 6, 3, 8259, 1.54), (105, 'VILAUNIVERSAL', 2, 1, 1, 3866, 0.41), (104, 'MARIMBA', 5, 4, 3, 6137, 1.61), (98, 'VILABOAESPERANCA', 0, 0, 1, 1687, 0.27)]
+  bairros Juiz de Fora 136 [(209, 'SANTACECILIA', 2, 0, 5, 3303, 0.34), (61, 'LINHARES', 0, 0, 3, 10503, 1.27), (52, 'DOMBOSCO', 0, 0, 1, 3783, 0.32), (48, 'SANTOSDUMONT', 0, 0, 1, 4306, 0.37), (46, 'CENTRO', 34, 1, 0, 31851, 1.73), (45, 'SAOJUDASTADEU', 0, 0, 1, 532, 0.1), (40, 'SAOBENEDITO', 0, 0, 1, 4693, 0.54), (38, 'FILGUEIRAS', 0, 0, 1, 4091, 0.61), (32, 'PROGRESSO', 0, 0, 1, 8699, 0.77), (30, 'SANTAEFIGENIA', 0, 0, 1, 6296, 0.97), (27, 'CARLOSCHAGAS', 2, 0, 0, 2140, 0.16), (26, 'DISTRITOINDUSTRIAL', 2, 0, 0, 1655, 0.1)]
+  bairros Ribeirão das Neves 104 [(227, 'LAGOA', 5, 0, 3, 4301, 0.21), (191, 'SANTANA', 1, 1, 3, 974, 0.09), (163, 'BELOVALE', 1, 0, 2, 1627, 0.14), (146, 'VILABISPODEMAURA', 2, 1, 1, 3313, 0.14), (114, 'PARAISODASPIABAS', 0, 0, 2, 1568, 0.29), (109, 'VERALUCIA', 2, 0, 1, 1225, 0.15), (102, 'SAOJOSE', 0, 0, 1, 2494, 0.2), (101, 'TANCREDONEVES', 0, 0, 1, 1273, 0.14), (101, 'PAPINE', 0, 0, 1, 1260, 0.02), (100, 'KATIA', 1, 0, 1, 3597, 0.25), (98, 'HAWAI', 0, 0, 1, 1981, 0.2), (96, 'FAZENDASEVERINA', 4, 2, 0, 1459, 0.08)]
+  bairros Uberlândia 96 [(131, 'RESIDENCIALINTEGRACAO', 5, 0, 5, 8317, 1.06), (79, 'CAZECA', 3, 1, 1, 3362, 0.39), (74, 'CARAJAS', 7, 0, 1, 523, 0.19), (69, 'MARTINS', 9, 1, 0, 3389, 0.34), (61, 'LUIZOTEDEFREITAS', 16, 3, 2, 16164, 2.35), (60, 'ALVORADA', 3, 2, 0, 1539, 0.21), (59, 'PLANALTO', 10, 2, 2, 12647, 2.01), (59, 'PANORAMA', 3, 1, 2, 6209, 1.51), (58, 'MANSOUR', 9, 3, 1, 10769, 1.37), (57, 'NOVOMUNDO', 5, 1, 1, 4038, 0.91), (57, 'JARDIMEUROPA', 9, 2, 2, 12168, 2.07), (55, 'SAOJORGE', 5, 1, 5, 25611, 3.77)]
+  bairros Governador Valadares 88 [(308, 'SANTAPAULA', 1, 1, 5, 2654, 0.21), (133, 'VILAPARQUEIBITURUNA', 0, 0, 2, 1197, 0.2), (123, 'VILABRETAS', 13, 2, 2, 5154, 0.84), (110, 'SAORAIMUNDO', 0, 0, 2, 5855, 0.46), (109, 'SANTOANTONIODOPONTAL', 0, 0, 1, 1575, 0.17), (107, 'PALMEIRAS', 1, 0, 2, 3588, 0.5), (102, 'CIDADEJARDIM', 0, 0, 1, 1817, 0.21), (102, 'CENTRO', 31, 1, 3, 18072, 1.91), (101, 'TURMALINA', 1, 0, 3, 7609, 0.92), (99, 'KENNEDY', 1, 0, 1, 2258, 0.26), (93, 'PLANALTO', 3, 2, 1, 2069, 0.45), (91, 'JARDIMIPE', 0, 0, 1, 1931, 0.27)]
+  bairros Montes Claros 160 [(102, 'SANTARAFAELA', 0, 0, 3, 2673, 0.55), (80, 'UNIVERSITARIO', 1, 0, 1, 1523, 0.15), (78, 'VILAAUREA', 1, 1, 1, 2537, 0.25), (71, 'TANCREDONEVES', 0, 0, 1, 1279, 0.11), (67, 'VILAREAL', 1, 0, 1, 1048, 0.17), (67, 'MELO', 5, 1, 0, 2503, 0.1), (66, 'SANTOSREIS', 2, 0, 1, 4642, 0.34), (65, 'VILABRASILIA', 0, 0, 1, 1936, 0.22), (65, 'VERACRUZ', 4, 0, 1, 3064, 0.41), (62, 'SANTAEUGENIA', 0, 0, 1, 848, 0.05), (60, 'JARDIMALVORADA', 0, 0, 1, 1429, 0.23), (59, 'INTERLAGOS', 5, 3, 0, 1846, 0.3)]
+  bairros Ipatinga 38 [(94, 'CHACARASMADALENA', 1, 0, 1, 2034, 0.12), (76, 'VENEZA', 10, 3, 3, 15928, 1.77), (64, 'CORREGONOVO', 0, 0, 1, 686, 0.02), (50, 'VILACELESTE', 3, 0, 3, 13990, 2.44), (48, 'HORTO', 3, 0, 0, 1846, 0.17), (47, 'CENTRO', 12, 0, 0, 5780, 0.82), (39, 'CIDADENOBRE', 18, 2, 0, 14297, 2.08), (38, 'LIMOEIRO', 3, 0, 1, 7777, 1.33), (33, 'BOMJARDIM', 5, 2, 1, 17428, 2.08), (32, 'PARQUEDASAGUAS', 0, 0, 0, 3333, 0.23), (31, 'SANTAMONICA', 0, 0, 0, 1462, 0.17), (30, 'RECANTO', 0, 0, 0, 1011, 0.07)]
+  bairros Barbacena 55 [(60, 'NOVEDEMARCO', 0, 0, 1, 1386, 0.13), (50, 'BOAMORTE', 0, 0, 1, 3393, 0.31), (45, 'VILELA', 0, 0, 1, 3081, 0.37), (45, 'DINIZ', 1, 0, 1, 3310, 0.44), (34, 'SAOJOSE', 1, 0, 1, 3552, 0.77), (31, 'NOVACIDADE', 1, 0, 1, 3207, 0.94), (18, 'PONTILHAO', 1, 0, 0, 1430, 0.15), (17, 'SANTAEFIGENIA', 2, 0, 0, 3857, 0.39), (17, 'NOSSASENHORAAPARECIDA', 1, 0, 0, 1588, 0.17), (16, 'CAMINHONOVO', 2, 0, 0, 2322, 0.38), (16, 'AGUASANTA', 1, 0, 0, 938, 0.08), (15, 'SANTOANTONIO', 1, 1, 0, 3302, 0.7)]
+  bairros Ubá 57 [(174, 'VILACASAL', 1, 1, 3, 1705, 0.27), (82, 'SAOSEBASTIAO', 2, 0, 0, 2147, 0.12), (73, 'SANTANA', 0, 0, 0, 2518, 0.08), (72, 'LOURICAL', 1, 0, 1, 1413, 0.4), (72, 'INDUSTRIAL', 1, 0, 1, 2047, 0.47), (67, 'VILAREGINA', 1, 0, 0, 1244, 0.13), (66, 'SCHIAVON', 0, 0, 0, 1558, 0.11), (64, 'AGROCERES', 1, 1, 0, 764, 0.15), (63, 'VILAFRANEL', 0, 0, 0, 1290, 0.1), (63, 'INESGROPPO', 0, 0, 0, 1340, 0.08), (61, 'AEROPORTO', 0, 0, 0, 1176, 0.05), (60, 'OSEIASMARANHAO', 0, 0, 0, 1124, 0.06)]
+MG bairros por nivel [34, 4, 0]
+Curitiba bairros 73 sem par []
+  bairros Curitiba [(1174, 'CENTRO', 1545, 12, 59617), (267, 'REBOUCAS', 227, 1, 24201), (181, 'AGUAVERDE', 261, 2, 56075), (172, 'PAROLIN', 23, 8, 11805), (152, 'PINHEIRINHO', 249, 8, 57256), (143, 'PRADOVELHO', 14, 5, 7083), (135, 'PORTAO', 209, 2, 56075), (133, 'SITIOCERCADO', 311, 13, 108019), (120, 'CRISTOREI', 51, 1, 25972), (116, 'ALTOBOQUEIRAO', 122, 9, 62568), (110, 'AUGUSTA', 8, 0, 4132), (109, 'TATUQUARA', 103, 14, 52534), (109, 'BOQUEIRAO', 295, 4, 86769), (107, 'VILAIZABEL', 32, 1, 16527)]
+  cidades SP [('São Paulo', 340), ('Embu das Artes', 279), ('Taboão da Serra', 277), ('Diadema', 273), ('Santo André', 264), ('Itapecerica da Serra', 260), ('Silveiras', 250), ('Carapicuíba', 239), ('São Vicente', 226), ('Osasco', 221), ('Roseira', 204), ('Poá', 202), ('Queluz', 200), ('Itaquaquecetuba', 194), ('São Bernardo do Campo', 193), ('Itapevi', 186), ('Ferraz de Vasconcelos', 181), ('Mauá', 149), ('Igaratá', 148), ('Guarulhos', 148), ('Aparecida', 141), ('Natividade da Serra', 141), ('Praia Grande', 127), ('Potim', 121), ('Franco da Rocha', 121)]
+  cidades MG [('Jampruca', 163), ('Rochedo de Minas', 161), ('Mathias Lobato', 146), ('Rio Acima', 117), ('Pedra do Anta', 112), ('Belo Horizonte', 104), ('Bertópolis', 96), ('Contagem', 96), ('Monte Formoso', 95), ('Caputira', 94), ('Frei Inocêncio', 94), ('Buritizeiro', 93), ('Orizânia', 90), ('Imbé de Minas', 90), ('Confins', 84), ('Alpercata', 81), ('Piedade de Ponte Nova', 78), ('São José da Varginha', 77), ('Vespasiano', 77), ('Passa Vinte', 76), ('Ponte Nova', 76), ('Ipuiúna', 72), ('Miradouro', 72), ('Nacip Raydan', 71), ('Martins Soares', 69)]
+  cidades PR [('Morretes', 236), ('Diamante do Sul', 202), ('Espigão Alto do Iguaçu', 198), ('Foz do Iguaçu', 180), ('Cruzeiro do Iguaçu', 152), ('Sulina', 139), ('Coronel Domingos Soares', 131), ('Curitiba', 131), ('Campo Magro', 130), ('Lobato', 123), ('Itaipulândia', 123), ('Cândido de Abreu', 113), ('Imbituva', 112), ('Iguatu', 106), ('Rio Bonito do Iguaçu', 103), ('Miraselva', 97), ('Paranaguá', 95), ('Medianeira', 95), ('Almirante Tamandaré', 90), ('Ibema', 86), ('Ribeirão do Pinhal', 86), ('Pinhão', 83), ('São Miguel do Iguaçu', 83), ('Catanduvas', 83), ('General Carneiro', 80)]
+cidades com piso {('MG', np.int64(2)): 28, ('MG', np.int64(1)): 1, ('MG', np.int64(3)): 4, ('MG', 'sem setor acima do piso'): 2, ('RJ', 3): 16, ('RJ', 2): 12, ('RJ', 5): 7, ('RJ', 4): 2, ('SP', 'sem setor acima do piso'): 44, ('SP', 3): 43, ('SP', 4): 18, ('SP', 2): 7, ('SP', 5): 2, ('PR', 2): 4, ('PR', 3): 7, ('PR', 4): 1}
+  passaram a aparecer MG 26 [('Alfenas', 5), ('Araguari', 32), ('Barão de Cocais', 35), ('Coronel Fabriciano', 29), ('Curvelo', 35), ('Esmeraldas', 30), ('Governador Valadares', 32), ('Ibirité', 32), ('Ipatinga', 5), ('Itaipé', 46), ('Itaúna', 1), ('Jaboticatubas', 30), ('Juatuba', 41), ('Mateus Leme', 37), ('Matozinhos', 27), ('Mutum', 36), ('Nova Serrana', 4), ('Paracatu', 35), ('Pirapora', 8), ('Ribeirão das Neves', 20), ('Sabará', 35), ('Santa Luzia', 18), ('Sete Lagoas', 8), ('Ubá', 9), ('Uberaba', 1), ('Uberlândia', 3)]
+  passaram a aparecer RJ 19 [('Araruama', 100), ('Armação dos Búzios', 100), ('Arraial do Cabo', 100), ('Barra Mansa', 100), ('Cabo Frio', 100), ('Cachoeiras de Macacu', 100), ('Casimiro de Abreu', 100), ('Italva', 100), ('Itaocara', 100), ('Itaperuna', 100), ('Mangaratiba', 100), ('Paty do Alferes', 100), ('Resende', 100), ('Santo Antônio de Pádua', 100), ('São João da Barra', 100), ('São Pedro da Aldeia', 100), ('Saquarema', 100), ('Seropédica', 100), ('Três Rios', 100)]
+  passaram a aparecer SP 40 [('Araçariguama', 43), ('Araras', 43), ('Arujá', 42), ('Bertioga', 47), ('Boituva', 43), ('Caçapava', 45), ('Caieiras', 43), ('Cajamar', 44), ('Campo Limpo Paulista', 43), ('Caraguatatuba', 48), ('Cosmópolis', 46), ('Cubatão', 46), ('Embu-Guaçu', 46), ('Guaratinguetá', 16), ('Guariba', 46), ('Hortolândia', 44), ('Ibiúna', 42), ('Itanhaém', 43), ('Jacareí', 1), ('Jundiaí', 38), ('Juquitiba', 30), ('Limeira', 41), ('Lorena', 49), ('Mairiporã', 41), ('Miracatu', 43), ('Mogi das Cruzes', 40), ('Mongaguá', 46), ('Monte Mor', 28), ('Peruíbe', 41), ('Pindamonhangaba', 44), ('Ribeirão Pires', 39), ('Ribeirão Preto', 38), ('Rio Claro', 38), ('Santa Isabel', 38), ('São Caetano do Sul', 28), ('São José do Rio Preto', 18), ('Sorocaba', 20), ('Taubaté', 42), ('Ubatuba', 45), ('Várzea Paulista', 44)]
+  passaram a aparecer PR 10 [('Almirante Tamandaré', 100), ('Guaratuba', 100), ('Loanda', 100), ('Matinhos', 100), ('Medianeira', 100), ('Paranaguá', 100), ('Pinhão', 100), ('Santa Terezinha de Itaipu', 100), ('São José dos Pinhais', 100), ('São Miguel do Iguaçu', 100)]
+contorno nivel 0 areas 613 km2 4712 por UF {'RJ': 1908, 'SP': 1890, 'MG': 282, 'PR': 564}
+contorno nivel 1 areas 82 km2 2213 por UF {'RJ': 1140, 'SP': 1020, 'MG': 11, 'PR': 7}
+contorno nivel 2 areas 21 km2 769 por UF {'RJ': 535, 'SP': 219, 'MG': 1, 'PR': 3}
+contorno nivel 3 areas 7 km2 159 por UF {'RJ': 152, 'SP': 3, 'MG': 0, 'PR': 3}
+risco_areas 1692 KB
+favelas 6136 bairros 17575 ['CD_REGIAO', 'NM_REGIAO', 'CD_UF', 'NM_UF', 'CD_MUN', 'NM_MUN', 'CD_DIST', 'NM_DIST', 'CD_SUBDIST', 'NM_SUBDIST', 'CD_BAIRRO', 'NM_BAIRRO', 'CD_RGINT', 'NM_RGINT', 'CD_RGI', 'NM_RGI', 'CD_CONCURB', 'NM_CONCURB', 'geometry']
+   E Complexo da Maré (norte) | favela: Parque União, Avenida Brasil | km2 0.26 circulo 1.33
+   E Complexo da Maré (centro) | favela: Timbau, Nova Holanda, Baixa do Sapateiro, Parque Maré | km2 0.58 circulo 1.33
+   E Complexo da Maré (sul) | bairro | km2 4.35 circulo 1.13
+   E Complexo do Alemão | favela: Nova Brasília (RA - Alemão), Morro das Palmeiras, Morro do Alemão, Morro da Baiana, Mourão Filho, Parque Alvorada | km2 1.95 circulo 4.52
+   E Vila Cruzeiro (Complexo da Penha) | favela: Vila Proletária da Penha, Vila Cruzeiro, Morro do Cariri | km2 0.79 circulo 1.13
+   E Jacarezinho | favela: Jacarezinho, Tancredo Neves (RA - Jacarezinho), Vila Jandira, Tautá, Engenheiro Alberto Haas, próxima ao n° 75 | km2 0.45 circulo 1.33
+   E Manguinhos | favela: Chp - 2, Parque João Goulart, Parque Carlos Chagas, Parque Oswaldo Cruz, Vila União (RA - São Cristóvão), Mandela de Pedra | km2 0.44 circulo 2.01
+   E Cidade de Deus | bairro | km2 1.46 circulo 2.54
+   E Rocinha | favela: Rocinha, Matinha (RA - Rocinha) | km2 1.01 circulo 2.01
+   E Complexo do Lins | favela: Morro da Cachoeira Grande, Morro do Céu, Morro do Amor, Morro Nossa Senhora da Guia, Barro Preto, Morro da Cotia | km2 0.76 circulo 2.54
+   E Morro dos Macacos (Vila Isabel) | favela: Morro dos Macacos | km2 0.27 circulo 0.78
+   E Morro do Fubá (Cascadura) | favela: Morro do Fubá | km2 0.08 circulo 0.38
+   E Morro do Juramento (Vicente de Carvalho) | favela: Morro do Juramento, Rua Brício de Moraes | km2 0.41 circulo 1.13
+   E Serrinha (Madureira) | favela: Serrinha | km2 0.11 circulo 0.38
+   E Morro do Dendê (Ilha do Governador) | favela: Morro do Dendê, Rua Guariúba | km2 0.22 circulo 0.64
+   E Complexo do Chapadão | favela: Caminho do Job, Chico Mendes (Morro do Chapadão), Monte Sinai, Grotão de Costa Barros, Parque Boa Esperança (RA - Pavuna) | km2 0.83 circulo 1.54
+   E Parada de Lucas | favela: Parque Jardim Beira Mar | km2 0.27 circulo 1.13
+   E Vigário Geral | favela: Parque Furquim Mendes, Bairro Proletário do Dique | km2 0.58 circulo 1.54
+   E Complexo da Coreia (Senador Camará) | favela: Coréia (RA - Bangu) | km2 0.17 circulo 0.95
+   E Morro do Borel | favela: Borel, Indiana, Morro da Casa Branca, Arrelia | km2 0.77 circulo 0.95
+   E Complexo do São Carlos | favela: São Carlos, Azevedo Lima, Rato | km2 0.29 circulo 0.64
+   E Rio das Pedras | favela: Rio das Pedras, A.M. e Amigos de Rio das Pedras | km2 0.73 circulo 2.27
+   E Muzema | favela: Muzema, Cambalacho | km2 0.27 circulo 0.38
+   E Morro do Banco (Itanhangá) | favela: Floresta da Barra da Tijuca, Fazenda | km2 0.25 circulo 0.5
+   E Cidade Alta (Cordovil) | favela pequena: Parque Proletário de Cordovil, Vila Cambuci, Te Contei | km2 0.05 circulo 0.78
+   E Vila Kennedy | bairro | km2 1.49 circulo 1.54
+   E Morro do Turano | favela: Bispo, Morro da Liberdade, Matinha (RA - Rio Comprido), Morro do Chacrinha, Pantanal (RA - Rio Comprido) | km2 0.35 circulo 0.64
+   E Morro da Providência | favela: Morro da Providência, Pedra Lisa | km2 0.15 circulo 0.38
+   E Gardênia Azul | favela: Vila Nova Esperança, A.M. Novo Rio de Jacarepaguá | km2 0.17 circulo 1.13
+   E Complexo da Pedreira (Costa Barros) | favela: Fazenda Botafogo / Margem da Linha, Bairro da Pedreira, Centro Social União de Costa Barros, Quitanda, Parque Nova Jerusalém | km2 0.93 circulo 0.95
+   E Complexo do Salgueiro (São Gonçalo) | bairro | km2 1.48 circulo 2.54
+   E Morro do Estado (Niterói) | favela: Morro do Estado | km2 0.15 circulo 0.28
+   A Jardim Catarina (São Gonçalo) | bairro | km2 11.17 circulo 7.06
+   A Estrada do M'Boi Mirim (Jardim São Luís) | favela pequena: Jardim Letícia, Parque Figueira Grande IV, Jardim São Francisco de Assis, Parque Figueira Grande II | km2 0.68 circulo 7.06
+   A Estrada do M'Boi Mirim (Jardim Ângela) | favela pequena: Kagohara III, Jardim Planalto, Jardim Copacabana, Santa Lúcia II | km2 0.83 circulo 7.06
+   A Estrada do Alvarenga (Pedreira) | favela pequena: Fumaça / Neblina / Leblon, Parque Dorotéia I e II, Jardim Selma II, Ingaí | km2 1.0 circulo 4.52
+   A Estrada do Alvarenga (sul) | favela pequena: Anequim/Frei Ambrósio, Cidade de Deus, Baleia, Sítio Eldorado IV | km2 0.71 circulo 4.52
+   A Cracolândia (Luz / Campos Elíseos) | quarteiroes | km2 0.73 circulo 0.78
+   A Paraisópolis | favela pequena: Jardim Colombo, Porto Seguro, Paraisópolis, Porto Seguro II | km2 1.05 circulo 2.54
+   A Heliópolis | nome perto: Heliópolis | km2 0.9 circulo 2.01
+   A Rubem Berta | bairro | km2 2.82 circulo 4.52
+   A Passo das Pedras | bairro | km2 2.32 circulo 3.14
+  pesquisa RJ Teresópolis Perpétuo | favela Perpétuo Socorro | km2 0.06
+  pesquisa RJ Teresópolis Rosário | favela Rosário, Rosário 2/ Rua Oto Alencar | km2 0.24
+  pesquisa RJ Teresópolis Pimentel | favela Morro do Pimentel | km2 0.2
+  pesquisa RJ Volta Redonda Vila Brasília | bairro IBGE | km2 1.09
+  pesquisa RJ Volta Redonda Água Limpa | bairro IBGE | km2 1.27
+  pesquisa RJ Barra Mansa Vila Ursulino | bairro IBGE | km2 0.42
+CNEFE RJ 8962200 bairros 7607
+  pesquisa RJ Resende Fazenda da Barra II | enderecos 774 setores 3 | km2 0.36
+  pesquisa RJ Resende Paraíso | bairro IBGE | km2 1.13
+  pesquisa RJ Cabo Frio Buraco do Boi | favela Buraco do Boi | km2 0.0
+  pesquisa RJ Paraty Trindade | enderecos 739 setores 4 | km2 17.21
+  pesquisa RJ Itaboraí Reta Velha | enderecos 514 setores 2 | km2 0.32
+  pesquisa MG Juiz de Fora Linhares | bairro IBGE | km2 5.42
+  pesquisa MG Belo Horizonte Morro das Pedras | favela Chácara Leonina, Leonina, São Jorge I, São Jorge II, São Jorge III, Santa Sofia, Vila Antena, Ventosa | km2 1.11
+  pesquisa MG Belo Horizonte Aglomerado da Serra | favela Santana do Cafezal, Pomar do Cafezal, Marçola, Vila Novo São Lucas, Nossa Senhora de Fátima, Nossa Senhora da Conceição, Fazendinha | km2 1.72
+  pesquisa MG Belo Horizonte Vila Cemig | favela Vila Cemig | km2 0.31
+  pesquisa MG Belo Horizonte Pedreira Prado Lopes | favela Pedreira Prado Lopes | km2 0.15
+  pesquisa MG Belo Horizonte Cabana do Pai Tomás | favela Cabana do Pai Tomás | km2 0.54
+  pesquisa MG Contagem Jardim Laguna | enderecos 7627 setores 28 | km2 1.54
+  pesquisa SP Santos Morro São Bento | bairro IBGE | km2 0.5
+  pesquisa SP Guarujá Santa Rosa | favela Santa Rosa | km2 0.06
+  pesquisa PR Curitiba Parolin | favela Vila Parolin | km2 0.28
+  pesquisa PR Curitiba Vila Nova | favela Vila Nova | km2 0.05
+  pesquisa PR São José dos Pinhais Jardim Independência | favela Independência | km2 0.16
+  pesquisa PR Paranaguá Porto dos Padres | favela Porto dos Padres | km2 0.2
+  pesquisa PR Paranaguá Jardim Araçá | favela Jardim Araçá (franjas) | km2 0.1
+  pesquisa RJ Cabo Frio Jardim Esperança | favela Jardim Esperança | km2 0.4
+  pesquisa RJ Cabo Frio Manoel Corrêa | favela Manoel Correa | km2 0.24
+  pesquisa RJ Cabo Frio Jacaré | favela Jacaré | km2 0.61
+  pesquisa RJ Cabo Frio Unamar | favela Lagoas de Unamar, Bosque de Unamar | km2 0.73
+  pesquisa RJ São Pedro da Aldeia Morro do Milagre | bairro IBGE | km2 1.97
+  pesquisa RJ São Pedro da Aldeia Ponta do Ambrósio | favela Ponta do Ambrósio | km2 0.23
+  pesquisa RJ Saquarema Jaconé | bairro IBGE | km2 12.69
+  pesquisa RJ Saquarema Engenho Grande | bairro IBGE | km2 7.37
+  pesquisa RJ Arraial do Cabo Morro da Coca-Cola | favela Morro da Cabocla | km2 0.24
+  pesquisa RJ Armação dos Búzios José Gonçalves | enderecos 1993 setores 7 | km2 1.5
+  pesquisa RJ Rio das Ostras Âncora | favela Âncora | km2 1.48
+  pesquisa RJ Macaé Nova Holanda | favela Nova Holanda ou Ilha da Fumaça | km2 0.18
+  pesquisa RJ Macaé Malvinas | favela Ilha Malvinas | km2 1.49
+  pesquisa RJ Macaé Lagomar | favela Lagomar A, Lagomar B | km2 0.44
+  pesquisa RJ Campos dos Goytacazes Parque Santa Rosa | bairro IBGE | km2 0.36
+  pesquisa RJ Campos dos Goytacazes Parque Prazeres | favela Parque Prazeres | km2 0.11
+  pesquisa RJ Campos dos Goytacazes Terra Prometida | enderecos 481 setores 2 | km2 0.1
+  pesquisa RJ Campos dos Goytacazes Parque Eldorado | bairro IBGE | km2 0.43
+  pesquisa RJ Itaperuna Aeroporto | enderecos 3500 setores 12 | km2 3.17
+  pesquisa RJ Itaperuna Matinada | enderecos 194 setores 1 | km2 0.2
+  pesquisa RJ Itaperuna Fiteiro | enderecos 2123 setores 8 | km2 0.78
+  pesquisa RJ Angra dos Reis Sapinhatuba | favela Sapinhatuba 1, Sapinhatuba 3 | km2 0.34
+  pesquisa RJ Angra dos Reis Frade | favela Frade de Cima, Sertãozinho do Frade | km2 0.24
+  pesquisa RJ Japeri Beira Rio | bairro IBGE | km2 1.65
+  pesquisa RJ Japeri São Jorge | bairro IBGE | km2 2.71
+  pesquisa RJ Barra Mansa Jardim América | bairro IBGE | km2 0.7
+  pesquisa RJ Barra Mansa Vila Independência | bairro IBGE | km2 1.56
+  pesquisa RJ Volta Redonda Três Poços | favela Três Poços | km2 0.55
+  pesquisa RJ Magé Nova Marília | enderecos 644 setores 4 | km2 4.51
+  pesquisa RJ Itaboraí Grande Rio | bairro IBGE | km2 3.03
+  pesquisa RJ Itaboraí Visconde | bairro IBGE | km2 0.87
+  pesquisa RJ Itaboraí Caluge | bairro IBGE | km2 9.51
+  pesquisa RJ Itaguaí Chaperó | enderecos 827 setores 3 | km2 1.53
+  pesquisa RJ Três Rios Cidade Nova | enderecos 1116 setores 4 | km2 0.55
+  pesquisa SP Cubatão Vila Esperança | favela Vila Esperança | km2 1.11
+  pesquisa SP São Vicente México 70 | bairro IBGE | km2 1.53
+  pesquisa SP Guarujá Santa Cruz dos Navegantes | favela Santa Cruz dos Navegantes | km2 0.29
+CNEFE SP 22953725 bairros 58003
+  pesquisa SP Caraguatatuba Olaria | enderecos 1648 setores 7 | km2 0.75
+  pesquisa SP Caraguatatuba Tinga | enderecos 2920 setores 14 | km2 0.76
+  pesquisa SP Rio Claro Jardim Progresso | enderecos 1119 setores 4 | km2 0.23
+  pesquisa SP Rio Claro Jardim Novo | enderecos 3502 setores 12 | km2 1.2
+  pesquisa MG Governador Valadares Carapina | favela Carapina | km2 0.39
+  pesquisa MG Governador Valadares Santa Helena | bairro IBGE | km2 1.2
+  pesquisa MG Ubá Vila Casal | enderecos 928 setores 4 | km2 0.28
+  pesquisa MG Belo Horizonte Belmonte | bairro IBGE | km2 0.49
+  pesquisa MG Belo Horizonte Paulo VI | favela Conjunto Paulo VI | km2 0.22
+  pesquisa MG Juiz de Fora Marumbi | enderecos 2731 setores 12 | km2 0.76
+  pesquisa MG Uberlândia Lagoinha | favela Lagoinha | km2 0.15
+  pesquisa MG Manhuaçu Baixada | enderecos 598 setores 2 | km2 0.08
+  pesquisa MG Ponte Nova Cidade Nova | bairro IBGE | km2 0.24
+  pesquisa MG Viçosa Nova Viçosa | favela Nova Viçosa | km2 0.14
+  pesquisa MG Viçosa Bom Jesus | enderecos 2170 setores 9 | km2 0.37
+lugares da pesquisa no mapa 72
+favelas em area do nivel mais alto 168 [('Rio de Janeiro', 149), ('Duque de Caxias', 19)]
+risco_contornos 282 144 KB
