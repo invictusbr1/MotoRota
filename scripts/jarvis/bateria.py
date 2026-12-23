@@ -43,8 +43,8 @@ def fake(cena, novo):
         "buscar_na_rota": "3 no caminho: Posto Shell a 2,6 km daqui, na beira da rota; Posto Ipiranga a 7,1 km daqui, na beira da rota; Posto BR a 15 km daqui, sai 300 m da rota.",
         "buscar_lugares": "Borracharia do Zé (900 m · Rua Itaciba · Duque de Caxias); Borracharia Central (2,1 km · Duque de Caxias)",
         "planejar_abastecimento_e_paradas": "Faltam 41 km, cerca de 58 min. Autonomia estimada: 210 km (tanque cheio faz 380 km). Dá para chegar sem abastecer, sobrando uns 169 km.",
-        "navegar_para": "AINDA NÃO tracei a rota. Achei: Petrópolis (38 km · Rio de Janeiro). PERGUNTE ao piloto, em uma frase: diga o nome, o bairro ou a cidade e a distância, pergunte se é esse e se vai de segura, desempenho ou rápida. Quando ele responder, chame confirmar_destino.",
-        "confirmar_destino": "Destino: Petrópolis (38 km · Rio de Janeiro). Rota segura de 38 km, cerca de 45 min. Navegação iniciada.", "trocar_modo_da_rota": "Trocado para a rota rápida, recalculando daqui.", "adicionar_parada": "Parada em Posto Shell, a 2,6 km daqui no caminho, na beira da estrada. Rota recalculada.",
+        "navegar_para": "DIGA: Petrópolis, Rio de Janeiro, a 38 quilômetros. É esse? Vai de segura, desempenho ou rápida?",
+        "confirmar_destino": "DIGA: Fechado, Petrópolis, rota segura: 38 quilômetros, 45 minutos.", "trocar_modo_da_rota": "Trocado para a rota rápida, recalculando daqui.", "adicionar_parada": "Parada em Posto Shell, a 2,6 km daqui no caminho, na beira da estrada. Rota recalculada.",
         "custo_viagem": "Viagem de 55 km: cerca de 3 litros, uns R$ 19 (gasolina comum a R$ 6,29 em média, ANP). Dá para ir sem abastecer.",
         "mensagens_recebidas": "2 mensagens novas: Beto e Júlia.", "musica": "Tocando.", "volume": "Volume em 30%.", "parar_navegacao": "Navegação encerrada.",
         "ligar": 'PERGUNTE ao piloto, curto: "Ligo para Beto pelo chip, pelo WhatsApp ou pelo MotoRota?" Quando ele responder, chame ligar de novo com o meio.',
@@ -120,6 +120,7 @@ for c in casos:
             for t in m["tool_calls"]:
                 f = t["function"]; chamou.append(f["name"] + "(" + ",".join(str(v) for v in json.loads(f.get("arguments") or "{}").values() if v is not None) + ")")
                 msgs.append({"role": "tool", "tool_call_id": t["id"], "content": "1 no caminho: Borracharia do Zé a 1,2 km daqui, na beira da rota." if "borrach" in (f.get("arguments") or "").lower() else COMIDA if f["name"].startswith("buscar") and re.search("restaur|lanch|comid|padaria|caf", f.get("arguments") or "", re.I) else (fk.get(f["name"], "Feito.") if f["name"] in NOMES else f"ERRO: a função {f['name']} não existe e nada foi feito. Chame uma destas: {', '.join(NOMES)}.")})
+            if len(m["tool_calls"]) == 1 and msgs[-1]["content"].startswith("DIGA: "): m = {"content": msgs[-1]["content"][6:]}; break  # o app fala direto
         resp = (m.get("content") or "").strip()
     except RuntimeError as e:
         pulos += 1; print(f"PULOU   {c['p']} | {e}"); continue

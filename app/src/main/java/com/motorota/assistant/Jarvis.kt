@@ -28,6 +28,10 @@ class Jarvis(
     private val scope: CoroutineScope,
     tools: List<Tool>,
     private val systemPrompt: () -> String,
+    /** o que o app resolve sozinho, na hora (destino, confirmação); null = precisa da IA */
+    private val quick: suspend (text: String, alternatives: List<String>) -> String?,
+    /** o Jarvis fez uma pergunta: "é", "ok" são resposta, não ruído */
+    private val asking: () -> Boolean = { false },
     private val speak: suspend (String) -> Unit,
     private val notify: (String) -> Unit,
     /** nomes próprios que o piloto costuma falar (lugares guardados, amigos): ajudam o microfone a acertar */
@@ -133,6 +137,8 @@ class Jarvis(
             if (Keys.groq.isNotBlank()) add { groq.ask(Keys.groq, prompt, text, GroqBrain.BEST) }
             if (Keys.gemini.isNotBlank()) add { brain.ask(Keys.gemini, prompt, text) }
             if (Keys.groq.isNotBlank()) add { groq.ask(Keys.groq, prompt, text, GroqBrain.SPARE) }
+            // os grandes do Gemini são lentos: só se todo o resto está sem cota
+            if (Keys.gemini.isNotBlank()) add { brain.ask(Keys.gemini, prompt, text, slow = true) }
         }
         var err: Exception = BrainException("Sem chave de IA.")
         for (ask in brains) {
@@ -201,7 +207,7 @@ class Jarvis(
                     } finally {
                         afterListen()
                     }
-                    if (text.isBlank() || isNoise(text)) {
+                    if (text.isBlank() || isNoise(text) && !(asking() && Quick.answer(text) != null)) {
                         // silêncio ou só um "hum": provavelmente não era com ele. Sai quieto, sem perguntar nada.
                         heard = ""
                         endTone()
@@ -227,11 +233,12 @@ class Jarvis(
                             fromWake -> "[chamado] $text"
                             else -> text
                         } + input.alternatives.takeIf { it.isNotEmpty() }?.joinToString(" / ", " (também ouvi: ", ")").orEmpty()
-                        val job = scope.async(kotlinx.coroutines.Dispatchers.IO) { think(prompt, asked) }
-                        kotlinx.coroutines.withTimeoutOrNull(55_000) { job.await() } ?: run {
+                        val t0 = System.currentTimeMillis()
+                        val job = scope.async(kotlinx.coroutines.Dispatchers.IO) { quick(text, input.alternatives) ?: think(prompt, asked) }
+                        (kotlinx.coroutines.withTimeoutOrNull(MAX_WAIT_MS) { job.await() } ?: run {
                             job.cancel()
-                            "O Gemini demorou demais para responder. Teste em Ajustes, Testar o Jarvis."
-                        }
+                            "A inteligência artificial não respondeu a tempo. Para ir a um lugar, fale: me leva para, e o nome."
+                        }).also { com.motorota.data.Http.report("jarvis-tempo", "${System.currentTimeMillis() - t0} ms") }
                     } catch (e: BrainException) {
                         e.message ?: "Deu erro."
                     } catch (e: kotlinx.coroutines.CancellationException) {
@@ -362,6 +369,9 @@ class Jarvis(
     }
 
     companion object {
+        /** passou disso ele desiste e avisa: ninguém espera um minuto em cima da moto */
+        private const val MAX_WAIT_MS = 20_000L
+
         private val BYE = Regex(
             "(nada( não)?|deixa( pra lá| quieto| isso)?|cancela|esquece( isso)?|(muito )?obrigado|valeu|tchau|(é )?só isso)( jarvis)?",
         )

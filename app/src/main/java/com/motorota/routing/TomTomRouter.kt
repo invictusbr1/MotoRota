@@ -87,7 +87,7 @@ object TomTomRouter {
                 "&travelMode=$travel&routeType=fastest&traffic=true&instructionsType=coded&language=pt-BR" +
                 "&routeRepresentation=polyline&computeTravelTimeFor=none" +
                 (if (sections) "&sectionType=speedLimit&sectionType=motorway&sectionType=unpaved&sectionType=lanes" else ""),
-            "POST", body = body, readTimeoutMs = 12_000,
+            "POST", body = body, connectTimeoutMs = 4_000, readTimeoutMs = 6_000,
         )
         var res = req("motorcycle", true)
         if (res.code == 400) res = req("car", false)
@@ -121,13 +121,14 @@ object TomTomRouter {
         corridors: List<com.motorota.data.Corridor>,
     ): RouteResult = withContext(Dispatchers.IO) {
         if (base.points.size < 10) return@withContext base
+        val t0 = System.currentTimeMillis()
         // 1) caminho da própria TomTom (mapa novo) para comparar
         val locs = points.joinToString(":") { String.format(Locale.US, "%.6f,%.6f", it.lat, it.lon) }
         fun req(travel: String) = Http.request(
             "https://api.tomtom.com/routing/1/calculateRoute/$locs/json?key=${Keys.tomtom}" +
                 "&travelMode=$travel&routeType=fastest&traffic=false&instructionsType=coded&language=pt-BR" +
                 "&routeRepresentation=polyline&computeTravelTimeFor=none&sectionType=speedLimit&sectionType=motorway&sectionType=lanes",
-            readTimeoutMs = 15_000,
+            connectTimeoutMs = 4_000, readTimeoutMs = 6_000,
         )
         var res = req("motorcycle")
         if (res.code == 400) res = req("car")
@@ -179,6 +180,7 @@ object TomTomRouter {
             if (along < 3_000 || along < straight * 1.22) null else Triple(a, b, along / straight.coerceAtLeast(1.0))
         }.sortedByDescending { it.third }.take(12)
         for ((a, b, _) in cands) {
+            if (System.currentTimeMillis() - t0 > 8_000) break // internet ruim: o piloto não espera 12 consultas
             val along = base.cumDist[b] - base.cumDist[a]
             if (fixes.any { a < it.b && b > it.a }) continue
             if (stopIdx.any { it in a..b }) continue // atalho da janela pularia a parada
@@ -278,7 +280,7 @@ object TomTomRouter {
             String.format(Locale.US, "%.6f,%.6f:%.6f,%.6f", pa.lat, pa.lon, pb.lat, pb.lon) +
             "/json?key=${Keys.tomtom}&travelMode=car&routeType=fastest&traffic=false&instructionsType=coded" +
             "&language=pt-BR&routeRepresentation=polyline&computeTravelTimeFor=none&sectionType=speedLimit&sectionType=motorway&sectionType=lanes"
-        val res = Http.request(url, readTimeoutMs = 10_000)
+        val res = Http.request(url, connectTimeoutMs = 4_000, readTimeoutMs = 5_000)
         if (!res.ok) return null
         val r = runCatching { parse(mode, res.text) }.getOrNull() ?: return null
         if (windowCache.size > 200) windowCache.clear()

@@ -50,6 +50,11 @@ class GroqBrain(private val tools: List<Tool>) {
                 } catch (e: Exception) {
                     "Erro ao executar: ${e.message ?: e.javaClass.simpleName}"
                 }
+                if (calls.length() == 1 && result.startsWith(Quick.SAY)) {
+                    val say = result.removePrefix(Quick.SAY)
+                    remember(userText, say)
+                    return@withContext say
+                }
                 msgs.add(JSONObject().put("role", "tool").put("tool_call_id", c.optString("id")).put("content", result))
             }
         }
@@ -96,7 +101,7 @@ class GroqBrain(private val tools: List<Tool>) {
             .put("reasoning_effort", "low")
         val r = Http.request(
             "https://api.groq.com/openai/v1/chat/completions", "POST",
-            mapOf("Authorization" to "Bearer $key"), body.toString(), readTimeoutMs = 15_000,
+            mapOf("Authorization" to "Bearer $key"), body.toString(), readTimeoutMs = 7_000,
         )
         if (r.ok) return JSONObject(r.text)
         if (r.code == 400 && retry) return call(key, msgs, model, retry = false) // chamada de função malfeita: de novo costuma acertar

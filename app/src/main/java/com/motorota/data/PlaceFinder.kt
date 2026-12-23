@@ -97,7 +97,7 @@ class PlaceFinder(ctx: Context) {
                 "X-Goog-Api-Key" to key,
                 "X-Goog-FieldMask" to "places.displayName,places.formattedAddress,places.location,places.businessStatus,places.types",
             ),
-            body.toString(), readTimeoutMs = 12_000,
+            body.toString(), connectTimeoutMs = 4_000, readTimeoutMs = 6_000,
         )
         if (!r.ok) {
             Http.report("busca-google", "\"$query\" -> HTTP ${r.code} ${r.reason()} ${r.text.take(250)}")
@@ -146,7 +146,7 @@ class PlaceFinder(ctx: Context) {
                 "apikey" to com.motorota.intercom.Intercom.SUPABASE_KEY,
                 "Authorization" to "Bearer ${com.motorota.intercom.Intercom.SUPABASE_KEY}",
             ),
-            "{}", readTimeoutMs = 6_000,
+            "{}", connectTimeoutMs = 4_000, readTimeoutMs = 4_000,
         )
         val ok = r.ok && r.text.trim() == "true"
         if (!ok) {

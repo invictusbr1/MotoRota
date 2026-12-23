@@ -224,8 +224,8 @@ fun MapLibreMapView(
         }
         if (vm.navigating && vm.following) {
             // se alguma animação (ex.: enquadrar a rota) desfez a inclinação, põe de volta
-            if (m.locationComponent.isLocationComponentActivated && abs(m.cameraPosition.tilt - navTilt(vm.navState)) > 4) {
-                m.locationComponent.tiltWhileTracking(navTilt(vm.navState), 900)
+            if (m.locationComponent.isLocationComponentActivated && abs(m.cameraPosition.tilt - NAV_TILT) > 4) {
+                m.locationComponent.tiltWhileTracking(NAV_TILT, 900)
             }
             val target = navZoom(vm.speedKmh, vm.navState)
             if ((abs(target - m.cameraPosition.zoom) > 0.3 && abs(target - currentZoom) > 0.05) ||
@@ -253,7 +253,7 @@ fun MapLibreMapView(
             wasNavigating = true
             currentZoom = navZoom(vm.speedKmh, vm.navState)
             if (lc.isLocationComponentActivated) {
-                follow(m, currentZoom, navTilt(vm.navState), leftPx)
+                follow(m, currentZoom, NAV_TILT, leftPx)
             } else {
                 vm.myLocation?.let {
                     m.animateCamera(
@@ -296,7 +296,7 @@ fun MapLibreMapView(
         val m = map ?: return@LaunchedEffect
         currentZoom = navZoom(vm.speedKmh, vm.navState)
         if (m.locationComponent.isLocationComponentActivated) {
-            follow(m, currentZoom, navTilt(vm.navState), leftPx)
+            follow(m, currentZoom, NAV_TILT, leftPx)
         }
     }
 
@@ -410,7 +410,7 @@ private fun minRouteDist(pts: List<GeoPoint>, p: GeoPoint): Double {
     return best
 }
 
-/** inclinação do mapa navegando (0 = visto de cima, 60 = o máximo deitado) */
+/** inclinação do mapa navegando (0 = visto de cima, 60 = o máximo deitado). Fixa: levantar na entrada confundia o piloto. */
 private const val NAV_TILT = 52.0
 
 private fun follow(m: MapLibreMap, zoom: Double, tilt: Double, leftPx: Double) {
@@ -436,15 +436,12 @@ private fun closeness(st: NavState?): Double = when {
     else -> ((450 - st.distToHintM) / 300).coerceIn(0.0, 1.0)
 }
 
-/** Deitado, pistas lado a lado parecem uma só: chegando na bifurcação o mapa levanta e mostra de cima. */
-private fun navTilt(st: NavState?): Double = NAV_TILT - 30 * closeness(st)
-
 private fun navZoom(speedKmh: Int, st: NavState?): Double {
     // perto da pista: cidade 17,7; a 110 km/h 16,6 (ainda sobram uns 15 s de pista à frente)
     val base = 17.7 - ((speedKmh - 30).coerceIn(0, 80) / 80.0) * 1.1
     if (closeness(st) == 0.0) return base
     val d = if (st!!.sinceLastM < 40) 0.0 else st.distToHintM
     // o zoom que deixa a bifurcação inteira logo abaixo do cartão: cresce junto com a aproximação
-    // (72160 = metros por dp no zoom 0 no Rio; 310 dp = da moto até o cartão)
-    return (ln(72_160 * 310 / (d + 45)) / ln(2.0)).coerceIn(base, 18.4)
+    // (72160 = metros por dp no zoom 0 no Rio; 550 dp de chão = da moto até pouco antes do cartão, com o mapa deitado)
+    return (ln(72_160 * 550 / (d + 45)) / ln(2.0)).coerceIn(base, 18.7)
 }

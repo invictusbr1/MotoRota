@@ -68,7 +68,7 @@ object JarvisVoice {
                 )
             val r = Http.request(
                 "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent", "POST",
-                mapOf("x-goog-api-key" to key), body.toString(), readTimeoutMs = 12_000,
+                mapOf("x-goog-api-key" to key), body.toString(), readTimeoutMs = 7_000,
             )
             if (r.code == 404 || r.code == 400) continue // modelo indisponível para esta chave: tenta o próximo
             if (r.code == 429 || r.code == 503) {
