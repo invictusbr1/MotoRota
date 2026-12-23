@@ -1,0 +1,30 @@
+name: Construcoes no mapa
+# Recorta as construcoes da base aberta Overture (OSM + Microsoft + Google) para RJ, SP, MG e PR e guarda numa release.
+# A Overture pede para nao usar o servidor dela em aplicativo: por isso a copia fica aqui.
+on:
+  workflow_dispatch:
+    inputs:
+      release: { description: "versao da Overture", default: "2026-12-16.0" }
+      publicar: { description: "sim = grava na release 'mapa'", default: "nao" }
+permissions:
+  contents: write
+jobs:
+  recorta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - run: |
+          curl -sSL https://github.com/protomaps/go-pmtiles/releases/download/v1.28.0/go-pmtiles_1.28.0_Linux_x86_64.tar.gz | tar xz pmtiles
+          U=https://overturemaps-extras-us-west-2.s3.us-west-2.amazonaws.com/tiles/${{ inputs.release }}/buildings.pmtiles
+          curl -sI $U | grep -iE "HTTP|length|accept" | sed 's/^/BUSCA /'; ./pmtiles show $U | sed 's/^/BUSCA /' | head -30
+          for uf in 33 35 31 41; do
+            curl -sS "https://servicodados.ibge.gov.br/api/v3/malhas/estados/$uf?formato=application/vnd.geo+json&qualidade=minima" -o $uf.json; head -c 120 $uf.json | sed 's/^/BUSCA /'; echo
+            ./pmtiles extract $U p$uf.pmtiles --region=$uf.json --minzoom=14 --maxzoom=14 --download-threads=8 ${{ inputs.publicar != 'sim' && '--dry-run' || '' }} 2>&1 | tail -4 | sed "s/^/BUSCA $uf /"
+          done
+          ls -la p*.pmtiles 2>/dev/null | sed 's/^/BUSCA /'
+          if [ "${{ inputs.publicar }}" = sim ]; then
+            gh release view mapa -R $GITHUB_REPOSITORY >/dev/null 2>&1 || gh release create mapa -R $GITHUB_REPOSITORY --latest=false -t "Dados do mapa" -n "Construções: Overture Maps Foundation (OpenStreetMap, Microsoft, Google Open Buildings), licença ODbL."
+            gh release upload mapa p*.pmtiles --clobber -R $GITHUB_REPOSITORY
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
