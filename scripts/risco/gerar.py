@@ -3,7 +3,7 @@ RJ: ISP, por delegacia (CISP). SP: SSP, cada ocorrencia com ponto no mapa. MG: S
 PR: Sesp/CAPE publica roubo so por regiao (AISP); a cidade e ESTIMADA pela populacao. Mortes: Sinesp/MJ, por municipio.
 Populacao: IBGE (estimativa por municipio e grade de 1 km do Censo 2022).
 Saida (assets do app): risco_cidades.csv, risco_grade.bin (gzip), risco_rodovias.json; e resumo.txt para conferir."""
-import collections, csv, datetime, glob, gzip, hashlib, io, json, math, os, re, struct, subprocess, sys, time, unicodedata
+import collections, csv, datetime, zipfile, glob, gzip, hashlib, io, json, math, os, re, struct, subprocess, sys, time, unicodedata
 import numpy as np, geopandas as gpd, pyogrio
 from rasterio import features
 from rasterio.transform import from_origin
@@ -147,8 +147,34 @@ for r in rows:
     if mes_ok(int(r["ano"]), int(r["mes"]), fim): cid[seis[int(str(r["cod_municipio"])[:6])]]["roubo"] += num(r["registros"])
 for k, c in cid.items():
     if c["uf"] == "MG":
-        c["fonte"] = "M"; c["veic"] = c["roubo"] * 0.12  # MG nao abre roubo de veiculo por cidade: parcela parecida com a do PR/SP
-        espalha(mun == idx[k], c["roubo"], c["veic"])
+        c["fonte"] = "M"
+# base completa da Sejusp: cada registro com o BAIRRO. O IBGE (CNEFE) diz onde fica cada bairro: o de cada endereco do pais
+CN = "https://ftp.ibge.gov.br/Cadastro_Nacional_de_Enderecos_para_Fins_Estatisticos/Censo_Demografico_2022/Arquivos_CNEFE/CSV/UF/"
+def cnefe(n, uf):  # endereco -> (cidade, setor, bairro, lat, lon)
+    curl(CN + f"{n}_{uf}.zip", f"cn{uf}.zip", 10**6); f = f"cn{uf}.pkl"
+    if not os.path.exists(f):
+        z = zipfile.ZipFile(f"cn{uf}.zip"); cols = ["COD_MUNICIPIO", "COD_SETOR", "DSC_LOCALIDADE", "LATITUDE", "LONGITUDE"]
+        d = pd.concat([x.assign(B=x["DSC_LOCALIDADE"].map({v: norm(v) for v in x["DSC_LOCALIDADE"].unique()})).drop(columns="DSC_LOCALIDADE")
+                       for x in pd.read_csv(z.open(z.namelist()[0]), sep=";", usecols=cols, encoding="utf8", encoding_errors="replace", dtype={"COD_SETOR": str, "DSC_LOCALIDADE": str}, chunksize=10**6)], ignore_index=True)
+        d["COD_SETOR"] = d["COD_SETOR"].str[:15]; d.to_pickle(f)
+    d = pd.read_pickle(f); P("CNEFE", uf, len(d), "bairros", d.groupby("COD_MUNICIPIO")["B"].nunique().sum()); return d
+SJ = "https://github.com/Observatorio-de-Seguranca-Publica/dados_abertos_sosp/releases/download/v2026.10/"
+def sejusp(nome, natureza, valor):
+    curl(SJ + nome, nome, 10**6); d = pd.read_csv(nome, sep=";", encoding="utf-8-sig", dtype=str, usecols=["Natureza Principal Completa", "Ano Fato", "Mês Numérico Fato", "Bairro - Fato Final", "Município - Código", valor])
+    d["T"] = d["Ano Fato"].astype(int) * 12 + d["Mês Numérico Fato"].astype(int); f = d["T"].max()
+    d = d[(d["T"] > f - 12) & d["Natureza Principal Completa"].str.contains(natureza)]
+    return pd.Series(d[valor].astype(float).values, index=pd.MultiIndex.from_arrays([d["Município - Código"].str[:6].astype(int).map(seis), d["Bairro - Fato Final"].map(norm)])).groupby(level=[0, 1]).sum()
+mb = pd.DataFrame({"r": sejusp("Crimes.Violentos.-.Jan.2022.a.Nov.2026.csv", "^ROUBO CONSUMADO", "Qtde Ocorrências"),
+                   "v": sejusp("Veiculos.-.Roubo.-.Jan.2015.a.Nov.2026.csv", "ROUBO", "Qtde Veículos"),
+                   "h": sejusp("Vitimas.de.Homicidio.Consumado.-.Jan.2012.a.Nov.2026.csv", "HOMICIDIO", "Qtde Vítimas")}).fillna(0)
+en = cnefe(31, "MG"); achou = collections.Counter(); grupos = en.groupby(["COD_MUNICIPIO", "B"]).indices; la_, lo_ = en["LATITUDE"].to_numpy(), en["LONGITUDE"].to_numpy(); sobra = collections.defaultdict(lambda: [0.0, 0.0])
+for (k, b), x in mb.iterrows():
+    cid[k]["veic"] += x["v"]; i_ = grupos.get((k, b))
+    if i_ is None or len(i_) < 20: sobra[k][0] += x["r"]; sobra[k][1] += x["v"]; achou["fora"] += x["r"]; continue
+    i = np.floor(la_[i_] / C).astype(int) - la0; j = np.floor(lo_[i_] / C).astype(int) - lo0; ok = (i >= 0) & (i < H) & (j >= 0) & (j < L); n_ = max(int(ok.sum()), 1)
+    np.add.at(rob, (i[ok], j[ok]), x["r"] / n_); np.add.at(vei, (i[ok], j[ok]), x["v"] / n_); achou["bairro"] += x["r"]
+for k, (r_, v_) in sobra.items(): espalha(mun == idx[k], r_, v_)
+P("MG roubos com bairro achado", dict(achou))
 P("MG ate", (fim - 1) // 12, (fim - 1) % 12 + 1, "roubos", sum(c["roubo"] for c in cid.values() if c["uf"] == "MG"))
 
 cen = malha.set_index("cod").geometry.representative_point()
@@ -289,7 +315,7 @@ with open(OUT + "/risco_cidades.csv", "w", encoding="utf8", newline="\n") as f:
         c = cid[k]; m = (mun == idx[k]); w = pop * m
         if w.sum() > 0: i, j = np.unravel_index(np.argmax(w), w.shape); la, lo = (i + la0 + .5) * C, (j + lo0 + .5) * C
         else: la, lo = cen[k].y, cen[k].x
-        f.write(f"{k};{c['nome']};{c['uf']};{c['nivel']};{c['ind']:.0f};{c['roubo']:.0f};{'' if c['uf']=='MG' else round(c['veic'])};{c['mortes']:.0f};{c['pop']};{c['fonte']};{la:.3f};{lo:.3f}\n")
+        f.write(f"{k};{c['nome']};{c['uf']};{c['nivel']};{c['ind']:.0f};{c['roubo']:.0f};{round(c['veic'])};{c['mortes']:.0f};{c['pop']};{c['fonte']};{la:.3f};{lo:.3f}\n")
 def varint(n):
     o = b""
     while True:
@@ -365,6 +391,7 @@ st = gpd.GeoDataFrame(pd.concat(ss, ignore_index=True), crs=M); del ss
 st.columns = [c.upper() if c != "geometry" else c for c in st.columns]
 P("setores", len(st), [c for c in st.columns])
 st["POPS"] = 600.0; st["KM2"] = st.geometry.area / 1e6; st["MUN"] = st["CD_MUN"].astype(int)
+todos = st[["CD_SETOR", "geometry"]].copy(); todos["S"] = todos["CD_SETOR"].astype(str).str[:15]
 fav = st[st["CD_FCU"].astype(str).str.len() > 5]  # antes do filtro: favela tem setor sem morador
 # o IBGE desenha o setor com ~200 casas (600 pessoas): setor urbano pequeno = bairro cheio; grande = mata, fabrica, pasto
 st = st[(st["CD_SIT"].astype(str) == "1") & (st["KM2"] < 0.7)].copy()
@@ -397,6 +424,19 @@ for k, c in cid.items():
     s_ = c["roubo"] + 2 * c["veic"] + 10 * c["mortes"]; tx = min(s_ / c["pop"] * 1e5, 4000)
     dens = st.loc[m, "GR"] * 1.0 + 10 * c["mortes"] / a if c["uf"] == "SP" else s_ / a
     st.loc[m, "NOTA"] = np.sqrt(dens * tx)
+# MG: por bairro. Bairro pequeno com 1 ou 2 casos nao vira perigoso: a taxa dele e puxada para a da cidade (como se tivesse 5 mil moradores a mais)
+en["S"] = en["COD_SETOR"]; dono = en.groupby("S")["B"].agg(lambda x: x.value_counts().index[0]); st["S"] = st["CD_SETOR"].astype(str).str[:15]
+st["BAI"] = st["S"].map(dono); m_ = st["MUN"] // 100000 == 31; nend = en.groupby("COD_MUNICIPIO").size(); tab = []
+por_b = en.groupby(["COD_MUNICIPIO", "B"]).size(); area_b = st[m_].groupby(["MUN", "BAI"])["KM2"].sum(); linhas_b = st[m_].groupby(["MUN", "BAI"]).indices; ix_ = st.index[m_]
+for (k, b), a in area_b.items():
+    c = cid[k]; p_ = por_b.get((k, b), 0) / nend[k] * c["pop"]
+    if p_ < 300: continue
+    x = mb.loc[(k, b)] if (k, b) in mb.index else dict(r=0, v=0, h=0); s_ = x["r"] + 2 * x["v"] + 10 * x["h"]
+    tx = (s_ + 5000 * (c["roubo"] + 2 * c["veic"] + 10 * c["mortes"]) / c["pop"]) / (p_ + 5000); n_ = math.sqrt(tx * p_ / max(a, 0.15) * min(tx * 1e5, 4000))
+    st.loc[ix_[linhas_b[(k, b)]], "NOTA"] = n_; tab.append((k, round(n_), b, int(x["r"]), int(x["v"]), int(x["h"]), int(p_), round(a, 2)))
+for n_ in ("Belo Horizonte", "Contagem", "Betim", "Juiz de Fora", "Ribeirão das Neves", "Uberlândia", "Governador Valadares", "Montes Claros", "Ipatinga", "Barbacena", "Ubá"):
+    k = por_nome[("MG", norm(n_))]; t_ = sorted((x[1:] for x in tab if x[0] == k), reverse=True); P("  bairros", n_, len(t_), t_[:12])
+P("MG bairros por nivel", [sum(x[1] >= q for x in tab) for q in (200, 350, 750)])
 for uf, n in (("SP", 35), ("MG", 31), ("PR", 41)):
     g_ = st[st["MUN"] // 100000 == n].groupby("MUN").apply(lambda x: (x["NOTA"] * x["POPS"]).sum() / x["POPS"].sum(), include_groups=False).sort_values(ascending=False)
     P("  cidades", uf, [(cid[k]["nome"], round(v)) for k, v in g_.head(25).items()])
@@ -434,6 +474,21 @@ for q in lista:
         ps = limpa(q_.geometry, 40, 4000); como = "nome perto: " + ", ".join(n_["NM_FCU"].head(4)) if len(n_) else "quarteiroes"
     P("  ", q[0], q[4], "|", como or "SEM CONTORNO", "| km2", round(sum(p.area for p in ps) / 1e6, 2), "circulo", round(cir.area / 1e6, 2))
     if ps: saida.append(dict(nome=q[4], lista=True, aneis=[aneis(p)[0] for p in ll(ps)]))
+novas = []; ends = {"MG": en}
+for q in [l.strip().split(";") for l in open(os.environ.get("GITHUB_WORKSPACE", ".") + "/scripts/risco/pesquisa.csv", encoding="utf8") if l.strip() and l[0] != "#"]:
+    uf, nm, loc, niv, mot = q; k = por_nome[(uf, norm(nm))]; alvo = norm(loc); f_ = fv[(fv["MUN"] == k) & fv["NM_FCU"].map(norm).str.contains(alvo, regex=False)]; b_ = ba[(ba["CD_MUN"].astype(int) == k) & (ba["NM_BAIRRO"].map(norm) == alvo)]
+    if len(f_): geo, como = f_.geometry, "favela " + ", ".join(f_["NM_FCU"].head(5)); usadas |= set(f_["CD_FCU"])
+    elif len(b_): geo, como = b_.geometry, "bairro IBGE"
+    else:
+        if uf not in ends: ends[uf] = cnefe(UFS[uf], uf)
+        e_ = ends[uf]; e_ = e_[e_["COD_MUNICIPIO"] == k]; x = e_[e_["B"].isin([alvo, "BAIRRO" + alvo, "VILA" + alvo, "MORRODO" + alvo, "JARDIM" + alvo])]; n_ = x.groupby("COD_SETOR").size(); tt_ = e_.groupby("COD_SETOR").size()
+        ok_ = [z for z in n_.index if n_[z] > tt_[z] * 0.5]; geo = todos[todos["S"].isin(ok_)].geometry; como = f"enderecos {len(x)} setores {len(ok_)}"
+    ps = limpa(geo, 40, 4000) if len(geo) else []
+    P("  pesquisa", uf, nm, loc, "|", como, "| km2", round(sum(p.area for p in ps) / 1e6, 2))
+    if not ps or sum(p.area for p in ps) > 6e6: continue
+    u_ = unary_union(ps); ce = gpd.GeoSeries([u_.representative_point()], crs=M).to_crs(4326)[0]; nome_ = f"{loc} ({nm})"
+    saida.append(dict(nome=nome_, lista=True, aneis=[aneis(p)[0] for p in ll(ps)])); novas.append(f"{niv};{ce.y:.4f};{ce.x:.4f};{min(900, max(200, round(math.sqrt(u_.area / math.pi))))};{nome_};{nm};{mot}")
+open(OUT + "/areas_pesquisa.csv", "w", encoding="utf8").write("\n".join(novas) + "\n"); P("lugares da pesquisa no mapa", len(novas))
 extra = fv[(fv["NOTA"] >= CT[2]) & ~fv["CD_FCU"].isin(usadas) & (fv.area > 8000)]
 P("favelas em area do nivel mais alto", len(extra), collections.Counter(cid[m]["nome"] for m in extra["MUN"]).most_common(12))
 for nm, g_ in zip(extra["NM_FCU"], extra.geometry):
