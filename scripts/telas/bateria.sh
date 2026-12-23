@@ -28,19 +28,19 @@ t "Trânsito lento"; sleep 2; foto 71_sem_transito 1; t "Trânsito lento"; vivo 
 # 2. trocar tudo depressa
 for _ in 1 2 3 4 5 6; do t "Tema"; t "Imagem de sat"; done; vivo "tema e satelite 6x seguidas"; reabre
 # 3. busca estranha
-t "Para onde"; sh input text "zzqqxxw"; sleep 6; foto 72_busca_nada 1; sh input keyevent 4; reabre
+t "Para onde"; sh input text "zzqqxxw"; for _ in $(seq 1 12); do tem "Nada encontrado" && break; done; tem "Nada encontrado" && ok "avisa quando nao acha nada" || ruim "busca sem resultado nao avisa"; foto 72_busca_nada 0; sh input keyevent 4; reabre
 t "Para onde"; sh input text "%27%3B--%s%25%s\\&"; sleep 4; vivo "busca com simbolos"; reabre
 # 4. girar o celular
 sh settings put system accelerometer_rotation 0
 gira() { sh settings put system user_rotation $1; sleep 3; }
 gira 1; foto 73_deitado_mapa 2; vivo "deitado no mapa"; gira 0
 rota "Petropolis" "Petrópolis" && ok "rota calculada" || ruim "rota nao terminou"
-gira 1; foto 74_deitado_rota 2; vivo "deitado na rota"; gira 0
+gira 1; foto 74_deitado_rota 3; vivo "deitado na rota"; gira 0
 for m in "Segura" "Rápida" "Desempenho"; do t "$m"; sleep 1; done; vivo "trocar de modo"
 # 5. navegar: dois toques em iniciar, girar, sair e voltar, tela apagada
 t "INICIAR"; t "INICIAR" 2>/dev/null; sleep 8
 anda() { for i in $(seq $1 $2); do gps $(python3 -c "print($LON+0.00020*$i)") $(python3 -c "print($LAT-0.00012*$i)"); sleep 0.8; done; }
-anda 0 12; vivo "navegando"; gira 1; foto 75_deitado_nav 2; vivo "deitado navegando"; gira 0
+anda 0 12; vivo "navegando"; gira 1; anda 12 16; foto 75_deitado_nav 0; vivo "deitado navegando"; gira 0
 sh input keyevent 3; sleep 3; anda 12 20; sh am start -n $P/.MainActivity >/dev/null; sleep 3; tem "chegada" && ok "voltou para a navegacao depois do inicio do celular" || ruim "perdeu a navegacao ao sair e voltar"
 sh input keyevent 26; sleep 4; anda 20 26; sh input keyevent 26; sleep 2; sh input keyevent 82; sleep 3; vivo "tela apagada navegando"; foto 76_nav_volta 1
 t "Risco" 2>/dev/null; t "Geral"; sleep 3; foto 77_geral 1; vivo "visao geral"

@@ -78,7 +78,7 @@ class RouteEngine(private val ctx: Context) {
         zones: List<com.motorota.data.UrbanZone>,
     ): RouteResult {
         require(points.size >= 2)
-        fun attempt(corridorScale: Double?): Pair<RoutingEngine, RoutingContext> {
+        fun attempt(corridorScale: Double?, reachM: Int = 250): Pair<RoutingEngine, RoutingContext> {
             val collector = RoutingParamCollector()
             val lonlats = points.joinToString("|") { "${it.lon},${it.lat}" }
             val wpList = collector.getWayPointList(lonlats)
@@ -90,6 +90,7 @@ class RouteEngine(private val ctx: Context) {
 
             val params = HashMap<String, String>()
             params["profile:modo"] = mode.code.toString()
+            if (reachM != 250) params["profile:waypointCatchingRange"] = reachM.toString()
             val nogos = ArrayList<String>()
             if (risks.isNotEmpty()) {
                 // areas marcadas por voces: bloqueio total. No modo Segura a margem e 50% maior.
@@ -143,6 +144,11 @@ class RouteEngine(private val ctx: Context) {
         // (erro "re-tracking"). Nesse caso tenta com o peso um pouco diferente e, por fim, sem os trechos.
         var (engine, rc) = attempt(1.0)
         var note: String? = null
+        if (engine.errorMessage?.contains("not mapped", true) == true) {
+            // toque no mato, praia, meio de um parque: vai até a rua mais próxima em vez de recusar
+            attempt(1.0, 3000).let { engine = it.first; rc = it.second }
+            if (engine.errorMessage == null) note = "Um dos pontos fica fora da rua: a rota vai até a via mais próxima."
+        }
         if (engine.errorMessage?.contains("re-tracking") == true) {
             attempt(0.85).let { engine = it.first; rc = it.second }
             if (engine.errorMessage?.contains("re-tracking") == true) {

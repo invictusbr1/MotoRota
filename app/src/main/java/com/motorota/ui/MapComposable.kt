@@ -60,6 +60,9 @@ fun MapLibreMapView(
     var centeredOnce by remember { mutableStateOf(false) }
     var wasNavigating by remember { mutableStateOf(false) }
     var currentZoom by remember { mutableStateOf(16.5) }
+    // celular deitado: os painéis tapam a esquerda; o mapa útil é o que sobra à direita
+    val wide = isWide()
+    val leftPx = if (wide) with(density) { (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp * WIDE_PANEL).dp.toPx().toDouble() } else 0.0
 
     DisposableEffect(lifecycle) {
         val obs = LifecycleEventObserver { _, e ->
@@ -243,14 +246,14 @@ fun MapLibreMapView(
     }
 
     // Entrar / sair do modo navegação (preservando posição/zoom atuais ao sair!)
-    LaunchedEffect(style, vm.navigating) {
+    LaunchedEffect(style, vm.navigating, wide) {
         val m = map ?: return@LaunchedEffect
         val lc = m.locationComponent
         if (vm.navigating) {
             wasNavigating = true
             currentZoom = navZoom(vm.speedKmh, vm.navState)
             if (lc.isLocationComponentActivated) {
-                follow(m, currentZoom, navTilt(vm.navState))
+                follow(m, currentZoom, navTilt(vm.navState), leftPx)
             } else {
                 vm.myLocation?.let {
                     m.animateCamera(
@@ -276,14 +279,15 @@ fun MapLibreMapView(
 
     // Bússola e créditos do mapa logo abaixo da busca / do cartão da curva (antes ficavam escondidos atrás)
     val near = vm.navigating && nearTurn(vm.navState, vm.speedKmh)
-    LaunchedEffect(map, vm.navigating, near) {
+    LaunchedEffect(map, vm.navigating, near, wide) {
         val ui = map?.uiSettings ?: return@LaunchedEffect
         fun px(dp: Int) = with(density) { dp.dp.toPx().toInt() }
         val top = px(if (near) 250 else if (vm.navigating) 178 else 84)
         ui.attributionGravity = android.view.Gravity.TOP or android.view.Gravity.START
-        ui.setAttributionMargins(px(12), top, 0, 0)
+        val left = leftPx.takeIf { vm.navigating }?.toInt() ?: 0
+        ui.setAttributionMargins(px(12) + left, if (left > 0) px(40) else top, 0, 0)
         ui.compassGravity = android.view.Gravity.TOP or android.view.Gravity.START
-        ui.setCompassMargins(px(10), top + px(34), 0, 0)
+        ui.setCompassMargins(px(10) + left, (if (left > 0) px(40) else top) + px(34), 0, 0)
     }
 
     // "Re-centralizar": volta a seguir a moto
@@ -292,7 +296,7 @@ fun MapLibreMapView(
         val m = map ?: return@LaunchedEffect
         currentZoom = navZoom(vm.speedKmh, vm.navState)
         if (m.locationComponent.isLocationComponentActivated) {
-            follow(m, currentZoom, navTilt(vm.navState))
+            follow(m, currentZoom, navTilt(vm.navState), leftPx)
         }
     }
 
@@ -309,9 +313,9 @@ fun MapLibreMapView(
         val b = LatLngBounds.Builder()
         pts.forEach { b.include(LatLng(it.lat, it.lon)) }
         val side = with(density) { 44.dp.toPx().toInt() }
-        val top = with(density) { 180.dp.toPx().toInt() }
-        val bottom = with(density) { 210.dp.toPx().toInt() }
-        m.animateCamera(CameraUpdateFactory.newLatLngBounds(b.build(), 0.0, 0.0, side, top, side, bottom), 850)
+        val top = with(density) { (if (wide) 40 else 180).dp.toPx().toInt() }
+        val bottom = with(density) { (if (wide) 40 else 210).dp.toPx().toInt() }
+        m.animateCamera(CameraUpdateFactory.newLatLngBounds(b.build(), 0.0, 0.0, side + leftPx.toInt(), top, side, bottom), 850)
     }
 
     // Navegando: linha azul mostra só o trecho restante
@@ -338,7 +342,7 @@ fun MapLibreMapView(
     }
 
     // Enquadrar a rota inteira no planejamento (de novo se o painel mudar de altura)
-    LaunchedEffect(vm.fitRequest, style, bottomPaddingDp) {
+    LaunchedEffect(vm.fitRequest, style, bottomPaddingDp, wide) {
         val m = map ?: return@LaunchedEffect
         if (vm.navigating || vm.fitRequest == 0) return@LaunchedEffect
         kotlinx.coroutines.delay(250) // o painel ainda está abrindo
@@ -348,8 +352,8 @@ fun MapLibreMapView(
         r.points.forEach { b.include(LatLng(it.lat, it.lon)) }
         val side = with(density) { 44.dp.toPx().toInt() }
         val top = with(density) { 110.dp.toPx().toInt() }
-        val bottom = with(density) { (bottomPaddingDp + 32).dp.toPx().toInt() }
-        m.animateCamera(CameraUpdateFactory.newLatLngBounds(b.build(), 0.0, 0.0, side, top, side, bottom), 750)
+        val bottom = with(density) { (if (wide) 40 else bottomPaddingDp + 32).dp.toPx().toInt() }
+        m.animateCamera(CameraUpdateFactory.newLatLngBounds(b.build(), 0.0, 0.0, side + leftPx.toInt(), top, side, bottom), 750)
     }
 
     // Botão "Centralizar em mim"
@@ -409,12 +413,12 @@ private fun minRouteDist(pts: List<GeoPoint>, p: GeoPoint): Double {
 /** inclinação do mapa navegando (0 = visto de cima, 60 = o máximo deitado) */
 private const val NAV_TILT = 52.0
 
-private fun follow(m: MapLibreMap, zoom: Double, tilt: Double) {
+private fun follow(m: MapLibreMap, zoom: Double, tilt: Double, leftPx: Double) {
     val lc = m.locationComponent
     val h = m.height.toDouble().takeIf { it > 0 } ?: 1600.0
     // visão de quem pilota: seta a 2/3 da tela (sobra pista à frente, abaixo do cartão) e mapa bem inclinado ("sol das 3, 4 da tarde")
     m.cancelTransitions()
-    m.moveCamera(CameraUpdateFactory.paddingTo(0.0, h * 0.50, 0.0, h * 0.12))
+    m.moveCamera(CameraUpdateFactory.paddingTo(leftPx, h * 0.50, 0.0, h * 0.12))
     lc.cameraMode = CameraMode.TRACKING_GPS
     lc.tiltWhileTracking(tilt)
     lc.zoomWhileTracking(zoom)

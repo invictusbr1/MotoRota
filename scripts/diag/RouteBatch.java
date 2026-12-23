@@ -12,14 +12,15 @@ public class RouteBatch {
       String[] f = line.split(";"); // nome;lonlats
       for (int modo = 0; modo < 3; modo++) {
         RoutingEngine e = null; RoutingContext rc = null;
-        for (double scale : new double[]{1.0, 0.85, 0.0}) { // mesmas tentativas do app
+        boolean longe = false;
+        for (double scale : new double[]{1.0, 1.0, 0.85, 0.0}) { // mesmas tentativas do app
           RoutingParamCollector c = new RoutingParamCollector();
           List<OsmNodeNamed> wps = c.getWayPointList(f[1]);
           rc = new RoutingContext();
           rc.localFunction = new File(a[1]).getAbsolutePath();
           rc.memoryclass = 512;
           Map<String, String> p = new HashMap<>();
-          p.put("profile:modo", "" + modo);
+          p.put("profile:modo", "" + modo); if (longe) p.put("profile:waypointCatchingRange", "3000");
           StringBuilder nogos = new StringBuilder(), polys = new StringBuilder();
           double mf = (modo == 0 ? 1.6 : modo == 1 ? 1.0 : 0.0) * scale;
           CorridorIndex ix = new CorridorIndex(35.0);
@@ -43,6 +44,7 @@ public class RouteBatch {
           e.quite = true;
           long t0 = System.currentTimeMillis(); e.doRun(300000);
           System.out.println("BUSCA tempo " + f[0] + " modo " + modo + " " + (System.currentTimeMillis() - t0) + " ms " + (e.getErrorMessage() == null ? "" : e.getErrorMessage()));
+          if (e.getErrorMessage() != null && e.getErrorMessage().contains("not mapped") && !longe) { longe = true; continue; }
           if (e.getErrorMessage() == null || !e.getErrorMessage().contains("re-tracking")) break;
           System.err.println(f[0] + " modo " + modo + " escala " + scale + ": " + e.getErrorMessage());
         }
