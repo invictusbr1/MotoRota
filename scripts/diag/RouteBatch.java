@@ -20,12 +20,13 @@ public class RouteBatch {
           rc.memoryclass = 512;
           Map<String, String> p = new HashMap<>();
           p.put("profile:modo", "" + modo);
-          StringBuilder nogos = new StringBuilder();
+          StringBuilder nogos = new StringBuilder(), polys = new StringBuilder();
           double mf = (modo == 0 ? 1.6 : modo == 1 ? 1.0 : 0.0) * scale;
           CorridorIndex ix = new CorridorIndex(35.0);
           for (String r : risk) {
             String[] t = r.split(";");
             if (t[0].equals("K")) nogos.append(nogos.length() > 0 ? "|" : "").append(t[2] + "," + t[1] + "," + t[3] + "," + (modo == 0 ? 8 : modo == 1 ? 6 : 4));
+            else if (t[0].equals("G")) polys.append(polys.length() > 0 ? "|" : "").append(t[1] + "," + (modo == 0 ? 8 : modo == 1 ? 6 : 4));
             else if (t[0].equals("Z")) ix.addArea(d(t[2]), d(t[3]), d(t[4]), (t[1].equals("D") ? 4.0 : 1.0) * mf, t[1].equals("D"));
             else if (t[0].equals("C")) { if (mf > 0) ix.addCell(d(t[1]), d(t[2]), d(t[3]) * mf); }
             else {
@@ -35,7 +36,7 @@ public class RouteBatch {
               ix.addLine(la, lo, d(t[1]) * mf); ix.addRegion(la, lo, 1500.0, d(t[2]) * mf);
             }
           }
-          p.put("nogos", nogos.toString());
+          if (nogos.length() > 0) p.put("nogos", nogos.toString()); if (polys.length() > 0) p.put("polygons", polys.toString());
           if (mf > 0) rc.corridors = ix;
           c.setParams(rc, wps, p);
           e = new RoutingEngine(null, null, new File(a[0]), wps, rc);
