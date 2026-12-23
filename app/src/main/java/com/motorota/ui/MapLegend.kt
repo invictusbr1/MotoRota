@@ -21,13 +21,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.motorota.AppViewModel
 
-/** O que cada cor quer dizer: roxo é risco, amarelo a vermelho é trânsito. */
+/** O que cada cor quer dizer: roxo é risco, laranja a vermelho é trânsito lento. */
 @Composable
 fun MapLegend(vm: AppViewModel, modifier: Modifier = Modifier) {
     val risk = Color(android.graphics.Color.parseColor(if (vm.night) MapLayers.RISK_NIGHT else MapLayers.RISK_DAY))
     val rows = listOfNotNull(
-        if (vm.riskOnMap && vm.knownRisksOn) "Risco" to listOf(risk.copy(alpha = 0.3f), risk) else null,
-        if (vm.trafficOn && com.motorota.data.Traffic.enabled) "Trânsito" to listOf(Color(0xFFFACC15), Color(0xFFF97316), Color(0xFFDC2626)) else null,
+        if (vm.riskOnMap && vm.knownRisksOn) "Risco de assalto" to listOf(risk.copy(alpha = 0.3f), risk) else null,
+        if (vm.trafficOn && com.motorota.data.Traffic.enabled) "Trânsito lento" to listOf(Color(0xFFF97316), Color(0xFFE11D1D), Color(0xFF991B1B)) else null,
     )
     if (rows.isEmpty()) return
     Column(

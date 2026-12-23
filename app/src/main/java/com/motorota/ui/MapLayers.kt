@@ -29,6 +29,7 @@ import org.maplibre.android.style.layers.RasterLayer
 import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.android.style.sources.RasterSource
+import org.maplibre.android.style.sources.VectorSource
 import org.maplibre.android.style.sources.TileSet
 import org.maplibre.geojson.Feature
 import org.maplibre.geojson.FeatureCollection
@@ -335,7 +336,7 @@ object MapLayers {
                 PropertyFactory.fillColor(RISK_DAY),
                 PropertyFactory.fillAntialias(false),
                 PropertyFactory.fillOpacity(Expression.interpolate(Expression.linear(), Expression.zoom(),
-                    Expression.stop(8, 0.17f), Expression.stop(13, 0.15f), Expression.stop(17, 0.10f))),
+                    Expression.stop(8, 0.17f), Expression.stop(12, 0.13f), Expression.stop(15, 0.08f))),
             )
         )
         underRoads(
@@ -346,12 +347,24 @@ object MapLayers {
             ).apply { minZoom = 10f }
         )
 
-        // Trânsito ao vivo (TomTom): só pinta a rua onde está lento, do amarelo ao vermelho
+        // Trânsito ao vivo (TomTom): só pinta a rua onde está lento. Livre não pinta nada (o verde virava poluição)
+        // e não usa amarelo, que é a cor das rodovias do mapa. traffic_level = velocidade agora / velocidade livre.
         if (com.motorota.data.Traffic.enabled) {
-            style.addSource(RasterSource(SRC_FLOW, TileSet("2.1.0",
-                "https://api.tomtom.com/traffic/map/4/tile/flow/relative-delay/{z}/{x}/{y}.png?tileSize=512&key=${com.motorota.data.Keys.tomtom}",
-            ).apply { minZoom = 6f; maxZoom = 18f }, 512))
-            below(RasterLayer("mr-flow-layer", SRC_FLOW).withProperties(PropertyFactory.rasterOpacity(0.85f), PropertyFactory.rasterFadeDuration(0f)))
+            style.addSource(VectorSource(SRC_FLOW, TileSet("2.1.0",
+                "https://api.tomtom.com/traffic/map/4/tile/flow/relative/{z}/{x}/{y}.pbf?key=${com.motorota.data.Keys.tomtom}",
+            ).apply { minZoom = 6f; maxZoom = 16f }))
+            val level = Expression.toNumber(Expression.get("traffic_level"))
+            below(LineLayer("mr-flow-layer", SRC_FLOW).apply { sourceLayer = "Traffic flow"; minZoom = 9f }.withFilter(
+                Expression.lt(level, Expression.literal(0.7f)),
+            ).withProperties(
+                PropertyFactory.lineColor(Expression.step(level, Expression.color(android.graphics.Color.parseColor("#991B1B")),
+                    Expression.stop(0.2f, Expression.color(android.graphics.Color.parseColor("#E11D1D"))),
+                    Expression.stop(0.45f, Expression.color(android.graphics.Color.parseColor("#F97316"))))),
+                PropertyFactory.lineWidth(Expression.interpolate(Expression.linear(), Expression.zoom(),
+                    Expression.stop(9, 1.2f), Expression.stop(13, 3f), Expression.stop(16, 6f), Expression.stop(19, 13f))),
+                PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
+                PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
+            ))
         }
 
         // Áreas bloqueadas pelo usuário
@@ -383,11 +396,11 @@ object MapLayers {
             ).apply { minZoom = 9.5f }
         )
 
-        // Favelas: contorno real, cheio e bem marcado; nome só de perto
-        below(
+        // Favelas: contorno real, cheio (sob as ruas, para não sujar o trânsito) e bem marcado; nome só de perto
+        underRoads(
             FillLayer("mr-known-fill", SRC_KNOWN).withProperties(
                 PropertyFactory.fillColor(RISK_DAY),
-                PropertyFactory.fillOpacity(0.32f),
+                PropertyFactory.fillOpacity(0.42f),
             ).apply { minZoom = 10f }
         )
         below(
