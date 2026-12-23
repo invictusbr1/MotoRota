@@ -108,6 +108,8 @@ final class KinematicPath extends OsmPath {
           message.vnode0 = (int) (junctionspeed * 3.6 + 0.5);
         }
       }
+      // MotoRota: esquina custa atencao (turncost do perfil, em segundos). Entre caminhos parecidos, ganha o de menos curvas
+      if (nsection == 0 && Math.abs(angle) > 50.) extraTime += rc.expctxWay.getTurncost();
       cutEkin(km.totalweight, turnspeed); // apply turnspeed
     }
 
