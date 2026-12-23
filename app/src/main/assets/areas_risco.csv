@@ -53,7 +53,8 @@ E;-22.4343;-42.9634;277;Rosário (Teresópolis);Teresópolis;disputa armada do t
 A;-22.4303;-42.9587;252;Pimentel (Teresópolis);Teresópolis;presença armada do tráfico
 E;-22.4898;-44.1112;589;Vila Brasília (Volta Redonda);Volta Redonda;confrontos entre facções
 A;-22.5094;-44.0658;636;Água Limpa (Volta Redonda);Volta Redonda;crimes ligados a facções
-A;-22.5302;-44.2073;364;Vila Ursulino (Barra Mansa);Barra Mansa;ataque a tiros já registrado
+E;-22.5302;-44.2073;364;Vila Ursulino (Barra Mansa);Barra Mansa;homicídios na guerra de facções
+A;-22.4507;-44.3927;339;Fazenda da Barra II (Resende);Resende;disputa entre facções
 A;-22.4535;-44.4355;600;Paraíso (Resende);Resende;tiroteios já registrados
 A;-22.7181;-42.8255;321;Reta Velha (Itaboraí);Itaboraí;homicídios ligados a facção
 A;-21.7355;-43.3235;900;Linhares (Juiz de Fora);Juiz de Fora;homicídios e tráfico
@@ -70,3 +71,52 @@ A;-25.5317;-49.2320;200;Vila Nova (Curitiba);Curitiba;confrontos do tráfico
 A;-25.4982;-49.1902;226;Jardim Independência (São José dos Pinhais);São José dos Pinhais;disputa entre grupos armados
 A;-25.5231;-48.5413;254;Porto dos Padres (Paranaguá);Paranaguá;homicídios ligados ao tráfico
 A;-25.5275;-48.5348;200;Jardim Araçá (Paranaguá);Paranaguá;homicídios ligados ao tráfico
+E;-22.8336;-42.0219;355;Jardim Esperança (Cabo Frio);Cabo Frio;tiroteios entre facções
+A;-22.9030;-42.0432;276;Manoel Corrêa (Cabo Frio);Cabo Frio;disputa entre facções
+A;-22.8668;-42.0200;440;Jacaré (Cabo Frio);Cabo Frio;tiroteio entre facções
+A;-22.6414;-42.0218;481;Unamar (Cabo Frio);Cabo Frio;confrontos do tráfico
+A;-22.8261;-42.0806;792;Morro do Milagre (São Pedro da Aldeia);São Pedro da Aldeia;confronto do tráfico com a PM
+A;-22.8633;-42.0477;269;Ponta do Ambrósio (São Pedro da Aldeia);São Pedro da Aldeia;confronto do tráfico com a PM
+E;-22.9660;-42.0204;279;Morro da Coca-Cola (Arraial do Cabo);Arraial do Cabo;confrontos com mortes em 2026
+A;-22.7913;-41.9484;691;José Gonçalves (Armação dos Búzios);Armação dos Búzios;operações contra o tráfico
+E;-22.4723;-41.9168;686;Âncora (Rio das Ostras);Rio das Ostras;confrontos e toque de recolher
+E;-22.3543;-41.7757;237;Nova Holanda (Macaé);Macaé;confrontos do tráfico com a PM
+E;-22.3426;-41.7878;689;Malvinas (Macaé);Macaé;confrontos do tráfico com a PM
+A;-22.2997;-41.7016;374;Lagomar (Macaé);Macaé;atuação do tráfico
+E;-21.7261;-41.2990;337;Parque Santa Rosa (Campos dos Goytacazes);Campos dos Goytacazes;mortes na disputa entre facções
+A;-21.7391;-41.2973;200;Parque Prazeres (Campos dos Goytacazes);Campos dos Goytacazes;tiroteios entre facções
+A;-21.7133;-41.2798;200;Terra Prometida (Campos dos Goytacazes);Campos dos Goytacazes;mortes na disputa entre facções
+A;-21.7148;-41.3036;371;Parque Eldorado (Campos dos Goytacazes);Campos dos Goytacazes;mortes na disputa entre facções
+A;-21.2199;-41.8736;900;Aeroporto (Itaperuna);Itaperuna;homicídios ligados a facções
+A;-21.2253;-41.8992;254;Matinada (Itaperuna);Itaperuna;homicídios ligados a facções
+A;-21.2089;-41.8947;499;Fiteiro (Itaperuna);Itaperuna;homicídios ligados a facções
+E;-23.0019;-44.2958;327;Sapinhatuba (Angra dos Reis);Angra dos Reis;confrontos entre facções
+A;-22.9541;-44.4453;275;Frade (Angra dos Reis);Angra dos Reis;ataques entre facções
+E;-22.6317;-43.6645;724;Beira Rio (Japeri);Japeri;confrontos com mortes em 2026
+E;-22.6639;-43.6188;900;São Jorge (Japeri);Japeri;confrontos do tráfico com a PM
+E;-22.5620;-44.1748;473;Jardim América (Barra Mansa);Barra Mansa;triplo homicídio na guerra de facções
+A;-22.5612;-44.1825;705;Vila Independência (Barra Mansa);Barra Mansa;homicídios ligados a facções
+A;-22.4973;-44.0447;419;Três Poços (Volta Redonda);Volta Redonda;área de disputa do tráfico
+A;-22.6172;-43.0231;900;Nova Marília (Magé);Magé;confronto com fuzis em 2026
+E;-22.7268;-42.9286;900;Grande Rio (Itaboraí);Itaboraí;barricadas e confrontos
+A;-22.7098;-42.9003;527;Visconde (Itaboraí);Itaboraí;barricadas e confronto com a PM
+A;-22.8420;-43.7688;698;Chaperó (Itaguaí);Itaguaí;disputa entre milícias
+A;-22.1030;-43.2218;420;Cidade Nova (Três Rios);Três Rios;atuação de facção, confronto com a PM
+E;-23.9020;-46.4483;594;Vila Esperança (Cubatão);Cubatão;confrontos com mortes
+E;-23.9668;-46.4097;697;México 70 (São Vicente);São Vicente;tráfico e ataques a tiros
+A;-23.9977;-46.3032;301;Santa Cruz dos Navegantes (Guarujá);Guarujá;confronto com mortes
+E;-23.6048;-45.3739;489;Olaria (Caraguatatuba);Caraguatatuba;tiroteio entre grupos rivais
+A;-23.6327;-45.4339;492;Tinga (Caraguatatuba);Caraguatatuba;homicídios a tiros repetidos
+A;-22.3737;-47.5798;272;Jardim Progresso (Rio Claro);Rio Claro;guerra entre facções
+A;-22.4514;-47.5787;619;Jardim Novo (Rio Claro);Rio Claro;guerra entre facções
+E;-18.8473;-41.9441;354;Carapina (Governador Valadares);Governador Valadares;tráfico e homicídios
+E;-18.8382;-41.9442;617;Santa Helena (Governador Valadares);Governador Valadares;tráfico e homicídios
+A;-21.1303;-42.9401;299;Vila Casal (Ubá);Ubá;facção ligada a homicídios
+E;-19.8461;-43.9011;394;Belmonte (Belo Horizonte);Belo Horizonte;mortes na disputa entre facções
+E;-19.8312;-43.8868;266;Paulo VI (Belo Horizonte);Belo Horizonte;mortes na disputa entre facções
+A;-21.7303;-43.3412;492;Marumbi (Juiz de Fora);Juiz de Fora;homicídios recorrentes
+A;-18.9335;-48.2519;222;Lagoinha (Uberlândia);Uberlândia;organização armada do tráfico
+A;-20.2506;-42.0313;200;Baixada (Manhuaçu);Manhuaçu;homicídios recorrentes
+A;-20.4242;-42.8940;277;Cidade Nova (Ponte Nova);Ponte Nova;homicídios recorrentes
+E;-20.7680;-42.8938;213;Nova Viçosa (Viçosa);Viçosa;homicídios e domínio do tráfico
+A;-20.7683;-42.8824;344;Bom Jesus (Viçosa);Viçosa;homicídios recorrentes
