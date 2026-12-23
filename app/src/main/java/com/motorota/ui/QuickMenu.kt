@@ -129,7 +129,7 @@ fun PinnedButtons(
                     Icon(
                         imageVector = a.vectorIcon(vm),
                         contentDescription = a.label,
-                        tint = if (active) Color.White else a.iconTint(vm),
+                        tint = if (active) Color.White else buttonInk(a.iconTint(vm)),
                         modifier = Modifier.size(23.dp),
                     )
                 }
