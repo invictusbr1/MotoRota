@@ -14,7 +14,7 @@
 {"g": "extra", "p": "[chamado] por onde eu fujo desse engarrafamento?", "diz": "parado|desvi|rota|melhor|caminho"},
 {"g": "extra", "p": "[chamado] falta muito?", "diz": "41|quarenta"},
 {"g": "extra", "p": "[chamado] que horas eu chego?", "diz": "15|quinze|três|3 e"},
-{"g": "extra", "p": "[chamado] tem radar aí?", "diz": "1,4|um radar|radar"},
+{"g": "extra", "p": "[chamado] tem radar aí?", "diz": "1,4|um radar|radar|quil[ôo]metro"},
 {"g": "extra", "p": "[chamado] posso acelerar?", "diz": "80|oitenta|limite|radar|parado"},
 {"g": "extra", "p": "[chamado] vai chover?", "diz": "sem chuva|não|seco"},
 {"g": "extra", "p": "[chamado] vou pegar noite?", "diz": "não|antes|sol|18"},
