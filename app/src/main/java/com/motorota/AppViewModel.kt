@@ -287,7 +287,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private suspend fun computeRoute(pts: List<GeoPoint>, m: Mode): RouteResult {
         val tt = com.motorota.routing.TomTomRouter
         if (engine.hasAnyMap()) {
+            val t0 = SystemClock.elapsedRealtime()
             var base = engine.route(pts, m, blocked(), known(), corridors(), zones())
+            val offMs = SystemClock.elapsedRealtime() - t0
             if (freshMapOn && tt.available) {
                 // mapa offline desatualizado (obra/pista nova) faz o BRouter dar "volta esquisita": conserta pelo mapa novo
                 try {
@@ -297,8 +299,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     throw e
                 } catch (_: Throwable) {
                 }
+                Http.report("rota-tempo", "${m.label}: ${base.distanceM / 1000} km, motor $offMs ms, conferência ${SystemClock.elapsedRealtime() - t0 - offMs} ms")
                 try {
-                    if (base.source != "TomTom") tt.refine(pts, base, blocked(), known(), zones())?.let { return it }
+                    // conferência já demorou = internet ruim: não gasta mais tempo do piloto
+                    if (base.source != "TomTom" && SystemClock.elapsedRealtime() - t0 - offMs < 6_000) tt.refine(pts, base, blocked(), known(), zones())?.let { return it }
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     throw e
                 } catch (_: Throwable) {
@@ -1407,6 +1411,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             scope = viewModelScope,
             tools = jarvisTools(),
             systemPrompt = ::jarvisPrompt,
+            quick = ::jarvisQuick,
+            asking = { waitingPlace() != null || waitingOptions() != null },
             names = { placeFinder.all().take(40).map { it.name } + intercom.friends.map { it.name } + intercom.groups.map { it.name } },
             speak = ::speakAndWait,
             notify = { message = it },
@@ -1789,7 +1795,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             navigating -> "navegando para ${destination?.name ?: "o destino"}"
             destination != null -> "rota planejada para ${destination?.name}, ainda não iniciada"
             else -> "sem rota no momento"
-        } + waitingPlace()?.let {
+        } + waitingOptions()?.let { l -> "; você ofereceu: " + l.joinToString("; ") { "${it.name} (${it.detail})" } + " (se ele escolher um, navegar_para com o nome completo)" }.orEmpty() + waitingPlace()?.let {
             "; ESPERANDO o piloto dizer se o destino é ${it.place.name} (${it.place.detail}): a próxima fala dele é a resposta, chame confirmar_destino"
         }.orEmpty()
         val painel = tripPanel()
@@ -1810,7 +1816,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             AGIR
             - O PAINEL abaixo é de agora: responda por ele quanto falta, chegada, trânsito na rota, clima, velocidade, tanque. Para o resto use as funções. O histórico já está velho; não repita número de lá.
             - Ele pediu, você faz na hora, sem pedir confirmação (só destino novo se confirma). Ele só comentou ("tô com fome", "preciso de um café"): use só buscar_na_rota e ofereça ("tem X a tantos quilômetros, quer parar?"). adicionar_parada, só se ele pedir ou aceitar.
-            - "Me leva", "bora pra X" = navegar_para, com o nome e tudo que ele disse do lugar (marca, bairro, cidade). O microfone erra nome próprio: se vier "também ouvi", ou se parecer com um dos lugares guardados, use o nome que faz sentido. A função devolve o lugar achado: pergunte curto ("Sabenauto em Saracuruna, a 14 quilômetros, é essa? Vai de segura, desempenho ou rápida?"). Ele respondeu = confirmar_destino com sim ou nao e o modo. Se ele corrigir o lugar, chame navegar_para de novo. "Para num posto" = adicionar_parada.
+            - "Me leva", "bora pra X" = navegar_para, com o nome e tudo que ele disse do lugar (marca, bairro, cidade). O microfone erra nome próprio: se vier "também ouvi", ou se parecer com um dos lugares guardados, use o nome que faz sentido. A função já fala o lugar achado e pergunta se é esse. Ele respondeu = confirmar_destino com sim ou nao e o modo. Se ele corrigir o lugar, chame navegar_para de novo. "Para num posto" = adicionar_parada.
             - "Muda pra rápida", "vai pela mais segura" com rota em andamento = trocar_modo_da_rota.
             - Recado para amigo ou grupo do MotoRota = mandar_recado; para os outros, ou se ele falar WhatsApp = enviar_whatsapp. Ligação = ligar.
             - Mensagens: diga só de quem são; leia o texto apenas se ele pedir.
@@ -2140,31 +2146,70 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private class PendingPlace(val place: Place, val spoken: String, val saved: Boolean, val mode: Mode?, val heard: String, val at: Long)
     @Volatile private var pendingPlace: PendingPlace? = null
 
+    private val SAY = com.motorota.assistant.Quick.SAY
+
     private fun waitingPlace() = pendingPlace?.takeIf { SystemClock.elapsedRealtime() - it.at < 180_000 }
 
     /** Acha o lugar e PERGUNTA. A rota só sai em [jarvisConfirm]: nome ouvido errado já mandou o piloto para o lugar errado. */
     private suspend fun jarvisNavigate(dest: String, how: String = ""): String {
         if (dest.isBlank()) return "Faltou dizer o destino."
         if (norm(dest).removePrefix("estado do ").removePrefix("estado de ").removePrefix("estado da ") in STATES)
-            return "$dest é um estado inteiro, NÃO tracei rota. Pergunte para qual cidade de lá ele quer ir."
+            return SAY + "$dest é o estado inteiro. Para qual cidade de lá?"
         val here = withContext(Dispatchers.Main) { myLocation }
         val f = placeFinder.find(dest, here)
         Http.report("jarvis-destino", "pediu \"$dest\" -> " + (f.sure?.let { "${it.name} (${it.detail})" } ?: ("em dúvida: " + f.options.joinToString(" | ") { it.name })))
         val found = f.sure ?: return if (f.options.isEmpty()) "Não encontrei \"$dest\" no mapa nem no Google. Peça a rua ou o bairro."
-        else "Não achei exatamente \"$dest\" e NÃO tracei rota. Parecidos: " + f.options.joinToString("; ") { "${it.name} (${it.detail})" } +
-            ". Pergunte se é algum desses; se ele disser qual, chame navegar_para com o nome completo da lista."
+        else {
+            pendingOptions = SystemClock.elapsedRealtime() to f.options.take(3)
+            SAY + "Não achei $dest certinho. Tem " + f.options.take(3).mapIndexed { i, o ->
+                "${i + 1}, ${o.name}${com.motorota.assistant.Quick.where(o.name, o.detail).let { if (it.isBlank()) "" else ", $it" }}"
+            }.joinToString("; ") + ". É algum desses?"
+        }
         val saved = placeFinder.findSaved(dest)
         // lugar guardado vem sem a distância
-        val place = if (saved != null) Geocoder.withDistance(found, here) else found
+        return askPlace(if (saved != null) Geocoder.withDistance(found, here) else found, dest, saved, how, f.others)
+    }
+
+    /** "Tem 1, Fulano; 2, Beltrano": a lista que o Jarvis acabou de falar */
+    @Volatile private var pendingOptions: Pair<Long, List<Place>>? = null
+    private fun waitingOptions() = pendingOptions?.takeIf { SystemClock.elapsedRealtime() - it.first < 180_000 }?.second
+
+    private suspend fun askPlace(place: Place, dest: String, saved: com.motorota.data.PlaceFinder.Saved?, how: String = "", others: List<Place> = emptyList()): String {
+        pendingOptions = null
+        val here = withContext(Dispatchers.Main) { myLocation }
         val m = Mode.spoken(jarvis.heard) ?: Mode.spoken(how)
         val p = PendingPlace(place, dest, saved != null, m, jarvis.heard, SystemClock.elapsedRealtime())
         // lugar que ele mesmo gravou ("casa") e já com o modo: não tem o que perguntar
         if (saved?.detail == com.motorota.data.PlaceFinder.BY_RIDER && m != null) return startTo(p, m)
         pendingPlace = p
-        return "AINDA NÃO tracei a rota. Achei: ${place.name} (${place.detail})." +
-            (if (f.others.isNotEmpty()) " Com o mesmo nome também tem: " + f.others.joinToString("; ") { "${it.name} (${it.detail})" } + "." else "") +
-            " PERGUNTE ao piloto, em uma frase: diga o nome, o bairro ou a cidade e a distância, pergunte se é esse" +
-            (if (m == null) " e se vai de segura, desempenho ou rápida" else "") + ". Quando ele responder, chame confirmar_destino."
+        fun where(x: Place) = com.motorota.assistant.Quick.where(x.name, x.detail)
+        val dist = here?.distanceTo(place.point)?.let { ", a ${formatDistance(it).replace("km", "quilômetros")}" }.orEmpty()
+        return SAY + "${place.name}${where(place).let { if (it.isBlank()) "" else ", $it" }}$dist. É esse?" +
+            (others.map(::where).filter { it.isNotBlank() && it != where(place) }.takeIf { it.isNotEmpty() }?.let { " Também tem em ${it.joinToString(" e em ")}." } ?: "") +
+            (if (m == null) " Vai de segura, desempenho ou rápida?" else "")
+    }
+
+    /** Destino, confirmação e troca de modo sem passar pela IA. null = a IA decide. */
+    private suspend fun jarvisQuick(text: String, alternatives: List<String>): String? {
+        val q = com.motorota.assistant.Quick
+        if (waitingPlace() != null) {
+            when (q.answer(text)) {
+                true -> return jarvisConfirm("sim", "").removePrefix(SAY)
+                false -> { jarvisConfirm("nao", ""); return "Beleza, não tracei. Me diz a rua, o bairro ou a cidade." }
+                null -> {}
+            }
+        }
+        waitingOptions()?.let { list ->
+            q.pick(text, list.map { it.name + " " + it.detail })?.let { return askPlace(list[it], list[it].name, null).removePrefix(SAY) }
+            if (q.answer(text) == false) { pendingOptions = null; return "Então me diz a rua, o bairro ou a cidade." }
+        }
+        q.change(text)?.let { m -> if (destination != null) return jarvisMode(m.label) }
+        val dest = q.correction(text)?.takeIf { waitingPlace() != null } ?: q.destination(text) ?: return null
+        // o microfone manda outros jeitos de ouvir: se um deles é lugar que ele já usou, é esse
+        val known = (listOf(dest) + alternatives.mapNotNull { q.destination(it) }).firstOrNull { placeFinder.findSaved(it) != null }
+        if (known == null && norm(dest) in setOf("casa", "minha casa", "trabalho", "loja", "minha loja")) return null
+        val r = jarvisNavigate(known ?: dest)
+        return if (r.startsWith(SAY)) r.removePrefix(SAY) else null // não teve certeza: a IA conhece os nomes e tenta entender
     }
 
     private suspend fun jarvisConfirm(answer: String, how: String): String {
@@ -2190,23 +2235,27 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             pendingStart = true
             goTo(Waypoint(p.point, p.name))
         }
-        repeat(150) { // viagem longa pode levar até ~45 s para calcular
-            delay(300)
-            val done = withContext(Dispatchers.Main) {
-                val r = currentRoute
-                val err = routeErrors[mode]
-                when {
-                    r != null -> "Destino: ${p.name} (${p.detail}). Rota ${mode.label.lowercase()} de ${formatDistance(r.distanceM.toDouble())}, " +
-                        "cerca de ${formatDuration(r.timeS)}. Navegação iniciada." +
-                        (if (chosen == null) " Ele não escolheu o modo: diga que foi na ${mode.label.lowercase()} e que pode trocar para ${Mode.entries.filter { it != mode }.joinToString(" ou ") { it.label.lowercase() }}." else "")
-                    err != null -> "Achei ${p.name} (${p.detail}), mas não consegui traçar a rota: $err"
-                    myLocation == null -> "Achei ${p.name}, mas estou sem GPS para traçar a rota."
-                    else -> null
-                }
+        fun state(): String? {
+            val r = currentRoute
+            val err = routeErrors[mode]
+            return when {
+                r != null -> "Fechado, ${p.name}, rota ${mode.label.lowercase()}: ${formatDistance(r.distanceM.toDouble()).replace("km", "quilômetros")}, ${formatDuration(r.timeS).replace(" min", " minutos")}."
+                err != null -> "Achei ${p.name}, mas não consegui traçar a rota: $err"
+                myLocation == null -> "Achei ${p.name}, mas estou sem GPS para traçar a rota."
+                else -> null
             }
-            if (done != null) return done
         }
-        return "Destino ${p.name} definido; a rota ainda está sendo calculada."
+        repeat(20) {
+            delay(300)
+            withContext(Dispatchers.Main) { state() }?.let { return SAY + it }
+        }
+        // viagem longa: responde já; a navegação começa sozinha quando a rota sair
+        val gen = generation
+        viewModelScope.launch {
+            while (gen == generation && currentRoute == null && routeErrors[mode] == null) delay(500)
+            if (gen == generation && currentRoute == null) state()?.let { speakAndWait(it) }
+        }
+        return SAY + "Fechado, ${p.name}, rota ${mode.label.lowercase()}. Estou calculando e já começo a guiar."
     }
 
     private suspend fun jarvisMode(how: String): String {
@@ -2216,7 +2265,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             if (navigating) { mode = m; myLocation?.let { reroute(it) } } else selectMode(m)
             true
         }
-        return if (ok) "Trocado para a rota ${m.label.lowercase()}, recalculando daqui." else "Não tem rota traçada."
+        return if (ok) "Troquei para a rota ${m.label.lowercase()}." else "Não tem rota traçada."
     }
 
     /** Rota atual e onde a moto está nela (metros desde o início). */

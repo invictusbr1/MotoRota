@@ -30,6 +30,8 @@ class Brain(private val tools: List<Tool>) {
     private val history = ArrayList<JSONObject>()
     /** modelos que não existem nesta conta: não tenta de novo */
     private val missing = HashSet<String>()
+    /** sem cota (ou travado) até esta hora: bater de novo nele só gasta o tempo do piloto */
+    private val restUntil = java.util.concurrent.ConcurrentHashMap<String, Long>()
     /** null = ainda não sabe; true/false = já descobriu qual serviço do Google funciona com a chave */
     private var useVertex: Boolean? = null
     /** nível de raciocínio que cada modelo aceita (descoberto na prática e memorizado) */
@@ -37,12 +39,12 @@ class Brain(private val tools: List<Tool>) {
 
     fun reset() = history.clear()
 
-    suspend fun ask(key: String, systemPrompt: String, userText: String): String = withContext(Dispatchers.IO) {
+    suspend fun ask(key: String, systemPrompt: String, userText: String, slow: Boolean = false): String = withContext(Dispatchers.IO) {
         val turn = ArrayList<JSONObject>()
         turn.add(JSONObject().put("role", "user").put("parts", JSONArray().put(JSONObject().put("text", userText))))
 
         repeat(5) {
-            val resp = call(key, systemPrompt, history + turn)
+            val resp = call(key, systemPrompt, history + turn, slow)
             val content = resp.optJSONArray("candidates")?.optJSONObject(0)?.optJSONObject("content")
                 ?: throw BrainException(blockReason(resp))
             val parts = content.optJSONArray("parts") ?: JSONArray()
@@ -68,6 +70,11 @@ class Brain(private val tools: List<Tool>) {
                     throw e
                 } catch (e: Exception) {
                     "Erro ao executar: ${e.message ?: e.javaClass.simpleName}"
+                }
+                if (calls.size == 1 && result.startsWith(Quick.SAY)) {
+                    val say = result.removePrefix(Quick.SAY)
+                    remember(userText, say)
+                    return@withContext say
                 }
                 answers.put(
                     JSONObject().put(
@@ -109,8 +116,9 @@ class Brain(private val tools: List<Tool>) {
         return arr
     }
 
-    private fun call(key: String, systemPrompt: String, contents: List<JSONObject>): JSONObject {
-        val models = MODELS.filter { it !in missing }
+    private fun call(key: String, systemPrompt: String, contents: List<JSONObject>, slow: Boolean): JSONObject {
+        val now = System.currentTimeMillis()
+        val models = (if (slow) MODELS.drop(FAST) else MODELS.take(FAST)).filter { it !in missing && (restUntil[it] ?: 0) < now }
         var lastErr = "sem resposta"
         for (model in models) {
             var attempt = 0
@@ -132,6 +140,11 @@ class Brain(private val tools: List<Tool>) {
                         useVertex = !first
                         r = r2
                     }
+                }
+                if (r.code == 429 || r.code == 503 || r.code < 0) {
+                    // "Please retry in 12h33m11.4s"
+                    restUntil[model] = System.currentTimeMillis() +
+                        if (r.code == 429) GroqBrain.restMs(429, r.text.replace("retry in", "try again in")) else 2 * 60_000L
                 }
                 when {
                     r.ok -> {
@@ -248,7 +261,7 @@ class Brain(private val tools: List<Tool>) {
 
     private fun post(url: String, key: String?, body: String): com.motorota.data.HttpResult {
         val headers = if (key != null) mapOf("x-goog-api-key" to key) else emptyMap()
-        val r = com.motorota.data.Http.request(url, "POST", headers, body, readTimeoutMs = 18_000)
+        val r = com.motorota.data.Http.request(url, "POST", headers, body, readTimeoutMs = 8_000)
         if (!r.ok) {
             com.motorota.data.Http.report(
                 "jarvis",
@@ -261,6 +274,7 @@ class Brain(private val tools: List<Tool>) {
     companion object {
         private val THINK_LEVELS = listOf("minimal", "low")
         // do mais novo para o mais antigo; o primeiro que existir na conta fica memorizado
+        private const val FAST = 2 // os dois primeiros respondem em 1 ou 2 segundos
         private val MODELS = listOf(
             // o "lite" responde bem mais rápido e tem cota maior: ideal para conversa no capacete
             "gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.8-flash", "gemini-flash-latest",

@@ -166,7 +166,7 @@ object Geocoder {
         Normalizer.normalize(s.lowercase(), Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "").trim()
 
     private fun get(url: String): String {
-        val r = Http.request(url, readTimeoutMs = 10_000)
+        val r = Http.request(url, connectTimeoutMs = 4_000, readTimeoutMs = 5_000)
         if (!r.ok) throw Exception(r.reason())
         return r.text
     }
