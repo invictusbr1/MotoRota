@@ -25,6 +25,6 @@ jobs:
         run: |
           JAR=$(ls brouter/build/libs/*.jar | head -1)
           python3 scripts/diag/riscos.py > riscos.txt; javac -cp $JAR -d out scripts/diag/RouteBatch.java
-          python3 scripts/diag/sorteio.py gera 120 > sorteio.txt; split -n l/4 sorteio.txt parte_
+          python3 scripts/diag/sorteio.py gera 120 | grep -E "RiodeJaneiro-RJ|Jundia|Machado|Frontin" > sorteio.txt; printf "mata;-43.2850,-22.9550|-43.3117,-22.7858\\nmar;-43.1500,-23.0200|-43.3117,-22.7858\\nserra;-43.3117,-22.7858|-43.0500,-22.4700\\n" >> sorteio.txt; cat sorteio.txt; split -n l/4 sorteio.txt parte_
           ls parte_* | xargs -P 4 -I{} java -Xmx3g -cp $JAR:out RouteBatch seg prof/moto.brf riscos.txt {} saida
           python3 scripts/diag/sorteio.py confere saida sorteio.txt
