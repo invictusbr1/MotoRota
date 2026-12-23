@@ -50,7 +50,6 @@ RJ;Angra dos Reis;Sapinhatuba;E;confrontos entre facções;Sapinhatuba I|Sapinha
 RJ;Angra dos Reis;Frade;A;ataques entre facções
 RJ;Japeri;Beira Rio;E;confrontos com mortes em 2026;Beira Rio|Beira-Rio
 RJ;Japeri;São Jorge;E;confrontos do tráfico com a PM;São Jorge|Jardim São Jorge
-RJ;Japeri;Ferroviário;A;confrontos do tráfico com a PM;Ferroviário|Vila dos Ferroviários|Jardim Ferroviário
 RJ;Barra Mansa;Jardim América;E;triplo homicídio na guerra de facções
 RJ;Barra Mansa;Vila Independência;A;homicídios ligados a facções
 RJ;Volta Redonda;Três Poços;A;área de disputa do tráfico
@@ -61,7 +60,7 @@ RJ;Itaboraí;Caluge;A;confronto com grupo armado
 RJ;Itaguaí;Chaperó;A;disputa entre milícias
 RJ;Três Rios;Cidade Nova;A;atuação de facção, confronto com a PM
 SP;Cubatão;Vila Esperança;E;confrontos com mortes
-SP;São Vicente;México 70;E;tráfico e ataques a tiros;México 70|México
+SP;São Vicente;México 70;E;tráfico e ataques a tiros;México 70|Vila Margarida
 SP;Guarujá;Santa Cruz dos Navegantes;A;confronto com mortes;Santa Cruz dos Navegantes|Navegantes
 SP;Caraguatatuba;Olaria;E;tiroteio entre grupos rivais;Olaria|Jardim Olaria
 SP;Caraguatatuba;Tinga;A;homicídios a tiros repetidos
@@ -70,7 +69,6 @@ SP;Rio Claro;Jardim Novo;A;guerra entre facções;Jardim Novo|Jardim Novo I|Jard
 MG;Governador Valadares;Carapina;E;tráfico e homicídios;Carapina|Morro do Carapina
 MG;Governador Valadares;Santa Helena;E;tráfico e homicídios
 MG;Ubá;Vila Casal;A;facção ligada a homicídios
-MG;Ubá;Solar;A;facção ligada a homicídios
 MG;Belo Horizonte;Belmonte;E;mortes na disputa entre facções
 MG;Belo Horizonte;Paulo VI;E;mortes na disputa entre facções;Paulo VI|Conjunto Paulo VI
 MG;Juiz de Fora;Marumbi;A;homicídios recorrentes

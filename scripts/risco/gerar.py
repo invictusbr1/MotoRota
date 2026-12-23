@@ -460,7 +460,7 @@ for k, ix in st.groupby("MUN").groups.items():
     c = cid.get(k)
     if not c: continue
     # muita morte e pouco roubo (Itaperuna, Lorena, Ubatuba): o indice, que e quase so roubo, chamava de tranquila
-    letal = c["mortes"] >= 8 and c["mortes"] / c["pop"] * 1e5 >= 20
+    letal = c["mortes"] >= 8 and c["mortes"] / c["pop"] * 1e5 >= 18
     if not (c["nivel"] >= 3 or letal or c["nivel"] == 2 and c["pop"] > 50000 and c["uf"] in ("SP", "MG")): continue
     x = st.loc[ix]; antes = x.loc[x["NOTA"] >= 110, "KM2"].sum() / x["KM2"].sum(); alvo = ix
     if c["uf"] in ("SP", "MG"):
