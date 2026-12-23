@@ -375,7 +375,13 @@ rows = [r for r in linhas("rj.csv") if int(r["ano"]) >= hoje.year - 2]; fim = ma
 for r in rows:
     if mes_ok(int(r["ano"]), int(r["mes"]), fim): let[int(r["cisp"])] += num(r["letalidade_violenta"]); nome_dp[int(r["cisp"])] = r["munic"]
 i = np.floor(st["LA"] / C).astype(int).clip(la0, la0 + H - 1) - la0; j = np.floor(st["LO"] / C).astype(int).clip(lo0, lo0 + L - 1) - lo0
-st["DP"] = cisp[i, j]; st["GR"] = ((rob + 2 * vei) / km2)[i, j]; st["NOTA"] = 0.0
+# divisa real da delegacia (a grade de 1 km deixava o desenho em degraus); em SP a grade entra suavizada pelo mesmo motivo
+pt = gpd.GeoDataFrame(geometry=gpd.points_from_xy(st["LO"], st["LA"]), index=st.index, crs=4326)
+dpr = gpd.sjoin(pt, sh[["CISP", "geometry"]], predicate="within")["CISP"]; dpr = dpr[~dpr.index.duplicated()].astype(int)
+st["DP"] = dpr.reindex(st.index).fillna(pd.Series(cisp[i, j], index=st.index)).astype(int)
+from scipy.ndimage import gaussian_filter, map_coordinates
+liso = lambda a: map_coordinates(gaussian_filter(np.asarray(a, "float64"), 0.7), [st["LA"] / C - la0 - 0.5, st["LO"] / C - lo0 - 0.5], order=1, mode="nearest")
+st["GR"] = liso(rob + 2 * vei) / np.maximum(liso(km2), 0.05); st["NOTA"] = 0.0
 tab = []
 for k, d in dp.items():
     m = st["DP"] == k; a, p_ = st.loc[m, "KM2"].sum(), pop[cisp == k].sum()

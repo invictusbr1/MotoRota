@@ -7,7 +7,7 @@ FORMA = {o["nome"]: o["aneis"] for o in json.load(open(A + "risco_contornos.json
 for c in rows("areas_risco.csv"):
     if c[0] != "E": continue
     if c[4] in FORMA:
-        for a in FORMA[c[4]]: print("G;" + ",".join(f"{y},{x}" for x, y in a))
+        for a in FORMA[c[4]]: print("G;" + ",".join(f"{x},{y}" for x, y in a))
     else: print(f"K;{c[1]};{c[2]};{c[3]}")
 for c in rows("zonas_risco.csv"): print(f"Z;{c[0]};{c[1]};{c[2]};{c[3]}")
 if NOVO:

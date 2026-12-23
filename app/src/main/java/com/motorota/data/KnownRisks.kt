@@ -51,13 +51,13 @@ object KnownRisks {
     /** assets/areas_risco.csv: nivel;lat;lon;raio;nome;cidade;motivo (nivel E = evitar, A = atencao) */
     fun load(ctx: Context) {
         val out = ArrayList<KnownRisk>()
-        // contornos gerados por scripts/risco/gerar.py
+        // contornos gerados por scripts/risco/gerar.py; cada ponto é [lon, lat], como no GeoJSON
         val arr = org.json.JSONArray(ctx.assets.open("risco_contornos.json").bufferedReader().use { it.readText() })
         val listed = HashMap<String, List<List<GeoPoint>>>(); val extra = ArrayList<RiskShape>()
         for (i in 0 until arr.length()) {
             val o = arr.getJSONObject(i); val rs = o.getJSONArray("aneis")
             val rings = (0 until rs.length()).map { k ->
-                val r = rs.getJSONArray(k); (0 until r.length()).map { GeoPoint(r.getJSONArray(it).getDouble(0), r.getJSONArray(it).getDouble(1)) }
+                val r = rs.getJSONArray(k); (0 until r.length()).map { GeoPoint(r.getJSONArray(it).getDouble(1), r.getJSONArray(it).getDouble(0)) }
             }
             if (o.getBoolean("lista")) listed[o.getString("nome")] = rings else extra.add(RiskShape(o.getString("nome"), rings))
         }

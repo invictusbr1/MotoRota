@@ -89,6 +89,18 @@ class RiskGridTest {
         assertEquals("Icaraí", 0, nivel(-22.906, -43.105))
     }
 
+    /** cada ponto do arquivo é [lon, lat] e o contorno fica perto do centro anotado em areas_risco.csv */
+    @Test fun contornosBatemComAsAreasConhecidas() {
+        val txt = File(dir, "risco_contornos.json").readText()
+        val linhas = File(dir, "areas_risco.csv").readLines().filter { it.startsWith("E;") || it.startsWith("A;") }.map { it.split(";") }
+        for (c in linhas) {
+            val ini = txt.indexOf("\"nome\":\"${c[4]}\""); assertTrue("sem contorno: ${c[4]}", ini >= 0)
+            val p = Regex("\\[(-?[0-9.]+),(-?[0-9.]+)\\]").find(txt, ini)!!
+            val d = GeoPoint(p.groupValues[2].toDouble(), p.groupValues[1].toDouble()).distanceTo(GeoPoint(c[1].toDouble(), c[2].toDouble()))
+            assertTrue("${c[4]} a ${d.toInt()} m", d < 5000)
+        }
+    }
+
     @Test fun contornoDeAreaConhecida() {
         val quadrado = listOf(-22.80 to -43.30, -22.80 to -43.29, -22.79 to -43.29, -22.79 to -43.30).map { GeoPoint(it.first, it.second) }
         val k = KnownRisk(true, GeoPoint(-22.795, -43.295), 300, "x", "y", "z", listOf(quadrado))

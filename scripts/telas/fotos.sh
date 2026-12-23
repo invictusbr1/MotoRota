@@ -54,7 +54,7 @@ foto 01_inicio 6
 # areas de risco de longe: Costa Barros/Madureira e Belford Roxo (toque + arrasto = zoom para longe)
 for l in "costabarros -43.3680 -22.8180" "belford -43.3990 -22.7640"; do set -- $l
   for _ in 1 2 3 4; do gps $2 $3; sleep 2; done; foto 01_$1 6
-  sh "cmd input tap 540 1500; sleep 0.05; cmd input swipe 540 1500 540 900 400"; foto 01_$1_longe 7; t "Centralizar" ; done
+  sh "cmd input tap 540 1500; sleep 0.05; cmd input swipe 540 1500 540 900 400"; foto 01_$1_longe 7; t "Centralizar em mim"; done
 for _ in 1 2 3 4; do gps $LON $LAT; sleep 2; done
 zoom 1; foto 02_zoom1 7
 zoom 1; foto 03_zoom2 7
