@@ -180,7 +180,7 @@ object MapLayers {
         secondary = "#AFBFD2", secondaryCase = "#95A8BF",
         primary = "#A3B6CD", primaryCase = "#869CB8",
         motorway = "#8BA3C1", motorwayCase = "#6C88AB",
-        text = "#4A5056", halo = "#FFFFFF", building = "#E7E9EF", buildingLine = "#D2D6E0",
+        text = "#4A5056", halo = "#FFFFFF", building = "#E1E5EC", buildingLine = "#C6CDD9",
     )
     private val NIGHT = MapPalette(
         bg = "#171C23", water = "#17466B", park = "#1D3328",
@@ -384,7 +384,7 @@ object MapLayers {
                 PropertyFactory.fillColor(RISK_DAY),
                 PropertyFactory.fillAntialias(false),
                 PropertyFactory.fillOpacity(Expression.interpolate(Expression.linear(), Expression.zoom(),
-                    Expression.stop(8, 0.17f), Expression.stop(12, 0.13f), Expression.stop(15, 0.08f))),
+                    Expression.stop(8, 0.17f), Expression.stop(12, 0.13f), Expression.stop(15, 0.075f), Expression.stop(17, 0.045f))),
             )
         )
         underRoads(
@@ -437,7 +437,7 @@ object MapLayers {
         underRoads(
             FillLayer("mr-known-fill", SRC_KNOWN).withProperties(
                 PropertyFactory.fillColor(RISK_DAY),
-                PropertyFactory.fillOpacity(0.42f),
+                PropertyFactory.fillOpacity(Expression.interpolate(Expression.linear(), Expression.zoom(), Expression.stop(14, 0.42f), Expression.stop(17, 0.24f))),
             ).apply { minZoom = 10f }
         )
         below(
@@ -477,7 +477,7 @@ object MapLayers {
         below(
             LineLayer("mr-route-casing", SRC_ROUTES).withProperties(
                 PropertyFactory.lineColor("#0D47A1"),
-                PropertyFactory.lineWidth(zoomWidth(5.5f, 12.5f, 22f)),
+                PropertyFactory.lineWidth(zoomWidth(5.5f, 12.5f, 28f)),
                 PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
                 PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
             ).withFilter(selected)
@@ -485,7 +485,7 @@ object MapLayers {
         below(
             LineLayer("mr-route-main", SRC_ROUTES).withProperties(
                 PropertyFactory.lineColor(ROUTE_BLUE),
-                PropertyFactory.lineWidth(zoomWidth(3.5f, 9.5f, 17f)),
+                PropertyFactory.lineWidth(zoomWidth(3.5f, 9.5f, 22f)),
                 PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
                 PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
             ).withFilter(selected)
@@ -495,7 +495,7 @@ object MapLayers {
         below(
             LineLayer("mr-route-jam", SRC_JAMS).withProperties(
                 PropertyFactory.lineColor(Expression.get("cor")),
-                PropertyFactory.lineWidth(zoomWidth(3.5f, 9.5f, 17f)),
+                PropertyFactory.lineWidth(zoomWidth(3.5f, 9.5f, 22f)),
                 PropertyFactory.lineCap(Property.LINE_CAP_BUTT),
                 PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
             )
@@ -519,7 +519,7 @@ object MapLayers {
         below(
             LineLayer("mr-turn-casing", SRC_TURN).withProperties(
                 PropertyFactory.lineColor("#0B1220"),
-                PropertyFactory.lineWidth(zoomWidth(4f, 12f, 25f)),
+                PropertyFactory.lineWidth(zoomWidth(4f, 12f, 30f)),
                 PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
                 PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
             )
@@ -527,7 +527,7 @@ object MapLayers {
         below(
             LineLayer("mr-turn-line", SRC_TURN).withProperties(
                 PropertyFactory.lineColor("#FFFFFF"),
-                PropertyFactory.lineWidth(zoomWidth(2.5f, 8f, 17f)),
+                PropertyFactory.lineWidth(zoomWidth(2.5f, 8f, 21f)),
                 PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
                 PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
             )

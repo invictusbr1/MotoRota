@@ -87,7 +87,8 @@ fun MainScreen(vm: AppViewModel, hasLocationPermission: Boolean) {
     val view = androidx.compose.ui.platform.LocalView.current
     androidx.compose.runtime.SideEffect {
         (view.context as? android.app.Activity)?.window?.let {
-            androidx.core.view.WindowCompat.getInsetsController(it, view).isAppearanceLightStatusBars = light && !vm.navigating
+            androidx.core.view.WindowCompat.getInsetsController(it, view).isAppearanceLightStatusBars =
+                android.os.Build.VERSION.SDK_INT >= 35 && light && !vm.navigating // antes do Android 15 a faixa de cima é preta
         }
     }
     var showDownloads by remember { mutableStateOf(false) }
