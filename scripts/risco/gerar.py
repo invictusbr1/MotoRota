@@ -381,7 +381,7 @@ dpr = gpd.sjoin(pt, sh[["CISP", "geometry"]], predicate="within")["CISP"]; dpr =
 st["DP"] = dpr.reindex(st.index).fillna(pd.Series(cisp[i, j], index=st.index)).astype(int)
 from scipy.ndimage import gaussian_filter, map_coordinates
 liso = lambda a: map_coordinates(gaussian_filter(np.asarray(a, "float64"), 0.7), [st["LA"] / C - la0 - 0.5, st["LO"] / C - lo0 - 0.5], order=1, mode="nearest")
-st["GR"] = liso(rob + 2 * vei) / np.maximum(liso(km2), 0.05); st["NOTA"] = 0.0
+st["GR"] = liso((rob + 2 * vei) / km2); st["NOTA"] = 0.0
 tab = []
 for k, d in dp.items():
     m = st["DP"] == k; a, p_ = st.loc[m, "KM2"].sum(), pop[cisp == k].sum()
