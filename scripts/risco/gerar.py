@@ -364,9 +364,10 @@ for uf in UFS:
 st = gpd.GeoDataFrame(pd.concat(ss, ignore_index=True), crs=M); del ss
 st.columns = [c.upper() if c != "geometry" else c for c in st.columns]
 P("setores", len(st), [c for c in st.columns])
-st["POPS"] = pd.to_numeric(st["V0001"], errors="coerce").fillna(0); st["KM2"] = st.geometry.area / 1e6; st["MUN"] = st["CD_MUN"].astype(int)
+st["POPS"] = 600.0; st["KM2"] = st.geometry.area / 1e6; st["MUN"] = st["CD_MUN"].astype(int)
 fav = st[st["CD_FCU"].astype(str).str.len() > 5]  # antes do filtro: favela tem setor sem morador
-st = st[st["POPS"] / st["KM2"].clip(lower=1e-6) > 800].copy()
+# o IBGE desenha o setor com ~200 casas (600 pessoas): setor urbano pequeno = bairro cheio; grande = mata, fabrica, pasto
+st = st[(st["CD_SIT"].astype(str) == "1") & (st["KM2"] < 0.7)].copy()
 ct = gpd.GeoSeries(st.geometry.representative_point(), crs=M).to_crs(4326); st["LA"], st["LO"] = ct.y, ct.x
 # nota do setor = raiz(ocorrencias por km2 habitado x por 100 mil hab.); morte violenta pesa 10 (aqui o que importa e "da medo passar")
 let = collections.Counter()
@@ -377,7 +378,7 @@ i = np.floor(st["LA"] / C).astype(int).clip(la0, la0 + H - 1) - la0; j = np.floo
 st["DP"] = cisp[i, j]; st["GR"] = ((rob + 2 * vei) / km2)[i, j]; st["NOTA"] = 0.0
 tab = []
 for k, d in dp.items():
-    m = st["DP"] == k; a, p_ = st.loc[m, "KM2"].sum(), st.loc[m, "POPS"].sum()
+    m = st["DP"] == k; a, p_ = st.loc[m, "KM2"].sum(), pop[cisp == k].sum()
     if p_ < 3000: continue
     s_ = d[0] + 2 * d[1] + 10 * let[k]; n_ = math.sqrt(s_ / a * min(s_ / p_ * 1e5, 4000)); st.loc[m, "NOTA"] = n_
     b_ = st.loc[m].groupby("NM_BAIRRO")["POPS"].sum().sort_values(ascending=False).index[:3] if "NM_BAIRRO" in st else []
