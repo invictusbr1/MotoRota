@@ -378,13 +378,13 @@ object MapLayers {
         }
 
         // Áreas perigosas (assalto + morte violenta): mancha roxa por BAIXO das ruas, mais forte quanto pior.
-        // São 3 contornos um dentro do outro: a transparência se soma.
+        // São 4 contornos um dentro do outro: a transparência se soma.
         underRoads(
             FillLayer("mr-area-fill", SRC_AREAS).withProperties(
                 PropertyFactory.fillColor(RISK_DAY),
                 PropertyFactory.fillAntialias(false),
                 PropertyFactory.fillOpacity(Expression.interpolate(Expression.linear(), Expression.zoom(),
-                    Expression.stop(8, 0.17f), Expression.stop(12, 0.13f), Expression.stop(15, 0.075f), Expression.stop(17, 0.045f))),
+                    Expression.stop(8, 0.14f), Expression.stop(12, 0.105f), Expression.stop(15, 0.06f), Expression.stop(17, 0.036f))),
             )
         )
         underRoads(

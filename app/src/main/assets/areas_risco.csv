@@ -1,6 +1,7 @@
 # Areas de risco que vem com o MotoRota.
 # nivel: E = evitar (rota desvia das ruas internas), A = atencao (so avisa por voz)
 # Coordenadas do OpenStreetMap; raio aproximado pelo tamanho da area.
+# Interior, MG, SP e PR (fim da lista): reportagens e orgaos publicos, scripts/risco/pesquisa.csv
 # Fontes: Instituto Fogo Cruzado (tiroteios, Grande Rio, 2024-2025), SSP-SP / FECAP / Metropoles
 # (roubos de moto em SP, 2025), SSP-RS e SESP-PR via crimebrasil.com.br (homicidios por bairro, 2025-2026).
 # Cada um pode desligar em Ajustes (engrenagem) -> Areas de risco conhecidas.
@@ -47,3 +48,25 @@ A;-23.6153;-46.7258;900;Paraisópolis;São Paulo;região com muitos assaltos
 A;-23.6040;-46.5900;800;Heliópolis;São Paulo;região com muitos assaltos
 A;-30.0136;-51.0964;1200;Rubem Berta;Porto Alegre;bairro com alta taxa de homicídios
 A;-30.0177;-51.1251;1000;Passo das Pedras;Porto Alegre;bairro com alta taxa de homicídios
+E;-22.4307;-42.9622;200;Perpétuo (Teresópolis);Teresópolis;disputa armada do tráfico
+E;-22.4343;-42.9634;277;Rosário (Teresópolis);Teresópolis;disputa armada do tráfico
+A;-22.4303;-42.9587;252;Pimentel (Teresópolis);Teresópolis;presença armada do tráfico
+E;-22.4898;-44.1112;589;Vila Brasília (Volta Redonda);Volta Redonda;confrontos entre facções
+A;-22.5094;-44.0658;636;Água Limpa (Volta Redonda);Volta Redonda;crimes ligados a facções
+A;-22.5302;-44.2073;364;Vila Ursulino (Barra Mansa);Barra Mansa;ataque a tiros já registrado
+A;-22.4535;-44.4355;600;Paraíso (Resende);Resende;tiroteios já registrados
+A;-22.7181;-42.8255;321;Reta Velha (Itaboraí);Itaboraí;homicídios ligados a facção
+A;-21.7355;-43.3235;900;Linhares (Juiz de Fora);Juiz de Fora;homicídios e tráfico
+E;-19.9484;-43.9650;593;Morro das Pedras (Belo Horizonte);Belo Horizonte;confrontos entre facções
+E;-19.9361;-43.9098;740;Aglomerado da Serra (Belo Horizonte);Belo Horizonte;domínio armado do tráfico
+A;-19.9958;-43.9921;313;Vila Cemig (Belo Horizonte);Belo Horizonte;disputa entre facções
+A;-19.9021;-43.9493;219;Pedreira Prado Lopes (Belo Horizonte);Belo Horizonte;confrontos armados
+A;-19.9461;-44.0003;415;Cabana do Pai Tomás (Belo Horizonte);Belo Horizonte;operações contra o tráfico
+E;-19.8959;-44.0376;701;Jardim Laguna (Contagem);Contagem;confrontos entre facções
+E;-23.9371;-46.3389;399;Morro São Bento (Santos);Santos;tiros contra a polícia
+E;-23.9987;-46.2842;200;Santa Rosa (Guarujá);Guarujá;barricadas e confrontos
+E;-25.4654;-49.2646;298;Parolin (Curitiba);Curitiba;confrontos do tráfico
+A;-25.5317;-49.2320;200;Vila Nova (Curitiba);Curitiba;confrontos do tráfico
+A;-25.4982;-49.1902;226;Jardim Independência (São José dos Pinhais);São José dos Pinhais;disputa entre grupos armados
+A;-25.5231;-48.5413;254;Porto dos Padres (Paranaguá);Paranaguá;homicídios ligados ao tráfico
+A;-25.5275;-48.5348;200;Jardim Araçá (Paranaguá);Paranaguá;homicídios ligados ao tráfico
