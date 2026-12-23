@@ -29,7 +29,8 @@ class PlaceFinder(ctx: Context) {
     private fun norm(s: String) = PlaceMatch.norm(s)
 
     /** certo = pode ir; senão, options = os parecidos, para perguntar ao piloto */
-    class Found(val sure: Place?, val options: List<Place> = emptyList())
+    /** others = lugares de mesmo nome em outro canto ("Gramado" de SP): o Jarvis cita ao confirmar */
+    class Found(val sure: Place?, val options: List<Place> = emptyList(), val others: List<Place> = emptyList())
 
     suspend fun find(query: String, near: GeoPoint?): Found {
         findSaved(query)?.let { return Found(Place(it.name, it.detail, it.point)) }
@@ -40,10 +41,11 @@ class PlaceFinder(ctx: Context) {
         val first = onMap.firstOrNull { !it.business }
         val namesakes = first != null && near != null && near.distanceTo(first.point) > 150_000 &&
             onMap.count { !it.business && norm(it.name) == norm(first.name) } > 1
-        if (first != null && !namesakes) return Found(first)
+        fun twins(p: Place) = onMap.filter { norm(it.name) == norm(p.name) && it.point.distanceTo(p.point) > 5_000 }.take(2)
+        if (first != null && !namesakes) return Found(first, others = twins(first))
         val google = googlePlaces(query, near)
-        google.firstOrNull { PlaceMatch.score(query, it.name, it.detail, it.area) > 0.5 }?.let { return Found(it) }
-        onMap.firstOrNull()?.let { return Found(it) }
+        google.firstOrNull { PlaceMatch.score(query, it.name, it.detail, it.area) > 0.5 }?.let { return Found(it, others = twins(it)) }
+        onMap.firstOrNull()?.let { return Found(it, others = twins(it)) }
         return Found(null, (google + map.filter { !it.area }).take(4))
     }
 

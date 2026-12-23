@@ -43,7 +43,8 @@ def fake(cena, novo):
         "buscar_na_rota": "3 no caminho: Posto Shell a 2,6 km daqui, na beira da rota; Posto Ipiranga a 7,1 km daqui, na beira da rota; Posto BR a 15 km daqui, sai 300 m da rota.",
         "buscar_lugares": "Borracharia do Zé (900 m · Rua Itaciba · Duque de Caxias); Borracharia Central (2,1 km · Duque de Caxias)",
         "planejar_abastecimento_e_paradas": "Faltam 41 km, cerca de 58 min. Autonomia estimada: 210 km (tanque cheio faz 380 km). Dá para chegar sem abastecer, sobrando uns 169 km.",
-        "navegar_para": "Destino: Petrópolis (Rio de Janeiro). Rota de 38 km, cerca de 45 min. Navegação iniciada.", "adicionar_parada": "Parada em Posto Shell, a 2,6 km daqui no caminho, na beira da estrada. Rota recalculada.",
+        "navegar_para": "AINDA NÃO tracei a rota. Achei: Petrópolis (38 km · Rio de Janeiro). PERGUNTE ao piloto, em uma frase: diga o nome, o bairro ou a cidade e a distância, pergunte se é esse e se vai de segura, desempenho ou rápida. Quando ele responder, chame confirmar_destino.",
+        "confirmar_destino": "Destino: Petrópolis (38 km · Rio de Janeiro). Rota segura de 38 km, cerca de 45 min. Navegação iniciada.", "trocar_modo_da_rota": "Trocado para a rota rápida, recalculando daqui.", "adicionar_parada": "Parada em Posto Shell, a 2,6 km daqui no caminho, na beira da estrada. Rota recalculada.",
         "custo_viagem": "Viagem de 55 km: cerca de 3 litros, uns R$ 19 (gasolina comum a R$ 6,29 em média, ANP). Dá para ir sem abastecer.",
         "mensagens_recebidas": "2 mensagens novas: Beto e Júlia.", "musica": "Tocando.", "volume": "Volume em 30%.", "parar_navegacao": "Navegação encerrada.",
         "ligar": 'PERGUNTE ao piloto, curto: "Ligo para Beto pelo chip, pelo WhatsApp ou pelo MotoRota?" Quando ele responder, chame ligar de novo com o meio.',
@@ -55,7 +56,7 @@ def prompt(cena, novo):
     b = src[src.index("private fun jarvisPrompt()"):]; b = b[b.index('return """') + 10:b.index('""".trimIndent()')]
     nav = cena == "nav"
     vals = {"quando": "sexta-feira, 18/12/2026, 14:21", "onde": "-22.68210, -43.28950", "speedKmh": "38" if nav else "0",
-            "rota": "navegando para Barra da Tijuca" if nav else "sem rota no momento", "painel": fake(cena, novo)["situacao_da_viagem"].strip(),
+            "rota": ("navegando para Barra da Tijuca" if nav else "sem rota no momento") + ("; ESPERANDO o piloto dizer se o destino é Petrópolis (38 km · Rio de Janeiro): a próxima fala dele é a resposta, chame confirmar_destino" if cena == "espera" else ""), "painel": fake(cena, novo)["situacao_da_viagem"].strip(),
             "intercomStatus()": "nome do piloto: Carlos; amigos: Beto, Caio; grupos: Rolê de domingo (Beto, Caio); sem chamada."}
     def sub(e):
         if e in vals: return vals[e]

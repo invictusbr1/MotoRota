@@ -187,14 +187,15 @@ fun NavigationHud(
 
     val r = vm.currentRoute
     val hint = st?.nextHint
+    val wide = isWide()
     val near = !vm.rerouting && r != null && hint != null && hint.cmd != 1 && nearTurn(st, vm.speedKmh)
 
     Box(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         // ---- Topo: Manobra principal + "Em seguida" + Alerta à frente ----
         Column(
             Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth()
+                .align(if (wide) Alignment.TopStart else Alignment.TopCenter)
+                .fillMaxWidth(if (wide) WIDE_PANEL else 1f)
                 .padding(horizontal = 10.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -320,7 +321,7 @@ fun NavigationHud(
                             Text(a.emoji, fontSize = 24.sp)
                             Spacer(Modifier.width(10.dp))
                             Text(
-                                "${a.title}  ·  ${formatDistance(d)}",
+                                "${a.title}  ·  ${if (d < 20) "agora" else formatDistance(d)}",
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White,
@@ -334,22 +335,22 @@ fun NavigationHud(
         }
 
         // ---- Base: Placa de limite + Atalhos fixados + Cockpit inferior ----
-        Column(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
-        ) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.Bottom,
-            ) {
-                // sem limite conhecido: nada (um círculo vazio com "--" só tapava o mapa)
-                if (limit != null) SpeedLimitSign(limit)
-                Box(Modifier.weight(1f), contentAlignment = Alignment.BottomCenter) {
+        val signs: @Composable (Modifier) -> Unit = { mod ->
+            Row(mod.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.Bottom) {
+                // o aviso de risco fica em cima da placa, no canto: no meio ele cobria a moto em tela pequena
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     androidx.compose.animation.AnimatedVisibility(visible = vm.inRisk, enter = fadeIn(), exit = fadeOut()) { RiskSiren() }
+                    // sem limite conhecido: nada (um círculo vazio com "--" só tapava o mapa)
+                    if (limit != null) SpeedLimitSign(limit)
                 }
                 PinnedButtons(vm, nav = true, maxVisible = 3, buttonSize = 50.dp, onAction = onAction)
             }
+        }
+        if (wide) signs(Modifier.align(Alignment.BottomEnd).fillMaxWidth(1f - WIDE_PANEL))
+        Column(
+            Modifier.align(if (wide) Alignment.BottomStart else Alignment.BottomCenter).fillMaxWidth(if (wide) WIDE_PANEL else 1f),
+        ) {
+            if (!wide) signs(Modifier.fillMaxWidth())
 
             Surface(
                 color = navBg,

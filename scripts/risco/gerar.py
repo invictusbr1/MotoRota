@@ -315,6 +315,7 @@ with open(OUT + "/risco_cidades.csv", "w", encoding="utf8", newline="\n") as f:
         c = cid[k]; m = (mun == idx[k]); w = pop * m
         if w.sum() > 0: i, j = np.unravel_index(np.argmax(w), w.shape); la, lo = (i + la0 + .5) * C, (j + lo0 + .5) * C
         else: la, lo = cen[k].y, cen[k].x
+        if k == 3304557: la, lo = -22.905, -43.175  # o ponto calculado caia numa rua fechada: rota para o Rio falhava sem internet
         f.write(f"{k};{c['nome']};{c['uf']};{c['nivel']};{c['ind']:.0f};{c['roubo']:.0f};{round(c['veic'])};{c['mortes']:.0f};{c['pop']};{c['fonte']};{la:.3f};{lo:.3f}\n")
 def varint(n):
     o = b""

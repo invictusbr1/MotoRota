@@ -921,7 +921,7 @@ ibge;nome;uf;nivel;indice;roubos;veiculos;mortes;pop;fonte;lat;lon
 3304409;Rio Claro;RJ;2;112;4;4;3;17951;D;-22.725;-44.135
 3304508;Rio das Flores;RJ;1;45;1;0;0;9269;D;-22.165;-43.575
 3304524;Rio das Ostras;RJ;2;186;170;33;24;168626;D;-22.515;-41.935
-3304557;Rio de Janeiro;RJ;5;1292;56292;13541;1203;6731133;D;-22.965;-43.185
+3304557;Rio de Janeiro;RJ;5;1292;56292;13541;1203;6731133;D;-22.905;-43.175
 3304607;Santa Maria Madalena;RJ;2;111;2;0;4;10580;D;-21.945;-42.005
 3304706;Santo Antônio de Pádua;RJ;2;126;7;2;14;43703;D;-21.535;-42.185
 3304755;São Francisco de Itabapoana;RJ;3;269;28;17;25;47411;D;-21.575;-41.065

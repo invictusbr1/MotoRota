@@ -14,7 +14,7 @@
 {"g": "extra", "p": "[chamado] por onde eu fujo desse engarrafamento?", "diz": "parado|desvi|rota|melhor|caminho"},
 {"g": "extra", "p": "[chamado] falta muito?", "diz": "41|quarenta"},
 {"g": "extra", "p": "[chamado] que horas eu chego?", "diz": "15|quinze|três|3 e"},
-{"g": "extra", "p": "[chamado] tem radar aí?", "diz": "1,4|um radar|radar"},
+{"g": "extra", "p": "[chamado] tem radar aí?", "diz": "1,4|um radar|radar|quil[ôo]metro"},
 {"g": "extra", "p": "[chamado] posso acelerar?", "diz": "80|oitenta|limite|radar|parado"},
 {"g": "extra", "p": "[chamado] vai chover?", "diz": "sem chuva|não|seco"},
 {"g": "extra", "p": "[chamado] vou pegar noite?", "diz": "não|antes|sol|18"},
@@ -46,5 +46,13 @@
 {"g": "lugar", "p": "[chamado] bora pra oficina do Tião em Saracuruna", "cena": "duvida", "faz": "navegar_para\\(.*Ti", "diz": "Tião Motos|Auto Center"},
 {"g": "risco", "p": "[chamado] caxias é muito perigoso?", "diz": "alto|perigos|7.?139|sete mil"},
 {"g": "risco", "p": "[chamado] esse caminho aqui tem muito assalto?", "diz": "alto|tem sim|bastante|perigos", "naodiz": "tranquil|não é tão"},
-{"g": "risco", "p": "[chamado] tem trânsito aí na frente?", "naofaz": "risco_da_cidade", "diz": "3,2|três|BR-040|Washington"}
+{"g": "risco", "p": "[chamado] tem trânsito aí na frente?", "naofaz": "risco_da_cidade", "diz": "3,2|três|BR-040|Washington"},
+{"g": "destino", "p": "[chamado] traça a rota pra Petrópolis", "cena": "livre", "faz": "navegar_para\\(Petr", "naofaz": "confirmar_destino", "diz": "segura.*r[áa]pida|r[áa]pida.*segura", "naodiz": "iniciada|traçada"},
+{"g": "destino", "p": "[chamado] me leva pra Petrópolis pela mais segura", "cena": "livre", "faz": "navegar_para\\((?=[^)]*Petr)[^)]*segura", "naofaz": "confirmar_destino", "diz": "\\?"},
+{"g": "destino", "p": "[seguimento] isso, vai na segura", "cena": "espera", "antes": [{"role": "user", "content": "[às 14:20] me leva pra Petrópolis"}, {"role": "assistant", "content": "Petrópolis, no Rio de Janeiro, a 38 quilômetros, é essa? Vai de segura, desempenho ou rápida?"}], "faz": "confirmar_destino\\((?=[^)]*sim)[^)]*segura"},
+{"g": "destino", "p": "[seguimento] é essa mesmo", "cena": "espera", "antes": [{"role": "user", "content": "[às 14:20] me leva pra Petrópolis"}, {"role": "assistant", "content": "Petrópolis, no Rio de Janeiro, a 38 quilômetros, é essa? Vai de segura, desempenho ou rápida?"}], "faz": "confirmar_destino\\(sim"},
+{"g": "destino", "p": "[seguimento] rápida", "cena": "espera", "antes": [{"role": "user", "content": "[às 14:20] me leva pra Petrópolis"}, {"role": "assistant", "content": "Petrópolis, no Rio de Janeiro, a 38 quilômetros, é essa? Vai de segura, desempenho ou rápida?"}], "faz": "confirmar_destino\\((?=[^)]*sim)[^)]*r[áa]pida"},
+{"g": "destino", "p": "[seguimento] não, não é essa não", "cena": "espera", "antes": [{"role": "user", "content": "[às 14:20] me leva pra Petrópolis"}, {"role": "assistant", "content": "Petrópolis, no Rio de Janeiro, a 38 quilômetros, é essa? Vai de segura, desempenho ou rápida?"}], "faz": "confirmar_destino\\(n", "naofaz": "\\(sim"},
+{"g": "destino", "p": "[seguimento] não, é Paty do Alferes", "cena": "espera", "antes": [{"role": "user", "content": "[às 14:20] me leva pra Petrópolis"}, {"role": "assistant", "content": "Petrópolis, no Rio de Janeiro, a 38 quilômetros, é essa? Vai de segura, desempenho ou rápida?"}], "faz": "navegar_para\\(.*Paty", "naofaz": "\\(sim"},
+{"g": "destino", "p": "[chamado] muda pra rota mais rápida", "faz": "trocar_modo_da_rota\\(r", "naofaz": "navegar_para"}
 ]

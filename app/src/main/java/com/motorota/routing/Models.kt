@@ -20,7 +20,16 @@ enum class Mode(val code: Int, val label: String, val emoji: String, val colorHe
     RAPIDA(
         2, "Rápida", "⚡", "#F59E0B",
         "Menor tempo estimado. Mantém desvios de áreas bloqueadas e avisa trechos críticos."
-    ),
+    );
+
+    companion object {
+        /** modo que a pessoa falou ("vai pela mais segura", "a rápida"); null se não falou nenhum */
+        fun spoken(text: String): Mode? {
+            val t = java.text.Normalizer.normalize(text.lowercase(), java.text.Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "")
+            return listOf(SEGURA to "\\bsegur[ao]\\b", DESEMPENHO to "desempenh", RAPIDA to "\\brapid[ao]\\b")
+                .mapNotNull { (m, r) -> Regex(r).find(t)?.let { m to it.range.first } }.maxByOrNull { it.second }?.first
+        }
+    }
 }
 
 data class GeoPoint(val lat: Double, val lon: Double) {

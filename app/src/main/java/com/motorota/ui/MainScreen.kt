@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -213,23 +214,26 @@ fun MainScreen(vm: AppViewModel, hasLocationPermission: Boolean) {
             }
         }
 
+        // deitado e pilotando: os cartões ficam à esquerda, então Jarvis e chamadas aparecem sobre o mapa, à direita
+        val wideNav = vm.navigating && isWide()
+        val sideDp = (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp * WIDE_PANEL).dp
         IntercomBar(
             vm,
             withMic,
             Modifier
                 .align(Alignment.TopCenter)
                 .statusBarsPadding()
-                .padding(top = if (vm.navigating) 196.dp else 84.dp, start = 12.dp, end = 12.dp)
+                .padding(top = if (vm.navigating && !wideNav) 196.dp else 84.dp, start = if (wideNav) sideDp else 12.dp, end = 12.dp)
                 .zIndex(12f),
         )
-        val bubbleTop = (if (vm.navigating) 196 else 84) + (if (vm.intercom.busy) 92 else 0) +
+        val bubbleTop = (if (vm.navigating && !wideNav) 196 else if (wideNav) 16 else 84) + (if (vm.intercom.busy) 92 else 0) +
             (if (vm.intercom.state == com.motorota.intercom.CallState.RINGING) 58 else 0)
         JarvisBubble(
             vm,
             Modifier
                 .align(Alignment.TopCenter)
                 .statusBarsPadding()
-                .padding(top = bubbleTop.dp, start = 16.dp, end = 16.dp)
+                .padding(top = bubbleTop.dp, start = if (wideNav) sideDp else 16.dp, end = 16.dp)
                 .zIndex(11f),
         )
 
@@ -351,14 +355,21 @@ private fun PlanningOverlay(
     val ctx = LocalContext.current
     var query by remember { mutableStateOf("") }
     val hasRouteSheet = vm.destination != null
+    val wide = isWide()
+    // teclado aberto: a área útil encolhe, e legenda e avisos sairiam por cima do mapa
+    var usableDp by remember { mutableStateOf(9999) }
+    val typing = usableDp < androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.75f
 
-    Box(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+    Box(
+        Modifier.fillMaxSize().onSizeChanged { usableDp = with(density) { it.height.toDp().value.toInt() } }
+            .statusBarsPadding().navigationBarsPadding().imePadding(),
+    ) {
 
         // ---- 1. Topo: Barra de busca limpa + Resultados sobrepostos + Avisos ----
         Column(
             Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth()
+                .align(if (wide && hasRouteSheet) Alignment.TopEnd else Alignment.TopCenter)
+                .fillMaxWidth(if (wide && hasRouteSheet) 1f - WIDE_PANEL else 1f)
                 .zIndex(5f)
                 .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -462,7 +473,7 @@ private fun PlanningOverlay(
             }
 
             // Aviso de atualização disponível no GitHub
-            vm.update?.takeIf { vm.destination == null && vm.searchResults.isEmpty() }?.let { up ->
+            vm.update?.takeIf { vm.destination == null && vm.searchResults.isEmpty() && !typing }?.let { up ->
                 Surface(
                     color = Color(0xF51E3A8A),
                     shape = RoundedCornerShape(14.dp),
@@ -526,7 +537,7 @@ private fun PlanningOverlay(
                 Icon(Icons.Rounded.MoreVert, "Menu", tint = buttonInk(), modifier = Modifier.size(24.dp))
             }
             if (!hasRouteSheet) {
-                PinnedButtons(vm, nav = false, maxVisible = 4, buttonSize = 50.dp, onAction = onAction)
+                PinnedButtons(vm, nav = false, maxVisible = if (wide) 2 else 4, buttonSize = 50.dp, onAction = onAction)
             }
             RoundButton(onClick = { vm.centerOnMe() }, size = if (hasRouteSheet) 46.dp else 50.dp) {
                 Icon(Icons.Rounded.MyLocation, "Minha posição", tint = buttonInk(), modifier = Modifier.size(22.dp))
@@ -534,12 +545,12 @@ private fun PlanningOverlay(
         }
 
         // Legenda das cores (some quando há rota ou busca aberta)
-        if (!hasRouteSheet && vm.searchResults.isEmpty() && !vm.showMapTip) {
+        if (!hasRouteSheet && vm.searchResults.isEmpty() && !vm.showMapTip && !typing) {
             MapLegend(vm, Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = 34.dp))
         }
 
         // ---- 3. Rodapé: Painel de Rota, Edição ou Dica inicial dispensável ----
-        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+        Box(Modifier.align(if (wide) Alignment.BottomStart else Alignment.BottomCenter).fillMaxWidth(if (wide) WIDE_PANEL else 1f)) {
             when {
                 vm.destination != null && vm.editMode -> EditBar(vm, onSaveTrip)
                 vm.destination != null -> Box(Modifier.onSizeChanged { onSheetHeight(with(density) { it.height.toDp().value.toInt() }) }) { RouteSheet(vm, onSaveTrip) }

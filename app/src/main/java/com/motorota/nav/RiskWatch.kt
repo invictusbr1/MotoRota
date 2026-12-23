@@ -9,9 +9,12 @@ class RiskWatch {
     private var lastInMs = 0L
     private var lastSirenMs: Long? = null
 
+    /** fim da viagem: a próxima começa do zero */
+    fun reset() { inside = false; lastSirenMs = null }
+
     /** devolve true quando é hora de tocar a sirene */
     fun update(risky: Boolean, nowMs: Long): Boolean {
-        val entered = risky && !inside
+        val entered = risky && (!inside || nowMs - lastInMs > 15_000) // sem GPS por um tempo também conta como ter saído
         if (risky) { inside = true; lastInMs = nowMs } else if (nowMs - lastInMs > 15_000) inside = false
         if (!entered || lastSirenMs?.let { nowMs - it < 240_000 } == true) return false
         lastSirenMs = nowMs
