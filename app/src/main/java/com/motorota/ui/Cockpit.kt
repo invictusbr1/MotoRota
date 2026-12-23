@@ -343,7 +343,9 @@ fun NavigationHud(
             ) {
                 // sem limite conhecido: nada (um círculo vazio com "--" só tapava o mapa)
                 if (limit != null) SpeedLimitSign(limit)
-                Spacer(Modifier.weight(1f))
+                Box(Modifier.weight(1f), contentAlignment = Alignment.BottomCenter) {
+                    androidx.compose.animation.AnimatedVisibility(visible = vm.inRisk, enter = fadeIn(), exit = fadeOut()) { RiskSiren() }
+                }
                 PinnedButtons(vm, nav = true, maxVisible = 3, buttonSize = 50.dp, onAction = onAction)
             }
 
@@ -443,5 +445,29 @@ fun NavigationHud(
                 }
             }
         }
+    }
+}
+
+/** Lembrete discreto enquanto a moto passa por área de risco: sirene que pulsa devagar. */
+@Composable
+private fun RiskSiren() {
+    val pulse = androidx.compose.animation.core.rememberInfiniteTransition(label = "sirene")
+    val a by pulse.animateFloat(
+        initialValue = 0.35f, targetValue = 1f, label = "sirene-luz",
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            androidx.compose.animation.core.tween(900), androidx.compose.animation.core.RepeatMode.Reverse,
+        ),
+    )
+    Row(
+        Modifier
+            .clip(RoundedCornerShape(50))
+            .background(Color(0xE63B0764))
+            .border(1.5.dp, Color(0xFFE05CF0).copy(alpha = a), RoundedCornerShape(50))
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("🚨", fontSize = 16.sp, modifier = Modifier.graphicsLayer { alpha = a })
+        Spacer(Modifier.width(6.dp))
+        Text("Área de risco", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
     }
 }

@@ -165,11 +165,12 @@ fun MapLibreMapView(
     LaunchedEffect(style, vm.radarsVersion) {
         style?.let { MapLayers.updateRadars(it, vm.radarStore.all) }
     }
-    LaunchedEffect(style, vm.night, vm.satellite, vm.trafficOn) {
+    LaunchedEffect(style, vm.night, vm.satellite, vm.trafficOn, vm.navigating) {
         style?.let {
             MapLayers.applyTheme(it, vm.night)
             MapLayers.setSatellite(it, vm.satellite)
-            MapLayers.setTraffic(it, vm.trafficOn)
+            // pilotando, o trânsito aparece na cor da própria rota: o das ruas sairia ao lado da linha azul, meio fora do lugar
+            MapLayers.setTraffic(it, vm.trafficOn && !vm.navigating)
         }
     }
     // Motos do comboio
@@ -328,6 +329,14 @@ fun MapLibreMapView(
         if (!vm.navigating) style?.let { MapLayers.updateTurn(it, null, 0.0, 0.0) }
     }
 
+    // Trânsito na cor da linha da rota
+    LaunchedEffect(style, vm.jams, vm.currentRoute, vm.trafficOn, vm.navigating, vm.navState) {
+        val s = style ?: return@LaunchedEffect
+        val r = vm.currentRoute
+        val j = vm.jams?.takeIf { it.first === r && vm.trafficOn }?.second.orEmpty()
+        MapLayers.updateJams(s, r, j, if (vm.navigating) vm.navState?.alongM ?: 0.0 else 0.0)
+    }
+
     // Enquadrar a rota inteira no planejamento (de novo se o painel mudar de altura)
     LaunchedEffect(vm.fitRequest, style, bottomPaddingDp) {
         val m = map ?: return@LaunchedEffect
@@ -398,7 +407,7 @@ private fun minRouteDist(pts: List<GeoPoint>, p: GeoPoint): Double {
 }
 
 /** inclinação do mapa navegando (0 = visto de cima, 60 = o máximo deitado) */
-private const val NAV_TILT = 56.0
+private const val NAV_TILT = 52.0
 
 private fun follow(m: MapLibreMap, zoom: Double, tilt: Double) {
     val lc = m.locationComponent
@@ -427,8 +436,8 @@ private fun closeness(st: NavState?): Double = when {
 private fun navTilt(st: NavState?): Double = NAV_TILT - 30 * closeness(st)
 
 private fun navZoom(speedKmh: Int, st: NavState?): Double {
-    // mais aberto (estilo Waze): cidade ~16,6; estrada rápida ~15,4
-    val base = 16.6 - ((speedKmh - 30).coerceIn(0, 80) / 80.0) * 1.2
+    // perto da pista: cidade 17,7; a 110 km/h 16,6 (ainda sobram uns 15 s de pista à frente)
+    val base = 17.7 - ((speedKmh - 30).coerceIn(0, 80) / 80.0) * 1.1
     if (closeness(st) == 0.0) return base
     val d = if (st!!.sinceLastM < 40) 0.0 else st.distToHintM
     // o zoom que deixa a bifurcação inteira logo abaixo do cartão: cresce junto com a aproximação

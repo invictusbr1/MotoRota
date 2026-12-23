@@ -122,6 +122,9 @@ fun haversine(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
  * para a rota fazer curva como a estrada em vez de "pedaços retos". O arco nunca passa a mais de
  * [maxDevM] do ponto original, então não sai da pista em cruzamento. A navegação usa os pontos crus.
  */
+/** Trecho lento da rota, em metros desde o início. level: 1 lento, 2 muito lento, 3 parado. */
+data class JamSegment(val fromM: Double, val toM: Double, val level: Int)
+
 fun smoothForDrawing(pts: List<GeoPoint>, maxDevM: Double = 1.5): List<GeoPoint> {
     if (pts.size < 3) return pts
     val out = ArrayList<GeoPoint>(pts.size * 3)
