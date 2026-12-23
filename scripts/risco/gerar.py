@@ -23,7 +23,7 @@ def curl(u, f, minimo=1000, precisa=True):
         if os.path.exists(f + ".tmp"): os.replace(f + ".tmp", f)
         if os.path.exists(f) and os.path.getsize(f) >= minimo: return f
         time.sleep(10)
-    if not precisa: P("ainda nao publicado:", u); return None  # arquivo do ano novo, em janeiro
+    if not precisa: P("sem esse arquivo:", u); return None  # arquivo do ano novo, em janeiro
     raise SystemExit("nao baixou " + u)
 def norm(s): return re.sub(r"[^A-Z]", "", unicodedata.normalize("NFD", str(s).upper()).encode("ascii", "ignore").decode())
 def num(x):
@@ -37,11 +37,17 @@ def linhas(f):
 
 # ---------- cidades, contorno e populacao ----------
 ufs = ",".join(map(str, UFS.values()))
-curl(f"https://servicodados.ibge.gov.br/api/v3/agregados/6579/periodos/-1/variaveis/9324?localidades=N6[N3[{ufs}]]", "pop.json", 10**4)
-cid = {}
-for r in json.load(open("pop.json"))[0]["resultados"][0]["series"]:
-    nome, uf = re.match(r"(.*?)\s*(?:-\s*|\()([A-Z]{2})\)?$", r["localidade"]["nome"]).groups(); k = int(r["localidade"]["id"])
-    cid[k] = dict(cod=k, nome=nome, uf=uf, pop=int(list(r["serie"].values())[-1]), roubo=0.0, veic=0.0, mortes=0.0, fonte="")
+cid = {}; APP = os.environ.get("GITHUB_WORKSPACE", ".") + "/app/src/main/assets/"
+def cidade(k, nome, uf, pop_): cid[k] = dict(cod=k, nome=nome, uf=uf, pop=pop_, roubo=0.0, veic=0.0, mortes=0.0, fonte="")
+if curl(f"https://servicodados.ibge.gov.br/api/v3/agregados/6579/periodos/-1/variaveis/9324?localidades=N6[N3[{ufs}]]", "pop.json", 10**4, False):
+    for r in json.load(open("pop.json"))[0]["resultados"][0]["series"]:
+        nome, uf = re.match(r"(.*?)\s*(?:-\s*|\()([A-Z]{2})\)?$", r["localidade"]["nome"]).groups()
+        cidade(int(r["localidade"]["id"]), nome, uf, int(list(r["serie"].values())[-1]))
+else:  # a API do IBGE recusa de vez em quando: usa a populacao que ja esta no app
+    for l in open(APP + "risco_cidades.csv", encoding="utf8"):
+        c = l.split(";")
+        if c[0].isdigit() and c[2] in UFS: cidade(int(c[0]), c[1], c[2], int(c[8]))
+assert len(cid) == 1989, len(cid)
 malha = []
 for uf, n in UFS.items():
     curl(f"https://servicodados.ibge.gov.br/api/v3/malhas/estados/{n}?formato=application/vnd.geo%2Bjson&intrarregiao=municipio&qualidade=intermediaria", f"m{uf}.json")
@@ -406,7 +412,7 @@ fv = fav[["CD_FCU", "NM_FCU", "MUN", "geometry"]].dissolve("CD_FCU", aggfunc="fi
 nt = st[st["CD_FCU"].astype(str).str.len() > 5].groupby("CD_FCU")["NOTA"].max(); fv["NOTA"] = fv["CD_FCU"].map(nt).fillna(0)
 curl(SETOR + "bairros/shp/BR/BR_bairros_CD2022.zip", "bairros.zip", 10**6); ba = gpd.read_file("zip://bairros.zip").to_crs(M)
 P("favelas", len(fv), "bairros", len(ba), list(ba.columns))
-lista = [l.strip().split(";") for l in open(os.environ.get("GITHUB_WORKSPACE", ".") + "/app/src/main/assets/areas_risco.csv", encoding="utf8") if l[:2] in ("E;", "A;")]
+lista = [l.strip().split(";") for l in open(APP + "areas_risco.csv", encoding="utf8") if l[:2] in ("E;", "A;")]
 usadas = set(); saida = []
 for q in lista:
     ce = gpd.GeoSeries([Point(float(q[2]), float(q[1]))], crs=4326).to_crs(M)[0]; raio = float(q[3]); cir = ce.buffer(raio); alvo = norm(re.sub(r"\(.*", "", q[4])); como = ""
