@@ -353,18 +353,7 @@ object MapLayers {
             style.addSource(VectorSource(SRC_FLOW, TileSet("2.1.0",
                 "https://api.tomtom.com/traffic/map/4/tile/flow/relative/{z}/{x}/{y}.pbf?key=${com.motorota.data.Keys.tomtom}",
             ).apply { minZoom = 6f; maxZoom = 16f }))
-            val level = Expression.toNumber(Expression.get("traffic_level"))
-            below(LineLayer("mr-flow-layer", SRC_FLOW).apply { sourceLayer = "Traffic flow"; minZoom = 9f }.withFilter(
-                Expression.lt(level, Expression.literal(0.7f)),
-            ).withProperties(
-                PropertyFactory.lineColor(Expression.step(level, Expression.color(android.graphics.Color.parseColor("#991B1B")),
-                    Expression.stop(0.2f, Expression.color(android.graphics.Color.parseColor("#E11D1D"))),
-                    Expression.stop(0.45f, Expression.color(android.graphics.Color.parseColor("#F97316"))))),
-                PropertyFactory.lineWidth(Expression.interpolate(Expression.linear(), Expression.zoom(),
-                    Expression.stop(9, 1.2f), Expression.stop(13, 3f), Expression.stop(16, 6f), Expression.stop(19, 13f))),
-                PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
-                PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
-            ))
+            below(flowLayer("mr-flow-layer", 1f))
         }
 
         // Áreas bloqueadas pelo usuário
@@ -453,6 +442,8 @@ object MapLayers {
                 PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
             ).withFilter(selected)
         )
+        // o azul cobre o trânsito da própria rota: um filete por cima mostra onde está lento à frente
+        if (com.motorota.data.Traffic.enabled) below(flowLayer("mr-flow-route", 0.6f))
         below(
             SymbolLayer("mr-route-arrows", SRC_ROUTES).withProperties(
                 PropertyFactory.symbolPlacement(Property.SYMBOL_PLACEMENT_LINE),
@@ -664,8 +655,22 @@ object MapLayers {
 
     private const val EMPTY = "{\"type\":\"FeatureCollection\",\"features\":[]}"
 
+    private fun flowLayer(id: String, scale: Float): LineLayer {
+        val level = Expression.toNumber(Expression.get("traffic_level"))
+        fun cor(hex: String) = Expression.color(android.graphics.Color.parseColor(hex))
+        return LineLayer(id, SRC_FLOW).apply { sourceLayer = "Traffic flow"; minZoom = 9f }.withFilter(
+            Expression.lt(level, Expression.literal(0.7f)),
+        ).withProperties(
+            PropertyFactory.lineColor(Expression.step(level, cor("#991B1B"), Expression.stop(0.2f, cor("#E11D1D")), Expression.stop(0.45f, cor("#F97316")))),
+            PropertyFactory.lineWidth(Expression.interpolate(Expression.linear(), Expression.zoom(),
+                Expression.stop(9, 1.2f * scale), Expression.stop(13, 3f * scale), Expression.stop(16, 6f * scale), Expression.stop(19, 13f * scale))),
+            PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
+            PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
+        )
+    }
+
     fun setTraffic(style: Style, on: Boolean) {
-        style.getLayer("mr-flow-layer")?.setProperties(PropertyFactory.visibility(if (on) Property.VISIBLE else Property.NONE))
+        for (l in listOf("mr-flow-layer", "mr-flow-route")) style.getLayer(l)?.setProperties(PropertyFactory.visibility(if (on) Property.VISIBLE else Property.NONE))
     }
 
     fun updateWaypoints(style: Style, origin: Waypoint?, stops: List<Waypoint>, dest: Waypoint?) {
