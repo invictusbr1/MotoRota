@@ -459,7 +459,8 @@ fv = fav[["CD_FCU", "NM_FCU", "MUN", "geometry"]].dissolve("CD_FCU", aggfunc="fi
 nt = st[st["CD_FCU"].astype(str).str.len() > 5].groupby("CD_FCU")["NOTA"].max(); fv["NOTA"] = fv["CD_FCU"].map(nt).fillna(0)
 curl(SETOR + "bairros/shp/BR/BR_bairros_CD2022.zip", "bairros.zip", 10**6); ba = gpd.read_file("zip://bairros.zip").to_crs(M)
 P("favelas", len(fv), "bairros", len(ba), list(ba.columns))
-lista = [l.strip().split(";") for l in open(APP + "areas_risco.csv", encoding="utf8") if l[:2] in ("E;", "A;")]
+da_pesquisa = {f"{q[2]} ({q[1]})" for q in (l.strip().split(";") for l in open(os.environ.get("GITHUB_WORKSPACE", ".") + "/scripts/risco/pesquisa.csv", encoding="utf8")) if len(q) > 4}
+lista = [q for q in (l.strip().split(";") for l in open(APP + "areas_risco.csv", encoding="utf8") if l[:2] in ("E;", "A;")) if q[4] not in da_pesquisa]
 usadas = set(); saida = []
 for q in lista:
     ce = gpd.GeoSeries([Point(float(q[2]), float(q[1]))], crs=4326).to_crs(M)[0]; raio = float(q[3]); cir = ce.buffer(raio); alvo = norm(re.sub(r"\(.*", "", q[4])); como = ""
@@ -476,8 +477,11 @@ for q in lista:
     if ps: saida.append(dict(nome=q[4], lista=True, aneis=[aneis(p)[0] for p in ll(ps)]))
 novas = []; ends = {"MG": en}
 for q in [l.strip().split(";") for l in open(os.environ.get("GITHUB_WORKSPACE", ".") + "/scripts/risco/pesquisa.csv", encoding="utf8") if l.strip() and l[0] != "#"]:
-    uf, nm, loc, niv, mot = q; k = por_nome[(uf, norm(nm))]; alvo = norm(loc); f_ = fv[(fv["MUN"] == k) & fv["NM_FCU"].map(norm).str.contains(alvo, regex=False)]; b_ = ba[(ba["CD_MUN"].astype(int) == k) & (ba["NM_BAIRRO"].map(norm) == alvo)]
-    if len(f_): geo, como = f_.geometry, "favela " + ", ".join(f_["NM_FCU"].head(5)); usadas |= set(f_["CD_FCU"])
+    uf, nm, loc, niv, mot = q[:5]; k = por_nome[(uf, norm(nm))]; alvos = [norm(z) for z in (q[5].split("|") if len(q) > 5 else [loc])]; alvo = norm(loc)
+    f_ = pd.concat([fv[(fv["MUN"] == k) & fv["NM_FCU"].map(norm).str.contains(z, regex=False)] for z in alvos]).drop_duplicates("CD_FCU")
+    if len(alvos) > 1 and len(f_): f_ = f_[f_.distance(f_.geometry.iloc[0]) < 1800]  # varias vilas do mesmo morro
+    b_ = ba[(ba["CD_MUN"].astype(int) == k) & (ba["NM_BAIRRO"].map(norm) == alvo)]
+    if len(f_): geo, como = f_.geometry, "favela " + ", ".join(f_["NM_FCU"].head(12)); usadas |= set(f_["CD_FCU"])
     elif len(b_): geo, como = b_.geometry, "bairro IBGE"
     else:
         if uf not in ends: ends[uf] = cnefe(UFS[uf], uf)
