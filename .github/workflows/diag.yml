@@ -24,7 +24,10 @@ jobs:
       - name: Rotas do motor (3 modos)
         run: |
           JAR=$(ls brouter/build/libs/*.jar | head -1)
-          python3 scripts/diag/riscos.py > riscos.txt; javac -cp $JAR -d out scripts/diag/RouteBatch.java; python3 scripts/diag/perfis.py
-          for v in v0 v1 v2 v3; do mkdir -p $v p_$v; cp prof/* p_$v/; cp $v.brf p_$v/moto.brf; done
-          printf '%s\n' v0 v1 v2 v3 | xargs -P 4 -I{} java -Xmx3g -cp $JAR:out RouteBatch seg p_{}/moto.brf riscos.txt scripts/diag/rotas.txt {}
-          python3 scripts/diag/variantes.py v0 v1 v2 v3
+          python3 scripts/diag/riscos.py > riscos.txt; mkdir -p antes prof0
+          javac -cp $JAR -d out scripts/diag/RouteBatch.java
+          java -Xmx3g -cp $JAR:out RouteBatch seg prof/moto.brf riscos.txt scripts/diag/rotas.txt saida
+          git fetch -q --depth 1 origin main; git checkout -q FETCH_HEAD -- brouter app/src/main/assets/brouter; cp app/src/main/assets/brouter/* prof0/
+          mv $JAR novo.jar; ./gradlew :brouter:jar -q; JAR0=$(ls brouter/build/libs/*.jar | head -1)
+          java -Xmx3g -cp $JAR0:out RouteBatch seg prof0/moto.brf riscos.txt scripts/diag/rotas.txt antes
+          python3 scripts/diag/saievolta.py antes saida
