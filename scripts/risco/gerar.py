@@ -458,12 +458,15 @@ for uf, n in (("SP", 35), ("MG", 31), ("PR", 41)):
 PISO = {3: 110, 4: 110, 5: 200}; tab = collections.Counter(); feitas = collections.defaultdict(list)
 for k, ix in st.groupby("MUN").groups.items():
     c = cid.get(k)
-    if not c or not (c["nivel"] >= 3 or c["nivel"] == 2 and c["pop"] > 50000 and c["uf"] in ("SP", "MG")): continue
+    if not c: continue
+    # muita morte e pouco roubo (Itaperuna, Lorena, Ubatuba): o indice, que e quase so roubo, chamava de tranquila
+    letal = c["mortes"] >= 8 and c["mortes"] / c["pop"] * 1e5 >= 20
+    if not (c["nivel"] >= 3 or letal or c["nivel"] == 2 and c["pop"] > 50000 and c["uf"] in ("SP", "MG")): continue
     x = st.loc[ix]; antes = x.loc[x["NOTA"] >= 110, "KM2"].sum() / x["KM2"].sum(); alvo = ix
     if c["uf"] in ("SP", "MG"):
         x = x.sort_values("NOTA", ascending=False); ac = (x["NOTA"] * x["KM2"]).cumsum() / max((x["NOTA"] * x["KM2"]).sum(), 1e-9)
-        ok = ac <= (0.5 if c["nivel"] >= 3 else 0.33)
-        if c["nivel"] == 2: ok &= x["NOTA"] >= 60
+        ok = ac <= (0.5 if c["nivel"] >= 3 or letal else 0.33)
+        if c["nivel"] == 2 and not letal: ok &= x["NOTA"] >= 60
         alvo = x.index[ok]
     if not len(alvo): tab[(c["uf"], "sem setor acima do piso")] += 1; continue
     st.loc[alvo, "NOTA"] = st.loc[alvo, "NOTA"].clip(lower=PISO.get(c["nivel"], 110))
@@ -509,12 +512,12 @@ for q in [l.strip().split(";") for l in open(os.environ.get("GITHUB_WORKSPACE", 
     uf, nm, loc, niv, mot = q[:5]; k = por_nome[(uf, norm(nm))]; alvos = [norm(z) for z in (q[5].split("|") if len(q) > 5 else [loc])]; alvo = norm(loc)
     f_ = pd.concat([fv[(fv["MUN"] == k) & fv["NM_FCU"].map(norm).str.contains(z, regex=False)] for z in alvos]).drop_duplicates("CD_FCU")
     if len(alvos) > 1 and len(f_): f_ = f_[f_.distance(f_.geometry.iloc[0]) < 1800]  # varias vilas do mesmo morro
-    b_ = ba[(ba["CD_MUN"].astype(int) == k) & (ba["NM_BAIRRO"].map(norm) == alvo)]
+    b_ = ba[(ba["CD_MUN"].astype(int) == k) & (ba["NM_BAIRRO"].map(norm).isin(alvos + [alvo]))]
     if len(f_): geo, como = f_.geometry, "favela " + ", ".join(f_["NM_FCU"].head(12)); usadas |= set(f_["CD_FCU"])
     elif len(b_): geo, como = b_.geometry, "bairro IBGE"
     else:
         if uf not in ends: ends[uf] = cnefe(UFS[uf], uf)
-        e_ = ends[uf]; e_ = e_[e_["COD_MUNICIPIO"] == k]; x = e_[e_["B"].isin([alvo, "BAIRRO" + alvo, "VILA" + alvo, "MORRODO" + alvo, "JARDIM" + alvo])]; n_ = x.groupby("COD_SETOR").size(); tt_ = e_.groupby("COD_SETOR").size()
+        e_ = ends[uf]; e_ = e_[e_["COD_MUNICIPIO"] == k]; x = e_[e_["B"].isin([p_ + z for z in alvos + [alvo] for p_ in ("", "BAIRRO", "VILA", "MORRODO", "JARDIM", "PARQUE", "COMUNIDADE")])]; n_ = x.groupby("COD_SETOR").size(); tt_ = e_.groupby("COD_SETOR").size()
         ok_ = [z for z in n_.index if n_[z] > tt_[z] * 0.5]; geo = todos[todos["S"].isin(ok_)].geometry; como = f"enderecos {len(x)} setores {len(ok_)}"
     ps = limpa(geo, 40, 4000) if len(geo) else []
     P("  pesquisa", uf, nm, loc, "|", como, "| km2", round(sum(p.area for p in ps) / 1e6, 2))

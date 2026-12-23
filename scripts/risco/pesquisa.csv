@@ -4,7 +4,7 @@ RJ;Teresópolis;Rosário;E;disputa armada do tráfico
 RJ;Teresópolis;Pimentel;A;presença armada do tráfico
 RJ;Volta Redonda;Vila Brasília;E;confrontos entre facções
 RJ;Volta Redonda;Água Limpa;A;crimes ligados a facções
-RJ;Barra Mansa;Vila Ursulino;A;ataque a tiros já registrado
+RJ;Barra Mansa;Vila Ursulino;E;homicídios na guerra de facções
 RJ;Resende;Fazenda da Barra II;A;disputa entre facções;Fazenda da Barra
 RJ;Resende;Paraíso;A;tiroteios já registrados
 RJ;Cabo Frio;Buraco do Boi;A;disputa entre facções
@@ -24,3 +24,58 @@ PR;Curitiba;Vila Nova;A;confrontos do tráfico
 PR;São José dos Pinhais;Jardim Independência;A;disputa entre grupos armados;Independência
 PR;Paranaguá;Porto dos Padres;A;homicídios ligados ao tráfico
 PR;Paranaguá;Jardim Araçá;A;homicídios ligados ao tráfico
+# Segunda rodada (23/12/2026): uma busca por cidade nas principais. 6a coluna = outros nomes para achar o contorno
+RJ;Cabo Frio;Jardim Esperança;E;tiroteios entre facções
+RJ;Cabo Frio;Manoel Corrêa;A;disputa entre facções
+RJ;Cabo Frio;Jacaré;A;tiroteio entre facções
+RJ;Cabo Frio;Unamar;A;confrontos do tráfico
+RJ;São Pedro da Aldeia;Morro do Milagre;A;confronto do tráfico com a PM;Morro dos Milagres|Morro do Milagre|Milagre
+RJ;São Pedro da Aldeia;Ponta do Ambrósio;A;confronto do tráfico com a PM
+RJ;Saquarema;Jaconé;A;confrontos do tráfico com a PM
+RJ;Saquarema;Engenho Grande;A;confronto do tráfico com a PM
+RJ;Arraial do Cabo;Morro da Coca-Cola;E;confrontos com mortes em 2026;Morro da Coca-Cola|Coca-Cola|Morro da Cabocla
+RJ;Armação dos Búzios;José Gonçalves;A;operações contra o tráfico
+RJ;Rio das Ostras;Âncora;E;confrontos e toque de recolher
+RJ;Macaé;Nova Holanda;E;confrontos do tráfico com a PM
+RJ;Macaé;Malvinas;E;confrontos do tráfico com a PM
+RJ;Macaé;Lagomar;A;atuação do tráfico
+RJ;Campos dos Goytacazes;Parque Santa Rosa;E;mortes na disputa entre facções;Parque Santa Rosa|Santa Rosa
+RJ;Campos dos Goytacazes;Parque Prazeres;A;tiroteios entre facções;Parque Prazeres|Parque dos Prazeres
+RJ;Campos dos Goytacazes;Terra Prometida;A;mortes na disputa entre facções;Terra Prometida|Parque Terra Prometida
+RJ;Campos dos Goytacazes;Parque Eldorado;A;mortes na disputa entre facções
+RJ;Itaperuna;Aeroporto;A;homicídios ligados a facções
+RJ;Itaperuna;Matinada;A;homicídios ligados a facções
+RJ;Itaperuna;Fiteiro;A;homicídios ligados a facções
+RJ;Angra dos Reis;Sapinhatuba;E;confrontos entre facções;Sapinhatuba I|Sapinhatuba II|Sapinhatuba
+RJ;Angra dos Reis;Frade;A;ataques entre facções
+RJ;Japeri;Beira Rio;E;confrontos com mortes em 2026;Beira Rio|Beira-Rio
+RJ;Japeri;São Jorge;E;confrontos do tráfico com a PM;São Jorge|Jardim São Jorge
+RJ;Japeri;Ferroviário;A;confrontos do tráfico com a PM;Ferroviário|Vila dos Ferroviários|Jardim Ferroviário
+RJ;Barra Mansa;Jardim América;E;triplo homicídio na guerra de facções
+RJ;Barra Mansa;Vila Independência;A;homicídios ligados a facções
+RJ;Volta Redonda;Três Poços;A;área de disputa do tráfico
+RJ;Magé;Nova Marília;A;confronto com fuzis em 2026
+RJ;Itaboraí;Grande Rio;E;barricadas e confrontos
+RJ;Itaboraí;Visconde;A;barricadas e confronto com a PM;Visconde|Visconde de Itaboraí
+RJ;Itaboraí;Caluge;A;confronto com grupo armado
+RJ;Itaguaí;Chaperó;A;disputa entre milícias
+RJ;Três Rios;Cidade Nova;A;atuação de facção, confronto com a PM
+SP;Cubatão;Vila Esperança;E;confrontos com mortes
+SP;São Vicente;México 70;E;tráfico e ataques a tiros;México 70|México
+SP;Guarujá;Santa Cruz dos Navegantes;A;confronto com mortes;Santa Cruz dos Navegantes|Navegantes
+SP;Caraguatatuba;Olaria;E;tiroteio entre grupos rivais;Olaria|Jardim Olaria
+SP;Caraguatatuba;Tinga;A;homicídios a tiros repetidos
+SP;Rio Claro;Jardim Progresso;A;guerra entre facções
+SP;Rio Claro;Jardim Novo;A;guerra entre facções;Jardim Novo|Jardim Novo I|Jardim Novo II
+MG;Governador Valadares;Carapina;E;tráfico e homicídios;Carapina|Morro do Carapina
+MG;Governador Valadares;Santa Helena;E;tráfico e homicídios
+MG;Ubá;Vila Casal;A;facção ligada a homicídios
+MG;Ubá;Solar;A;facção ligada a homicídios
+MG;Belo Horizonte;Belmonte;E;mortes na disputa entre facções
+MG;Belo Horizonte;Paulo VI;E;mortes na disputa entre facções;Paulo VI|Conjunto Paulo VI
+MG;Juiz de Fora;Marumbi;A;homicídios recorrentes
+MG;Uberlândia;Lagoinha;A;organização armada do tráfico
+MG;Manhuaçu;Baixada;A;homicídios recorrentes
+MG;Ponte Nova;Cidade Nova;A;homicídios recorrentes
+MG;Viçosa;Nova Viçosa;E;homicídios e domínio do tráfico
+MG;Viçosa;Bom Jesus;A;homicídios recorrentes
