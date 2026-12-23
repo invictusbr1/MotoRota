@@ -26,7 +26,9 @@ import androidx.compose.material.icons.rounded.LocalGasStation
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.SatelliteAlt
+import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.Traffic
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material.icons.rounded.ZoomOutMap
@@ -55,6 +57,8 @@ enum class QuickAction(val id: String, val label: String, val inMap: Boolean, va
     PASSEIOS("passeios", "Meus passeios", true, false),
     TEMA("tema", "Tema dia / noite", true, true),
     SATELITE("satelite", "Imagem de satélite", true, true),
+    TRANSITO("transito", "Trânsito nas ruas", true, true),
+    RISCO("risco", "Áreas de risco no mapa", true, true),
     AVISAR("avisar", "Reportar alerta na via", true, true),
     VOZ("voz", "Avisos por voz", true, true),
     ABASTECI("abasteci", "Registrar abastecimento", true, true),
@@ -77,6 +81,8 @@ fun QuickAction.vectorIcon(vm: AppViewModel): ImageVector = when (this) {
     QuickAction.PASSEIOS -> Icons.Rounded.Star
     QuickAction.TEMA -> if (vm.night) Icons.Rounded.LightMode else Icons.Rounded.DarkMode
     QuickAction.SATELITE -> Icons.Rounded.SatelliteAlt
+    QuickAction.TRANSITO -> Icons.Rounded.Traffic
+    QuickAction.RISCO -> Icons.Rounded.Shield
     QuickAction.AVISAR -> Icons.Rounded.WarningAmber
     QuickAction.VOZ -> if (vm.voiceOn) Icons.AutoMirrored.Rounded.VolumeUp else Icons.AutoMirrored.Rounded.VolumeOff
     QuickAction.ABASTECI -> Icons.Rounded.LocalGasStation
@@ -114,7 +120,7 @@ fun PinnedButtons(
             .filter { it.available(nav) && it.id in pinned }
             .take(maxVisible)
             .forEach { a ->
-                val active = a == QuickAction.SATELITE && vm.satellite
+                val active = (a == QuickAction.SATELITE && vm.satellite) || (a == QuickAction.TRANSITO && vm.trafficOn) || (a == QuickAction.RISCO && vm.riskOnMap)
                 RoundButton(
                     onClick = { onAction(a) },
                     highlight = active,
@@ -188,6 +194,8 @@ fun QuickMenuDialog(
                                     )
                                     val sub = when (a) {
                                         QuickAction.VOZ -> if (vm.voiceOn) "Ativado" else "Silenciado"
+                                        QuickAction.TRANSITO -> if (vm.trafficOn) "Amarelo, laranja e vermelho" else "Desligado"
+                                        QuickAction.RISCO -> if (vm.riskOnMap) "Roxo no mapa" else "Escondido (a rota ainda evita)"
                                         QuickAction.SATELITE -> if (vm.satellite) "Ativado" else "Mapa padrão"
                                         QuickAction.TEMA -> if (vm.night) "Modo noturno" else "Modo diurno"
                                         QuickAction.JARVIS -> if (vm.jarvis.wakeOn) "Atende quando você diz \"Jarvis\"" else "Toque para falar"

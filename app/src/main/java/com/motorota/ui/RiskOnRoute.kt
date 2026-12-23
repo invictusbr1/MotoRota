@@ -33,8 +33,8 @@ import androidx.compose.ui.unit.sp
 import com.motorota.data.CityCrossing
 import java.util.Locale
 
-/** verde, verde-claro, amarelo, laranja, vermelho: do nível 1 ao 5 */
-fun riskColor(level: Int) = listOf(Color(0xFF475569), Color(0xFF22C55E), Color(0xFFA3E635), Color(0xFFFACC15), Color(0xFFF97316), Color(0xFFEF4444))[level.coerceIn(0, 5)]
+/** do cinza (nível 1) ao roxo vivo (5): risco é sempre roxo, para não confundir com trânsito */
+fun riskColor(level: Int) = listOf(Color(0xFF475569), Color(0xFF64748B), Color(0xFF8F86B5), Color(0xFFAF7BD6), Color(0xFFCB5AE6), Color(0xFFE935F5))[level.coerceIn(0, 5)]
 
 /** Cidades do caminho: barra com o risco de cada pedaço e a lista (as 3 piores; toque para ver todas). */
 @Composable

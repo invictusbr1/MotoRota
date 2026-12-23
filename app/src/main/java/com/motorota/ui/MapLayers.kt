@@ -29,6 +29,7 @@ import org.maplibre.android.style.layers.RasterLayer
 import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.android.style.sources.RasterSource
+import org.maplibre.android.style.sources.VectorSource
 import org.maplibre.android.style.sources.TileSet
 import org.maplibre.geojson.Feature
 import org.maplibre.geojson.FeatureCollection
@@ -52,6 +53,15 @@ object MapLayers {
     private const val SRC_POIS = "mr-pois"
     private const val SRC_TURN = "mr-turn"
     private const val SRC_SAT = "mr-sat"
+    private const val SRC_AREAS = "mr-areas"
+    private const val SRC_FLOW = "mr-flow"
+
+    /**
+     * Uma cor para cada assunto, sem repetir: ROXO = risco de assalto; amarelo/laranja/vermelho = trânsito;
+     * AZUL = rota. Antes a rodovia perigosa era pintada de vermelho e parecia engarrafamento.
+     */
+    const val RISK_DAY = "#A21CAF"
+    const val RISK_NIGHT = "#E05CF0"
     private const val LAYER_SAT = "mr-sat-layer"
     // Esri World Imagery: foto aérea de alta resolução (dá para ver rua, carro e telhado nas cidades)
     private const val SAT_URL = "https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
@@ -158,7 +168,7 @@ object MapLayers {
 
     private val DAY = MapPalette(
         // ruas brancas com contorno bem marcado sobre fundo cinza: dá para ver as ruas ao redor
-        bg = "#E6EAEF", water = "#A6D5FA", park = "#D6EBD2",
+        bg = "#E9ECF0", water = "#8FC7EE", park = "#CFE0C6",
         minor = "#FFFFFF", minorCase = "#B9C1CB",
         secondary = "#FFFFFF", secondaryCase = "#A3ADB9",
         primary = "#FFF6DC", primaryCase = "#C9A95A",
@@ -166,7 +176,7 @@ object MapLayers {
         text = "#4A5056", halo = "#FFFFFF", building = "#DADFE6", buildingLine = "#CBD2DB",
     )
     private val NIGHT = MapPalette(
-        bg = "#161B22", water = "#0D1620", park = "#16221E",
+        bg = "#171C23", water = "#17466B", park = "#1D3328",
         minor = "#4A5768", minorCase = "#0E1217",
         secondary = "#566578", secondaryCase = "#0E1217",
         primary = "#7A6A45", primaryCase = "#0E1217",
@@ -196,6 +206,11 @@ object MapLayers {
                 layer.maxZoom = 24f
                 continue
             }
+            if (id == "landcover_wood" || id == "landcover_grass") {
+                // a mata: verde fechado e calmo, sem contorno
+                layer.setProperties(PropertyFactory.visibility(Property.VISIBLE), PropertyFactory.fillColor(t.park), PropertyFactory.fillOpacity(0.8f))
+                continue
+            }
             if (HIDE.any { id.contains(it) }) {
                 layer.setProperties(PropertyFactory.visibility(Property.NONE))
                 continue
@@ -205,7 +220,8 @@ object MapLayers {
                     layer.setProperties(PropertyFactory.backgroundColor(t.bg))
                 is FillLayer -> when (id) {
                     "water" -> layer.setProperties(PropertyFactory.fillColor(t.water))
-                    "park" -> layer.setProperties(PropertyFactory.fillColor(t.park), PropertyFactory.fillOpacity(0.65f))
+                    // o estilo original traz uma borda verde-limão em volta de cada parque: some junto
+                    "park" -> layer.setProperties(PropertyFactory.fillColor(t.park), PropertyFactory.fillOutlineColor(t.park), PropertyFactory.fillOpacity(0.7f))
                 }
                 is LineLayer -> {
                     val casing = id.endsWith("_casing")
@@ -229,7 +245,7 @@ object MapLayers {
                     )
                     layer.minZoom = 14.5f
                 } else if (!id.contains("shield")) layer.setProperties(
-                    PropertyFactory.textColor(t.text),
+                    PropertyFactory.textColor(if (id.startsWith("water")) (if (night) "#8CC4EC" else "#1F5F8C") else t.text),
                     PropertyFactory.textHaloColor(t.halo),
                     PropertyFactory.textHaloWidth(1.6f),
                 )
@@ -248,7 +264,11 @@ object MapLayers {
             PropertyFactory.textColor(if (night) "#F3D58A" else "#3A2A00"),
             PropertyFactory.textHaloColor(if (night) "#12161C" else "#FFFFFF"),
         )
+        val risk = if (night) RISK_NIGHT else RISK_DAY
+        for (l in listOf("mr-area-fill", "mr-known-fill", "mr-risk-fill")) style.getLayer(l)?.setProperties(PropertyFactory.fillColor(risk))
+        for (l in listOf("mr-area-line", "mr-known-line", "mr-corridor", "mr-risk-line")) style.getLayer(l)?.setProperties(PropertyFactory.lineColor(risk))
         style.getLayer("mr-known-label")?.setProperties(
+            PropertyFactory.textColor(if (night) "#F3B4FA" else "#701A75"),
             PropertyFactory.textHaloColor(if (night) "#12161C" else "#FFFFFF")
         )
     }
@@ -272,6 +292,7 @@ object MapLayers {
     }
 
     fun setup(style: Style) {
+        style.addSource(GeoJsonSource(SRC_AREAS))
         style.addSource(GeoJsonSource(SRC_RISKS))
         style.addSource(GeoJsonSource(SRC_KNOWN))
         style.addSource(GeoJsonSource(SRC_CORRIDORS))
@@ -305,27 +326,55 @@ object MapLayers {
         val firstRoad = style.layers.firstOrNull {
             it is LineLayer && (it.id.startsWith("tunnel_") || it.id.startsWith("road_"))
         }?.id
-        if (firstRoad != null) style.addLayerBelow(satLayer, firstRoad) else below(satLayer)
+        fun underRoads(l: Layer) { if (firstRoad != null) style.addLayerBelow(l, firstRoad) else below(l) }
+        underRoads(satLayer)
+
+        // Áreas perigosas (assalto + morte violenta): mancha roxa por BAIXO das ruas, mais forte quanto pior.
+        // São 3 contornos um dentro do outro: a transparência se soma.
+        underRoads(
+            FillLayer("mr-area-fill", SRC_AREAS).withProperties(
+                PropertyFactory.fillColor(RISK_DAY),
+                PropertyFactory.fillAntialias(false),
+                PropertyFactory.fillOpacity(Expression.interpolate(Expression.linear(), Expression.zoom(),
+                    Expression.stop(8, 0.17f), Expression.stop(12, 0.13f), Expression.stop(15, 0.08f))),
+            )
+        )
+        underRoads(
+            LineLayer("mr-area-line", SRC_AREAS).withProperties(
+                PropertyFactory.lineColor(RISK_DAY),
+                PropertyFactory.lineWidth(1.1f),
+                PropertyFactory.lineOpacity(0.5f),
+            ).apply { minZoom = 10f }
+        )
+
+        // Trânsito ao vivo (TomTom): só pinta a rua onde está lento. Livre não pinta nada (o verde virava poluição)
+        // e não usa amarelo, que é a cor das rodovias do mapa. traffic_level = velocidade agora / velocidade livre.
+        if (com.motorota.data.Traffic.enabled) {
+            style.addSource(VectorSource(SRC_FLOW, TileSet("2.1.0",
+                "https://api.tomtom.com/traffic/map/4/tile/flow/relative/{z}/{x}/{y}.pbf?key=${com.motorota.data.Keys.tomtom}",
+            ).apply { minZoom = 6f; maxZoom = 16f }))
+            below(flowLayer("mr-flow-layer", 1f))
+        }
 
         // Áreas bloqueadas pelo usuário
         below(
             FillLayer("mr-risk-fill", SRC_RISKS).withProperties(
-                PropertyFactory.fillColor("#E53935"),
-                PropertyFactory.fillOpacity(0.24f),
+                PropertyFactory.fillColor(RISK_DAY),
+                PropertyFactory.fillOpacity(0.30f),
             )
         )
         below(
             LineLayer("mr-risk-line", SRC_RISKS).withProperties(
-                PropertyFactory.lineColor("#EF5350"),
-                PropertyFactory.lineWidth(2f),
+                PropertyFactory.lineColor(RISK_DAY),
+                PropertyFactory.lineWidth(3f),
             )
         )
 
         // Corredores de atenção: realce discreto sob a rodovia (sem poluir o mapa)
         below(
             LineLayer("mr-corridor", SRC_CORRIDORS).withProperties(
-                PropertyFactory.lineColor("#D32F2F"),
-                PropertyFactory.lineOpacity(0.18f),
+                PropertyFactory.lineColor(RISK_DAY),
+                PropertyFactory.lineOpacity(0.35f),
                 PropertyFactory.lineWidth(
                     Expression.interpolate(
                         Expression.linear(), Expression.zoom(),
@@ -336,19 +385,18 @@ object MapLayers {
             ).apply { minZoom = 9.5f }
         )
 
-        // Áreas de risco conhecidas: sutis no mapa, rótulos apenas em zoom próximo sem sobrepor ruas
-        below(
+        // Favelas: contorno real, cheio (sob as ruas, para não sujar o trânsito) e bem marcado; nome só de perto
+        underRoads(
             FillLayer("mr-known-fill", SRC_KNOWN).withProperties(
-                PropertyFactory.fillColor(Expression.get("cor")),
-                PropertyFactory.fillOpacity(0.11f),
+                PropertyFactory.fillColor(RISK_DAY),
+                PropertyFactory.fillOpacity(0.42f),
             ).apply { minZoom = 10f }
         )
         below(
             LineLayer("mr-known-line", SRC_KNOWN).withProperties(
-                PropertyFactory.lineColor(Expression.get("cor")),
-                PropertyFactory.lineWidth(1.2f),
-                PropertyFactory.lineDasharray(arrayOf(3f, 2f)),
-                PropertyFactory.lineOpacity(0.55f),
+                PropertyFactory.lineColor(RISK_DAY),
+                PropertyFactory.lineWidth(Expression.interpolate(Expression.linear(), Expression.zoom(), Expression.stop(11, 0.8f), Expression.stop(15, 2.2f))),
+                PropertyFactory.lineOpacity(0.9f),
             ).apply { minZoom = 10.5f }
         )
         style.addLayer(
@@ -356,7 +404,8 @@ object MapLayers {
                 PropertyFactory.textField(Expression.get("nome")),
                 PropertyFactory.textFont(arrayOf("Noto Sans Bold")),
                 PropertyFactory.textSize(11f),
-                PropertyFactory.textColor(Expression.get("cor")),
+                PropertyFactory.textColor("#701A75"),
+                PropertyFactory.textMaxWidth(8f),
                 PropertyFactory.textHaloColor("#FFFFFF"),
                 PropertyFactory.textHaloWidth(1.5f),
                 PropertyFactory.symbolPlacement(Property.SYMBOL_PLACEMENT_POINT),
@@ -393,6 +442,8 @@ object MapLayers {
                 PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
             ).withFilter(selected)
         )
+        // o azul cobre o trânsito da própria rota: um filete por cima mostra onde está lento à frente
+        if (com.motorota.data.Traffic.enabled) below(flowLayer("mr-flow-route", 0.6f))
         below(
             SymbolLayer("mr-route-arrows", SRC_ROUTES).withProperties(
                 PropertyFactory.symbolPlacement(Property.SYMBOL_PLACEMENT_LINE),
@@ -586,18 +637,40 @@ object MapLayers {
         src.setGeoJson(FeatureCollection.fromFeatures(feats))
     }
 
-    fun updateKnownRisks(style: Style, list: List<KnownRisk>) {
+    /** Favelas com o contorno real. Onde só se conhece o centro, o aviso é por voz: desenhar um círculo enganava. */
+    fun updateKnownRisks(style: Style, list: List<KnownRisk>, shapes: List<com.motorota.data.RiskShape>, areasJson: String) {
+        style.getSourceAs<GeoJsonSource>(SRC_AREAS)?.setGeoJson(areasJson.ifEmpty { EMPTY })
         val src = style.getSourceAs<GeoJsonSource>(SRC_KNOWN) ?: return
         val feats = ArrayList<Feature>()
-        for (k in list) {
-            val cor = if (k.avoid) "#D32F2F" else "#EF6C00"
-            feats.add(Feature.fromGeometry(circle(k.point, k.radiusM.toDouble())).apply { addStringProperty("cor", cor) })
-            feats.add(Feature.fromGeometry(Point.fromLngLat(k.point.lon, k.point.lat)).apply {
-                addStringProperty("cor", cor)
-                addStringProperty("nome", k.name.substringBefore(" ("))
-            })
+        fun add(name: String, rings: List<List<GeoPoint>>) {
+            for (r in rings) feats.add(Feature.fromGeometry(Polygon.fromLngLats(listOf(r.map { Point.fromLngLat(it.lon, it.lat) }))))
+            val big = rings.maxByOrNull { it.size } ?: return
+            feats.add(Feature.fromGeometry(Point.fromLngLat(big.sumOf { it.lon } / big.size, big.sumOf { it.lat } / big.size))
+                .apply { addStringProperty("nome", name) })
         }
+        for (k in list) add(k.name.substringBefore(" ("), k.shape)
+        for (x in shapes) add(x.name, x.rings)
         src.setGeoJson(FeatureCollection.fromFeatures(feats))
+    }
+
+    private const val EMPTY = "{\"type\":\"FeatureCollection\",\"features\":[]}"
+
+    private fun flowLayer(id: String, scale: Float): LineLayer {
+        val level = Expression.toNumber(Expression.get("traffic_level"))
+        fun cor(hex: String) = Expression.color(android.graphics.Color.parseColor(hex))
+        return LineLayer(id, SRC_FLOW).apply { sourceLayer = "Traffic flow"; minZoom = 9f }.withFilter(
+            Expression.lt(level, Expression.literal(0.7f)),
+        ).withProperties(
+            PropertyFactory.lineColor(Expression.step(level, cor("#991B1B"), Expression.stop(0.2f, cor("#E11D1D")), Expression.stop(0.45f, cor("#F97316")))),
+            PropertyFactory.lineWidth(Expression.interpolate(Expression.linear(), Expression.zoom(),
+                Expression.stop(9, 1.2f * scale), Expression.stop(13, 3f * scale), Expression.stop(16, 6f * scale), Expression.stop(19, 13f * scale))),
+            PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
+            PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
+        )
+    }
+
+    fun setTraffic(style: Style, on: Boolean) {
+        for (l in listOf("mr-flow-layer", "mr-flow-route")) style.getLayer(l)?.setProperties(PropertyFactory.visibility(if (on) Property.VISIBLE else Property.NONE))
     }
 
     fun updateWaypoints(style: Style, origin: Waypoint?, stops: List<Waypoint>, dest: Waypoint?) {

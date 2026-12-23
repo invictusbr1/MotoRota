@@ -2,7 +2,7 @@ name: Mapa de risco das cidades
 on:
   workflow_dispatch:
   push:
-    branches: [risco]
+    branches: [risco, contorno]
     paths: ['scripts/risco/gerar.py']
 permissions:
   contents: write
@@ -16,7 +16,7 @@ jobs:
         with: { path: /tmp/t, key: "risco-${{ github.run_id }}", restore-keys: risco- }
       - run: |
           sudo apt-get install -y -q poppler-utils unar >/dev/null
-          pip install -q python-calamine geopandas rasterio pyogrio pyproj
+          pip install -q scipy python-calamine geopandas rasterio pyogrio pyproj
           mkdir -p /tmp/t && cd /tmp/t && python3 $GITHUB_WORKSPACE/scripts/risco/gerar.py /tmp/risco
       - uses: actions/cache/save@v4
         if: always()

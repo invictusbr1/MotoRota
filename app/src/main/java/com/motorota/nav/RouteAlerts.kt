@@ -90,12 +90,14 @@ object RouteAlerts {
         }
         // areas de risco conhecidas que a rota atravessa (ex.: via expressa ao lado de uma comunidade)
         for (k in known) {
-            val posM = firstInside(route, k.point, k.radiusM.toDouble()) ?: continue
+            val at = route.points.indexOfFirst { k.near(it) && k.contains(it) }
+            if (at < 0) continue
+            val posM = route.cumDist[at]
             val curto = k.name.substringBefore(" (")
             out.add(
                 AlongAlert(
                     key = "kr-${k.name}",
-                    // avisa um pouco antes de entrar no circulo
+                    // avisa um pouco antes de entrar na area
                     posM = (posM - 150).coerceAtLeast(10.0),
                     emoji = if (k.avoid) "🚨" else "⚠️",
                     title = (if (k.avoid) "Área de risco · " else "Atenção · ") + curto,

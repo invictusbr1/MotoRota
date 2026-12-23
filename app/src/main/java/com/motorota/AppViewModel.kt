@@ -175,6 +175,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     var satellite by mutableStateOf(prefs.getBoolean("satelite", false)); private set
+    /** só o DESENHO do risco no mapa; a rota continua evitando (isso se desliga em Ajustes) */
+    var riskOnMap by mutableStateOf(prefs.getBoolean("risco_mapa", true)); private set
+    fun toggleRiskOnMap() {
+        riskOnMap = !riskOnMap
+        prefs.edit().putBoolean("risco_mapa", riskOnMap).apply()
+    }
+
+    /** trânsito ao vivo pintado nas ruas */
+    var trafficOn by mutableStateOf(prefs.getBoolean("transito_mapa", true)); private set
+    fun toggleTraffic() {
+        trafficOn = !trafficOn
+        prefs.edit().putBoolean("transito_mapa", trafficOn).apply()
+    }
+
     fun toggleSatellite() {
         satellite = !satellite
         prefs.edit().putBoolean("satelite", satellite).apply()

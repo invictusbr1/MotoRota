@@ -75,4 +75,36 @@ class RiskGridTest {
         assertEquals("Atenção, em 450 metros: área com muitos assaltos em X. Evite parar.", nav.alertSpeech(a, 460.0, 10f))
         assertNull("recalculou: nao repete", com.motorota.nav.Navigator(nav.route, nav).alertSpeech(a, 460.0, 10f))
     }
+
+    /** O que aparece roxo no mapa: áreas do Rio e da Baixada que todo motociclista conhece. */
+    @Test fun contornoMarcaOsLugaresPerigosos() {
+        val area = Regex("\"n\":(\\d).*?\"coordinates\":\\[\\[(.*?)\\]\\]").findAll(File(dir, "risco_areas.json").readText()).map { m ->
+            m.groupValues[1].toInt() to Regex("(-[0-9.]+),(-[0-9.]+)").findAll(m.groupValues[2].substringBefore("]],[[")).map { GeoPoint(it.groupValues[2].toDouble(), it.groupValues[1].toDouble()) }.toList()
+        }.toList()
+        fun nivel(la: Double, lo: Double) = area.filter { KnownRisk.inside(GeoPoint(la, lo), it.second) }.maxOfOrNull { it.first } ?: 0
+        assertEquals("Costa Barros", 3, nivel(-22.8218, -43.3703))
+        assertEquals("Madureira", 3, nivel(-22.8737, -43.3380))
+        assertTrue("Belford Roxo", nivel(-22.7640, -43.3990) >= 2)
+        assertEquals("Teresópolis", 0, nivel(-22.412, -42.966))
+        assertEquals("Icaraí", 0, nivel(-22.906, -43.105))
+    }
+
+    /** cada ponto do arquivo é [lon, lat] e o contorno fica perto do centro anotado em areas_risco.csv */
+    @Test fun contornosBatemComAsAreasConhecidas() {
+        val txt = File(dir, "risco_contornos.json").readText()
+        val linhas = File(dir, "areas_risco.csv").readLines().filter { it.startsWith("E;") || it.startsWith("A;") }.map { it.split(";") }
+        for (c in linhas) {
+            val ini = txt.indexOf("\"nome\":\"${c[4]}\""); assertTrue("sem contorno: ${c[4]}", ini >= 0)
+            val p = Regex("\\[(-?[0-9.]+),(-?[0-9.]+)\\]").find(txt, ini)!!
+            val d = GeoPoint(p.groupValues[2].toDouble(), p.groupValues[1].toDouble()).distanceTo(GeoPoint(c[1].toDouble(), c[2].toDouble()))
+            assertTrue("${c[4]} a ${d.toInt()} m", d < 5000)
+        }
+    }
+
+    @Test fun contornoDeAreaConhecida() {
+        val quadrado = listOf(-22.80 to -43.30, -22.80 to -43.29, -22.79 to -43.29, -22.79 to -43.30).map { GeoPoint(it.first, it.second) }
+        val k = KnownRisk(true, GeoPoint(-22.795, -43.295), 300, "x", "y", "z", listOf(quadrado))
+        assertTrue(k.near(GeoPoint(-22.7999, -43.2999)) && k.contains(GeoPoint(-22.7999, -43.2999))) // canto: fora do círculo, dentro do contorno
+        assertFalse(k.contains(GeoPoint(-22.7999, -43.3001)))
+    }
 }
