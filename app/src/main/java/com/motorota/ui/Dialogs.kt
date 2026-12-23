@@ -950,7 +950,8 @@ fun SettingsCards(vm: AppViewModel, withMic: (() -> Unit) -> Unit = { it() }, se
                     Text(
                         "Desvia de ruas internas em ${n.count { it.avoid }} áreas críticas, monitora " +
                             "${Corridors.all.size} corredores expressos e prioriza contornos rodoviários seguros " +
-                            "(com peso reforçado à noite e fins de semana).",
+                            "(com peso reforçado à noite e fins de semana). Índice de assalto e violência de ${com.motorota.data.RiskMap.grid?.cities?.size ?: 0} cidades " +
+                            "de RJ, SP, MG e PR, com dados oficiais de 12 meses (no Paraná, estimativa por região, de 2025).",
                         color = TextDim,
                         fontSize = 12.5.sp,
                         lineHeight = 17.sp,

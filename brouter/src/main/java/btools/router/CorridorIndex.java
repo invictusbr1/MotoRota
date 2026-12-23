@@ -121,6 +121,16 @@ public final class CorridorIndex {
     }
   }
 
+  /** um quadrado da grade (0,01 grau) de risco alto (mapa de assaltos). So as RUAS pagam (risk_area_factor):
+   *  se a rodovia tambem pagasse, a rota fugia dela por ruas de bairro (medido: Rio-Teresopolis ia de 0,7 para 8 km de rua) */
+  public void addCell(double lat, double lon, double weight) {
+    if (frozen) throw new IllegalStateException("indice ja montado");
+    if (weight <= 0) return;
+    grow(lat - REGION_CELL_DEG, lon - REGION_CELL_DEG);
+    grow(lat + REGION_CELL_DEG, lon + REGION_CELL_DEG);
+    buildRegion.merge(key(rcell(lat), rcell(lon)), weight, Math::max);
+  }
+
   private void grow(double lat, double lon) {
     minLat = Math.min(minLat, lat);
     maxLat = Math.max(maxLat, lat);

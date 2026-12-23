@@ -29,6 +29,7 @@ object RouteAlerts {
         live: List<com.motorota.data.LiveIncident> = emptyList(),
         known: List<com.motorota.data.KnownRisk> = emptyList(),
         corridorHits: List<com.motorota.data.CorridorHit> = emptyList(),
+        riskEntries: List<Pair<Double, com.motorota.data.CityRisk>> = emptyList(),
     ): List<AlongAlert> {
         val pts = route.points
         if (pts.size < 2) return emptyList()
@@ -99,6 +100,18 @@ object RouteAlerts {
                     emoji = if (k.avoid) "🚨" else "⚠️",
                     title = (if (k.avoid) "Área de risco · " else "Atenção · ") + curto,
                     speech = if (k.avoid) "área de risco à frente, $curto. Evite parar." else "atenção, ${k.reason}. Evite parar.",
+                )
+            )
+        }
+        // entrada em área de risco muito alto, pelo mapa de assaltos (uma vez por cidade)
+        for ((posM, c) in riskEntries) {
+            out.add(
+                AlongAlert(
+                    key = "rc-${c.name}",
+                    posM = (posM - 200).coerceAtLeast(10.0),
+                    emoji = "🚨",
+                    title = "Risco muito alto · ${c.name}",
+                    speech = "área com muitos assaltos em ${c.name}. Evite parar.",
                 )
             )
         }

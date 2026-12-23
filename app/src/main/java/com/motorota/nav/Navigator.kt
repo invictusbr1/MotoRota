@@ -30,12 +30,17 @@ data class NavState(
  * Acompanha a posição do GPS ao longo da rota: qual a próxima manobra,
  * quanto falta e se saímos da rota.
  */
-class Navigator(val route: RouteResult) {
+class Navigator(val route: RouteResult, before: Navigator? = null) {
     private var idx = 0
     private var segT = 0.0
     private var hasSnapped = false
     private val announced = HashMap<Int, Int>() // hint index -> último nível anunciado
     private val alertLevels = HashMap<String, Int>()
+
+    init {
+        // recalculou a rota: a área de risco já avisada não é avisada de novo
+        before?.alertLevels?.filterKeys { it.startsWith("rc-") || it.startsWith("kr-") }?.let { alertLevels.putAll(it) }
+    }
 
     fun update(p: GeoPoint): NavState {
         val pts = route.points
@@ -177,7 +182,8 @@ class Navigator(val route: RouteResult) {
         if (level <= last) return null
         alertLevels[alert.key] = level
         return if (level == 2) "Radar agora." + (if (alert.limitKmh > 0) " Limite ${alert.limitKmh}." else "")
-        else "Atenção: ${alert.speech} em ${spokenDistance(distM)}."
+        // a distância vem antes: no fim, "Evite parar" virava "Evite parar em 500 metros"
+        else "Atenção, em ${spokenDistance(distM)}: ${alert.speech.removePrefix("atenção, ").trimEnd('.')}."
     }
 
     fun limitAt(alongM: Double): Int? =

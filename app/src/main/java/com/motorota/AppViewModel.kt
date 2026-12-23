@@ -50,6 +50,8 @@ import com.motorota.data.Traffic
 import com.motorota.data.TripStore
 import com.motorota.data.UpdateInfo
 import com.motorota.data.Updater
+import com.motorota.data.RiskGrid
+import com.motorota.data.RiskMap
 import com.motorota.data.UrbanZone
 import com.motorota.data.Weather
 import com.motorota.nav.AlongAlert
@@ -496,6 +498,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(Dispatchers.IO) {
             runCatching { KnownRisks.load(app) }.onFailure { Log.w("MotoRota", "areas de risco: $it") }
             runCatching { Corridors.load(app) }.onFailure { Log.w("MotoRota", "trechos perigosos: $it") }
+            runCatching { RiskMap.load(app) }.onFailure { Log.w("MotoRota", "mapa de risco: $it") }
             riskDataReady.complete(Unit)
             withContext(Dispatchers.Main) { knownRisksVersion++ }
             radarStore.load()
@@ -1052,7 +1055,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 if (gen != generation || !navigating) return@launch
                 routes = mapOf(m to r)
                 routeErrors = emptyMap()
-                navigator = Navigator(r)
+                navigator = Navigator(r, navigator)
                 offRouteCount = 0
                 checkTraffic(r, generation)
                 refreshAlertsAsync(r)
@@ -1320,7 +1323,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun alertsOn(r: RouteResult) =
-        RouteAlerts.compute(r, radarStore, hazards, liveIncidents, known(), corridorHits(r))
+        RouteAlerts.compute(r, radarStore, hazards, liveIncidents, known(), corridorHits(r), if (knownRisksOn) RiskMap.grid?.entries(r).orEmpty() else emptyList())
 
     // ---------- Mapas Offline ----------
     var downloadProgress by mutableStateOf(MapDownloader.Progress(0, 0, 0, 0)); private set
@@ -1992,6 +1995,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 "em volta do piloto. Use se ele quiser mais detalhe que o painel ou se não houver rota.",
         ) { _ -> jarvisTraffic() },
         Tool(
+            "risco_da_cidade",
+            "Índice oficial de assalto e violência de uma cidade ou, sem o nome, do caminho à frente e de onde o piloto está. " +
+                "Obrigatória para \"é perigoso?\", \"tem muito assalto?\": não responda perigo de cabeça.",
+            mapOf("cidade" to ("STRING" to "só se o piloto DISSER o nome de uma cidade; para o caminho ou o lugar atual, não envie")),
+        ) { a -> jarvisRisk(a.optString("cidade")) },
+        Tool(
             "noticias",
             "Manchetes dos últimos dias sobre um assunto: jogo, resultado, notícia, preço, evento.",
             mapOf("assunto" to ("STRING" to "poucas palavras, ex.: resultado jogo Flamengo")),
@@ -2289,6 +2298,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val transito = if (r == null) emptyList() else Traffic.describe(r, if (navigating) st?.alongM ?: 0.0 else 0.0, liveIncidents)
         if (transito.isNotEmpty()) sb.append("Trânsito na rota: ${transito.take(4).joinToString("; ")}. ")
         else trafficStatus?.let { sb.append("Trânsito: $it. ") }
+        // sempre no painel: quando dependia de ele consultar, o Jarvis chegou a inventar que o caminho era tranquilo
+        val grid = RiskMap.grid
+        val risky = currentRoute ?: navigator?.route
+        if (grid != null && risky != null && knownRisksOn) {
+            val names = grid.entries(risky, if (navigating) navState?.alongM ?: 0.0 else 0.0).map { it.second.name }
+            sb.append(if (names.isEmpty()) "Assalto na rota à frente: nenhuma área de risco muito alto no mapa (só RJ, SP, MG e PR). "
+                else "Assalto na rota à frente: risco MUITO ALTO em ${names.take(5).joinToString(", ")}. ")
+        }
         routeWeather?.rainText?.let { sb.append("Clima: $it. ") }
         routeWeather?.sunsetText?.let { sb.append("$it. ") }
         fuelLeftKm?.let { sb.append("Autonomia estimada do tanque: $it km. ") }
@@ -2316,6 +2333,27 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         } catch (e: Exception) {
             "Não consegui consultar o trânsito agora (${shortReason(e)})."
         }
+    }
+
+    private suspend fun jarvisRisk(name: String): String {
+        val g = RiskMap.grid ?: return "O mapa de risco não carregou."
+        fun say(c: com.motorota.data.CityRisk) = "${c.name} (${c.uf}): risco ${c.levelText}, ${c.robberies} roubos em 12 meses" +
+            (c.vehicles?.let { ", $it de veículo" } ?: "") + (if (c.estimated) " (estimativa pela região)" else "")
+        if (name.isNotBlank()) return g.find(name)?.let {
+                // "Vitória" acha União da Vitória: quem ouve precisa saber que não é o nome exato
+                (if (RiskGrid.norm(it.name) == RiskGrid.norm(name)) "" else "Não tenho \"$name\" com esse nome exato; a mais parecida é ") + say(it) + "."
+            }
+            ?: "Não tenho $name. Por enquanto o mapa cobre Rio de Janeiro, São Paulo, Minas e Paraná."
+        val route = routeNow()
+        val here = withContext(Dispatchers.Main) { myLocation }
+        val sb = StringBuilder()
+        here?.let { g.city(it)?.let { c -> sb.append("Aqui: ${say(c)}; neste ponto o risco é ${com.motorota.data.CityRisk.LEVELS[g.level(here)]}. ") } }
+        route?.let { (r, from) ->
+            val ahead = g.entries(r, from)
+            sb.append(if (ahead.isEmpty()) "No caminho à frente não há área de risco muito alto." else
+                "À frente, risco muito alto em: " + ahead.joinToString("; ") { it.second.name + if (it.first - from < 400) ", já aqui" else ", a ${formatDistance(it.first - from)}" } + ".")
+        }
+        return sb.toString().ifBlank { "Estou sem GPS ou fora da área mapeada (Rio, São Paulo, Minas e Paraná)." }
     }
 
     private suspend fun jarvisSearch(q: String): String {

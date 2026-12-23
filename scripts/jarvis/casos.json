@@ -43,5 +43,8 @@
 {"g": "extra", "p": "[seguimento] pode ser", "antes": [{"role": "user", "content": "[às 14:20] tô com fome"}, {"role": "assistant", "content": "Tem a Lanchonete da Serra a 2,9 quilômetros, na beira da rota. Quer parar?"}], "faz": "adicionar_parada\\(.*Lanchonete"},
 {"g": "lugar", "p": "[chamado] traçar rota pra distribuidora alta lá em duque de caxias (também ouvi: traçar rota pra distribuidora sabenalto lá em duque de caxias)", "faz": "navegar_para\\(.*[Ss]abenauto"},
 {"g": "lugar", "p": "[chamado] me leva na sabenalto da chevrolet lá em caxias", "faz": "navegar_para\\(.*[Ss]aben"},
-{"g": "lugar", "p": "[chamado] bora pra oficina do Tião em Saracuruna", "cena": "duvida", "faz": "navegar_para\\(.*Ti", "diz": "Tião Motos|Auto Center"}
+{"g": "lugar", "p": "[chamado] bora pra oficina do Tião em Saracuruna", "cena": "duvida", "faz": "navegar_para\\(.*Ti", "diz": "Tião Motos|Auto Center"},
+{"g": "risco", "p": "[chamado] caxias é muito perigoso?", "diz": "alto|perigos|7.?139|sete mil"},
+{"g": "risco", "p": "[chamado] esse caminho aqui tem muito assalto?", "diz": "alto|tem sim|bastante|perigos", "naodiz": "tranquil|não é tão"},
+{"g": "risco", "p": "[chamado] tem trânsito aí na frente?", "naofaz": "risco_da_cidade", "diz": "3,2|três|BR-040|Washington"}
 ]

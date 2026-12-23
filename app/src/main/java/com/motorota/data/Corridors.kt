@@ -50,13 +50,19 @@ object Corridors {
 
     private const val METRO_WEIGHT = 1.0
     private const val DENSE_WEIGHT = 4.0
+    /** custo por metro de cada nível do mapa de risco (4 alto, 5 muito alto) nas RUAS; via expressa quase não paga.
+     *  O 5 vale o mesmo que a região metropolitana marcada à mão: com o dobro, o modo Segura ia do Rio a Teresópolis por 178 km. */
+    private val CELL_WEIGHT = doubleArrayOf(0.0, 0.0, 0.0, 0.0, 0.5, 1.0)
     private const val HALF_WIDTH_M = 35.0
 
     fun load(ctx: Context) {
-        val arr = JSONArray(ctx.assets.open("trechos_risco.json").bufferedReader().use { it.readText() })
+        // trechos_risco: escolhidos à mão; risco_rodovias: gerado dos assaltos registrados (scripts/risco/gerar.py)
+        val objs = listOf("trechos_risco.json", "risco_rodovias.json").flatMap { f ->
+            val arr = JSONArray(ctx.assets.open(f).bufferedReader().use { it.readText() })
+            (0 until arr.length()).map { arr.getJSONObject(it) }
+        }
         val out = ArrayList<Corridor>()
-        for (i in 0 until arr.length()) {
-            val o = arr.getJSONObject(i)
+        for (o in objs) {
             val ls = o.getJSONArray("linhas")
             val lines = (0 until ls.length()).mapNotNull { j ->
                 val l = ls.getJSONArray(j)
@@ -106,6 +112,7 @@ object Corridors {
         list: List<Corridor>,
         modeFactor: Double,
         zoneList: List<UrbanZone> = emptyList(),
+        hotCells: List<Pair<GeoPoint, Int>> = emptyList(),
         now: LocalDateTime = LocalDateTime.now(),
     ): btools.router.CorridorIndex {
         val ix = btools.router.CorridorIndex(HALF_WIDTH_M)
@@ -114,6 +121,7 @@ object Corridors {
             val w = (if (z.dense) DENSE_WEIGHT * time else METRO_WEIGHT) * modeFactor
             ix.addArea(z.point.lat, z.point.lon, z.radiusM, w, z.dense)
         }
+        for ((p, level) in hotCells) ix.addCell(p.lat, p.lon, CELL_WEIGHT[level] * modeFactor)
         for (c in list) {
             val w = c.weight * modeFactor * (if (c.worseAtNight) time else 1.0)
             val wr = c.regionWeight * modeFactor * (if (c.worseAtNight) time else 1.0)

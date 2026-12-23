@@ -1,0 +1,28 @@
+name: Mapa de risco das cidades
+on:
+  workflow_dispatch:
+  push:
+    branches: [risco]
+    paths: ['scripts/risco/gerar.py']
+permissions:
+  contents: write
+jobs:
+  gerar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache/restore@v4
+        with: { path: /tmp/t, key: "risco-${{ github.run_id }}", restore-keys: risco- }
+      - run: |
+          sudo apt-get install -y -q poppler-utils unar >/dev/null
+          pip install -q python-calamine geopandas rasterio pyogrio pyproj
+          mkdir -p /tmp/t && cd /tmp/t && python3 $GITHUB_WORKSPACE/scripts/risco/gerar.py /tmp/risco
+      - uses: actions/cache/save@v4
+        if: always()
+        with: { path: /tmp/t, key: "risco-${{ github.run_id }}" }
+      - name: Guarda no ramo "risco-dados"
+        if: always()
+        run: |
+          cd /tmp/risco && git init -q -b d && git config user.name bot && git config user.email bot@users.noreply.github.com
+          git add -A && git commit -qm "dados de risco" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" d:risco-dados

@@ -44,6 +44,7 @@ if [ "$TELAS" = nav ]; then # so a navegacao: dirige pela rota e fotografa as bi
   if [ "$DEST" = petropolis ]; then t "Para onde"; sh input text "Petropolis"; sleep 8; sh input keyevent 4; sleep 1; t "Petrópolis"
   else t "Para onde"; sh input text "barra%sda%stijuca"; sleep 8; sh input keyevent 4; sleep 1; t "Barra da Tijuca"; fi
   for i in $(seq 1 60); do sleep 3; dump | grep -q 'INICIAR' && break; done; foto 40_rota 8
+  sh input swipe 540 2000 540 1500 400; foto 41_risco 2; t "Ver as"; foto 42_cidades 2; sh input swipe 540 1500 540 2100 300
   t "INICIAR"; sleep 10; [ "$DEST" = petropolis ] && t "Tema"; sh run-as $P cat files/rota.txt > $S/rota.txt
   grep "^H" $S/rota.txt | sed 's/^/BUSCA /'
   python3 scripts/telas/dirige.py $S; fim

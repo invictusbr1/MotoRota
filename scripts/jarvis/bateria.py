@@ -35,6 +35,7 @@ TRANSITO = "Na rota: 1) trânsito parado a 3,2 km daqui, por 2,1 km, atraso de 9
 NAV_NOVO = NAV + "Trânsito: " + TRANSITO + " Clima: sem chuva até a chegada. Pôr do sol às 18:36. Autonomia estimada do tanque: 210 km. "
 LIVRE = "Velocidade atual: 0 km/h. Nenhuma rota ativa. Autonomia estimada do tanque: 210 km. "
 COMIDA = "2 no caminho: Lanchonete da Serra a 2,9 km daqui, na beira da rota; Churrascaria Pampa a 9 km daqui, sai 200 m da rota."
+NAV_NOVO += " Assalto na rota à frente: risco MUITO ALTO em Duque de Caxias, Rio de Janeiro. "
 def fake(cena, novo):
     st = (NAV_NOVO if novo else NAV_VELHO) if cena == "nav" else LIVRE
     return {"situacao_da_viagem": st, "transito": TRANSITO if cena == "nav" else "Perto de você: trânsito parado a 2,4 km, por 1,3 km, atraso de 6 min, na Avenida Presidente Kennedy.",
@@ -47,6 +48,7 @@ def fake(cena, novo):
         "mensagens_recebidas": "2 mensagens novas: Beto e Júlia.", "musica": "Tocando.", "volume": "Volume em 30%.", "parar_navegacao": "Navegação encerrada.",
         "ligar": 'PERGUNTE ao piloto, curto: "Ligo para Beto pelo chip, pelo WhatsApp ou pelo MotoRota?" Quando ele responder, chame ligar de novo com o meio.',
         "mandar_recado": "Recado enviado para Beto.", "enviar_whatsapp": "Mensagem enviada.", "salvar_lugar": "Guardei aqui.", "marcar_radar": "Radar marcado aqui.", "avisos_de_voz": "Avisos de voz desligados.",
+        "risco_da_cidade": "Duque de Caxias (RJ): risco muito alto, 7139 roubos em 12 meses, 2826 de veículo. À frente, risco muito alto em: Duque de Caxias, já aqui.",
         "noticias": "Flamengo vence o Palmeiras por 2 a 1 e assume a liderança (ge, há 14 horas); Técnico do Flamengo elogia o time (O Globo, há 12 horas)",
         "onde_esta": "Beto está a 1,8 km de você, a 60 km/h.", "chamar_piloto": "Chamando Beto."}
 def prompt(cena, novo):

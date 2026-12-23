@@ -123,7 +123,7 @@ class RouteEngine(private val ctx: Context) {
                 Mode.RAPIDA -> 0.0
             }
             if ((corridors.isNotEmpty() || zones.isNotEmpty()) && corridorScale != null && modeFactor > 0) {
-                rc.corridors = com.motorota.data.Corridors.index(corridors, modeFactor * corridorScale, zones)
+                rc.corridors = com.motorota.data.Corridors.index(corridors, modeFactor * corridorScale, zones, com.motorota.data.RiskMap.grid?.hot?.takeIf { zones.isNotEmpty() }.orEmpty())
             }
             collector.setParams(rc, wpList, params)
 

@@ -90,6 +90,9 @@ fun RouteSheet(vm: AppViewModel, onSaveTrip: () -> Unit) {
     val coHits by produceState(emptyList<CorridorHit>(), r, vm.knownRisksOn) {
         value = if (r != null) withContext(Dispatchers.Default) { vm.corridorHits(r) } else emptyList()
     }
+    val cities by produceState(emptyList<com.motorota.data.CityCrossing>(), r, vm.knownRisksOn) {
+        value = if (r != null && vm.knownRisksOn) withContext(Dispatchers.Default) { com.motorota.data.RiskMap.grid?.crossings(r).orEmpty() } else emptyList()
+    }
 
     Surface(
         color = Panel,
@@ -224,6 +227,8 @@ fun RouteSheet(vm: AppViewModel, onSaveTrip: () -> Unit) {
                                 )
                             }
                         }
+
+                        if (cities.isNotEmpty()) RiskOnRoute(cities)
 
                         // Caixa consolidada de avisos importantes (só aparece quando há alertas reais)
                         val warnings = buildList {

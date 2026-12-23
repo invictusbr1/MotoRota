@@ -251,7 +251,7 @@ object TomTomRouter {
         }
 
     private fun risky(r: RouteResult, known: List<KnownRisk>, zones: List<UrbanZone>, corridors: List<com.motorota.data.Corridor>): Double =
-        exposure(r, known, zones) + runCatching { com.motorota.data.Corridors.hits(r, corridors).sumOf { it.lengthM } }.getOrDefault(0.0)
+        maxOf(exposure(r, known, zones), com.motorota.data.RiskMap.grid?.takeIf { zones.isNotEmpty() }?.exposure(r) ?: 0.0) + runCatching { com.motorota.data.Corridors.hits(r, corridors).sumOf { it.lengthM } }.getOrDefault(0.0)
 
     private fun slice(r: RouteResult, a: Int, b: Int): RouteResult {
         val pts = r.points.subList(a, b + 1)

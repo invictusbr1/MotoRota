@@ -19,17 +19,13 @@ jobs:
       - name: Mapa offline (mesmo que o app baixa)
         run: |
           mkdir -p seg prof saida
-          for t in W45_S25 W50_S25; do curl -sSfL -o seg/$t.rd5 https://brouter.de/brouter/segments4/$t.rd5; done
+          for t in W45_S25 W50_S25 W50_S30 W45_S20 W55_S25; do curl -sSfL -o seg/$t.rd5 https://brouter.de/brouter/segments4/$t.rd5; done
           cp app/src/main/assets/brouter/* prof/
       - name: Rotas do motor (3 modos)
         run: |
           JAR=$(ls brouter/build/libs/*.jar | head -1)
-          python3 scripts/diag/riscos.py > riscos.txt
+          python3 scripts/diag/riscos.py > riscos.txt; python3 scripts/diag/riscos.py antes > riscos0.txt; wc -l riscos*.txt; mkdir -p saida0
           javac -cp $JAR -d out scripts/diag/RouteBatch.java
           java -Xmx3g -cp $JAR:out RouteBatch seg prof/moto.brf riscos.txt scripts/diag/rotas.txt saida
-      - name: Analise (tipo de via, offline x TomTom)
-        env:
-          TOMTOM_KEY: ${{ secrets.TOMTOM_KEY }}
-        run: python3 scripts/diag/cidade.py saida
-      - name: Bifurcacoes (pista certa e as outras)
-        run: python3 scripts/diag/bifurcacoes.py saida
+          java -Xmx3g -cp $JAR:out RouteBatch seg prof/moto.brf riscos0.txt scripts/diag/rotas.txt saida0
+          python3 scripts/diag/compara.py

@@ -1,0 +1,78 @@
+package com.motorota.data
+
+import com.motorota.routing.GeoPoint
+import com.motorota.routing.Mode
+import com.motorota.routing.RouteResult
+import org.junit.Assert.*
+import org.junit.Test
+import java.io.File
+
+/** Confere o mapa de risco que vai dentro do app, com lugares conhecidos. */
+class RiskGridTest {
+    private val dir = listOf("src/main/assets", "app/src/main/assets").map(::File).first { it.exists() }
+    private val g = File(dir, "risco_cidades.csv").useLines { RiskGrid.parseCities(it) }.let { c -> File(dir, "risco_grade.bin").inputStream().use { RiskGrid(it, c) } }
+
+    @Test fun todasAsCidadesDosQuatroEstados() {
+        assertEquals(mapOf("RJ" to 92, "SP" to 645, "MG" to 853, "PR" to 399), g.cities.groupingBy { it.uf }.eachCount())
+        assertTrue(g.cities.all { it.level in 1..5 })
+        // a sede de cada cidade cai dentro dela mesma
+        val fora = g.cities.filter { g.city(it.point) !== it }
+        assertTrue("fora: ${fora.map { it.name }}", fora.size < 10)
+    }
+
+    @Test fun lugaresConhecidos() {
+        fun cidade(la: Double, lo: Double) = g.city(GeoPoint(la, lo))?.name
+        assertEquals("Duque de Caxias", cidade(-22.7858, -43.3117))
+        assertEquals("São Paulo", cidade(-23.55, -46.634))
+        assertEquals("Belo Horizonte", cidade(-19.92, -43.94))
+        assertEquals("Curitiba", cidade(-25.43, -49.27))
+        assertNull(cidade(-30.03, -51.22)) // Porto Alegre ainda nao esta no mapa
+        assertEquals(0, g.level(GeoPoint(-23.5, -42.0))) // mar
+        assertEquals("Duque de Caxias", g.find("Caxias")?.name)
+        assertEquals("São João de Meriti", g.find("são joão de meriti")?.name)
+    }
+
+    @Test fun bairroPerigosoNaoPuneAEstradaRural() {
+        assertEquals(5, g.level(GeoPoint(-22.7858, -43.3117)))          // centro de Caxias
+        assertTrue(g.level(GeoPoint(-22.739, -45.59)) <= 2)             // Campos do Jordao
+        assertTrue(g.hot.size in 500..12000)
+    }
+
+    @Test fun rotaContaACidadeMesmoComPontosLonge() {
+        // reta com so 2 pontos (rodovia): as cidades do meio nao podem sumir
+        val pts = listOf(GeoPoint(-22.7858, -43.3117), GeoPoint(-22.51, -43.18))
+        val cum = doubleArrayOf(0.0, pts[0].distanceTo(pts[1]))
+        val r = RouteResult(Mode.RAPIDA, points = pts, cumDist = cum, cumTime = FloatArray(2), distanceM = cum[1].toInt(), timeS = 0,
+            highwayPct = 0, unpavedM = 0, badPavingM = 0, hints = emptyList())
+        val c = g.crossings(r)
+        assertEquals(cum[1] / 1000, c.sumOf { it.km }, 1.5)
+        assertTrue(c.map { it.city.name }.containsAll(listOf("Duque de Caxias", "Petrópolis")))
+        assertEquals("Duque de Caxias", g.entries(r).first().second.name)
+        assertTrue(g.exposure(r) > 1000)
+    }
+
+    private fun reta(vararg p: GeoPoint): RouteResult {
+        val cum = DoubleArray(p.size); for (i in 1 until p.size) cum[i] = cum[i - 1] + p[i - 1].distanceTo(p[i])
+        return RouteResult(Mode.RAPIDA, points = p.toList(), cumDist = cum, cumTime = FloatArray(p.size), distanceM = cum.last().toInt(), timeS = 0,
+            highwayPct = 0, unpavedM = 0, badPavingM = 0, hints = emptyList())
+    }
+
+    @Test fun avisaCadaCidadeENaoEsqueceQuemJaEstaDentro() {
+        val r = reta(GeoPoint(-22.875, -43.337), GeoPoint(-22.7858, -43.3117)) // Madureira -> centro de Caxias, tudo nivel 5
+        assertTrue(g.entries(r).map { it.second.name }.containsAll(listOf("Rio de Janeiro", "Duque de Caxias")))
+        val meio = g.entries(r, 3000.0).first()
+        assertTrue("ja dentro da area: ${meio.first}", meio.first < 3400)
+    }
+
+    @Test fun rodoviaNaoContaComoRuaNaComparacao() {
+        val r = reta(GeoPoint(-22.875, -43.337), GeoPoint(-22.7858, -43.3117))
+        assertEquals(0.0, g.exposure(r.copy(street = BooleanArray(2))), 0.1)
+    }
+
+    @Test fun avisoFaladoPoeADistanciaAntes() {
+        val nav = com.motorota.nav.Navigator(reta(GeoPoint(-22.875, -43.337), GeoPoint(-22.7858, -43.3117)))
+        val a = com.motorota.nav.AlongAlert("rc-X", 500.0, "", "", "área com muitos assaltos em X. Evite parar.")
+        assertEquals("Atenção, em 450 metros: área com muitos assaltos em X. Evite parar.", nav.alertSpeech(a, 460.0, 10f))
+        assertNull("recalculou: nao repete", com.motorota.nav.Navigator(nav.route, nav).alertSpeech(a, 460.0, 10f))
+    }
+}

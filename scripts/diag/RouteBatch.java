@@ -27,6 +27,7 @@ public class RouteBatch {
             String[] t = r.split(";");
             if (t[0].equals("K")) nogos.append(nogos.length() > 0 ? "|" : "").append(t[2] + "," + t[1] + "," + t[3] + "," + (modo == 0 ? 8 : modo == 1 ? 6 : 4));
             else if (t[0].equals("Z")) ix.addArea(d(t[2]), d(t[3]), d(t[4]), (t[1].equals("D") ? 4.0 : 1.0) * mf, t[1].equals("D"));
+            else if (t[0].equals("C")) { if (mf > 0) ix.addCell(d(t[1]), d(t[2]), d(t[3]) * mf); }
             else {
               String[] pts = t[3].split(" ");
               double[] la = new double[pts.length], lo = new double[pts.length];
@@ -39,7 +40,8 @@ public class RouteBatch {
           c.setParams(rc, wps, p);
           e = new RoutingEngine(null, null, new File(a[0]), wps, rc);
           e.quite = true;
-          e.doRun(300000);
+          long t0 = System.currentTimeMillis(); e.doRun(300000);
+          System.out.println("BUSCA tempo " + f[0] + " modo " + modo + " " + (System.currentTimeMillis() - t0) + " ms " + (e.getErrorMessage() == null ? "" : e.getErrorMessage()));
           if (e.getErrorMessage() == null || !e.getErrorMessage().contains("re-tracking")) break;
           System.err.println(f[0] + " modo " + modo + " escala " + scale + ": " + e.getErrorMessage());
         }
