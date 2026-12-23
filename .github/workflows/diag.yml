@@ -8,6 +8,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - run: python3 scripts/risco/olha_mg.py
+      - run: pip install -q geopandas pyogrio; python3 scripts/risco/olha_mg.py
         env:
           T: ${{ github.token }}
