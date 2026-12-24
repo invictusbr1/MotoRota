@@ -19,15 +19,12 @@ jobs:
       - name: Mapa offline (mesmo que o app baixa)
         run: |
           mkdir -p seg prof saida
-          for t in W45_S25 W50_S25 W50_S30 W45_S20 W50_S20 W55_S25; do curl -sSfL -o seg/$t.rd5 https://brouter.de/brouter/segments4/$t.rd5; done
+          for t in W45_S25 W50_S25 W50_S30 W45_S20 W55_S25 W50_S20 W55_S30 W55_S20; do curl -sSfL -o seg/$t.rd5 https://brouter.de/brouter/segments4/$t.rd5; done
           cp app/src/main/assets/brouter/* prof/
       - name: Rotas do motor (3 modos)
         run: |
           JAR=$(ls brouter/build/libs/*.jar | head -1)
-          python3 scripts/diag/riscos.py > riscos.txt; mkdir -p antes prof0
-          javac -cp $JAR -d out scripts/diag/RouteBatch.java
-          java -Xmx3g -cp $JAR:out RouteBatch seg prof/moto.brf riscos.txt scripts/diag/rotas.txt saida
-          git fetch -q --depth 1 origin main; git checkout -q FETCH_HEAD -- brouter app/src/main/assets; cp app/src/main/assets/brouter/* prof0/; python3 scripts/diag/riscos.py > riscos0.txt
-          mv $JAR novo.jar; ./gradlew :brouter:jar -q; JAR0=$(ls brouter/build/libs/*.jar | head -1)
-          java -Xmx3g -cp $JAR0:out RouteBatch seg prof0/moto.brf riscos0.txt scripts/diag/rotas.txt antes
-          python3 scripts/diag/saievolta.py antes saida
+          python3 scripts/diag/riscos.py > riscos.txt; javac -cp $JAR -d out scripts/diag/RouteBatch.java
+          python3 scripts/diag/sorteio.py gera 140 > sorteio.txt; printf "mata;-43.2850,-22.9550|-43.3117,-22.7858\\nmar;-43.1500,-23.0200|-43.3117,-22.7858\\nserra;-43.3117,-22.7858|-43.0500,-22.4700\\n" >> sorteio.txt; split -n l/4 sorteio.txt parte_
+          ls parte_* | xargs -P 4 -I{} java -Xmx3g -cp $JAR:out RouteBatch seg prof/moto.brf riscos.txt {} saida
+          python3 scripts/diag/sorteio.py confere saida sorteio.txt
