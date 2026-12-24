@@ -21,10 +21,14 @@ jobs:
           mkdir -p seg prof saida
           for t in W45_S25 W50_S25 W50_S30 W45_S20 W55_S25 W50_S20 W55_S30 W55_S20; do curl -sSfL -o seg/$t.rd5 https://brouter.de/brouter/segments4/$t.rd5; done
           cp app/src/main/assets/brouter/* prof/
+      - name: TomTom
+        env:
+          TT: ${{ secrets.TOMTOM_KEY }}
+        run: python3 scripts/diag/tt.py
       - name: Rotas do motor (3 modos)
         run: |
           JAR=$(ls brouter/build/libs/*.jar | head -1)
           python3 scripts/diag/riscos.py > riscos.txt; javac -cp $JAR -d out scripts/diag/RouteBatch.java
-          python3 scripts/diag/sorteio.py gera 140 > sorteio.txt; printf "mata;-43.2850,-22.9550|-43.3117,-22.7858\\nmar;-43.1500,-23.0200|-43.3117,-22.7858\\nserra;-43.3117,-22.7858|-43.0500,-22.4700\\n" >> sorteio.txt; split -n l/4 sorteio.txt parte_
+          printf "rio_iguaba;-43.1729,-22.9050|-42.2220,-22.8390\\nrio_frontin;-43.1729,-22.9050|-43.6780,-22.5500\\ncaxias_iguaba;-43.3117,-22.7858|-42.2220,-22.8390\\ncaxias_cabofrio;-43.3117,-22.7858|-42.0286,-22.8894\\n" > sorteio.txt
           ls parte_* | xargs -P 4 -I{} java -Xmx3g -cp $JAR:out RouteBatch seg prof/moto.brf riscos.txt {} saida
-          python3 scripts/diag/sorteio.py confere saida sorteio.txt
+          python3 scripts/diag/nomes.py saida
