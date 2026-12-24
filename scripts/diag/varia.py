@@ -3,7 +3,7 @@ p, v = sys.argv[1], sys.argv[2]; s = open(p, encoding="utf8").read()
 def r(a, b):
     global s
     assert s.count(a) == 1, (s.count(a), a); s = s.replace(a, b)
-V = {"A": (.3, .3, 2.3, .35), "B": (.3, .3, 2.3, .2), "C": (.5, .3, 2.3, .2)}
+V = {"B": (.3, .3, 2.3, .2), "D": (.45, .3, 2.3, .12), "E": (.3, .3, 2.3, .1), "F": (.6, .3, 2.5, .1)}
 if v in V:
     seg, des, ter, zona = V[v]
     r("assign costfactor =\n", f"""assign crossing_penalty =
