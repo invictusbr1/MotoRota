@@ -174,8 +174,7 @@ assign road_penalty =
   switch highway=motorway|motorway_link|trunk|trunk_link 0
   switch highway=primary|primary_link 0.15
   switch highway=secondary|secondary_link 0.6
-  switch highway=tertiary|tertiary_link 2.0
-  switch highway=unclassified 2.0
+  switch highway=tertiary|tertiary_link|unclassified ( switch is_segura 2.5 ( switch is_desempenho 2.3 2.0 ) )
   switch isresidentialorliving 2.2
   switch highway=service 2.5
   4
@@ -192,13 +191,21 @@ assign town_penalty =
       switch estimated_town_class=6  1.2 0 )
   0
 
+# rodovia/avenida a 60 ou menos = atravessando cidade (lombada, semaforo, moto parada). A RJ-106 contava como a Via Lagos:
+# a Segura Rio-Cabo Frio dava 183 min por dentro de Marica e Saquarema; com isto, 127 min pela BR-101 (57 viagens medidas)
+assign crossing_penalty =
+  if is_rapida then 0
+  else if ( not highway=trunk|primary ) then 0
+  else switch maxspeed=30|40|50|60 ( switch is_segura 0.6 0.3 ) 0
+
 assign costfactor =
   if ( equal maxspeed 0 ) then 10000
   else if is_avoided_toll_road then 10000
   else min 9999
   add unpaved_penalty
   add road_penalty
-      town_penalty
+  add town_penalty
+      crossing_penalty
 
 # Areas de risco conhecidas (com peso): quanto da penalidade vale em cada tipo de via.
 # Rodovia/via expressa que so passa pela borda (Linha Vermelha, Av. Brasil) quase nao paga;
@@ -211,7 +218,7 @@ assign risk_area_factor =
 # Zonas urbanas de risco (Baixada, Zona Norte, centro de SP...): todas as vias pagam, mas
 # a rodovia paga menos que a rua de bairro. Rodovia isolada > rodovia na area urbana > rua local.
 assign urban_zone_factor =
-    switch highway=motorway|motorway_link|trunk|trunk_link  0.35
+    switch highway=motorway|motorway_link|trunk|trunk_link  ( switch is_segura 0.1 0.2 )
     switch highway=primary|primary_link  0.7
     1
 

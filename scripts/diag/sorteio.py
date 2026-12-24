@@ -2,7 +2,7 @@
 import collections, glob, json, math, os, random, sys
 if sys.argv[1] == "gera":
     C = [l.strip().split(";") for l in open("app/src/main/assets/risco_cidades.csv", encoding="utf8") if l[0].isdigit()]
-    C = [(c[1], c[2], int(c[8]), float(c[10]), float(c[11])) for c in C]; random.seed(23); W = [math.sqrt(c[2]) for c in C]; n = 0
+    C = [(c[1], c[2], int(c[8]), float(c[10]), float(c[11])) for c in C]; random.seed(41); W = [math.sqrt(c[2]) for c in C]; n = 0
     while n < int(sys.argv[2]):
         a, b = random.choices(C, W, k=2); d = math.hypot((a[4] - b[4]) * 102, (a[3] - b[3]) * 111)
         if not 12 < d < (120 if n % 2 else 420): continue
