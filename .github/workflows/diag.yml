@@ -24,11 +24,10 @@ jobs:
       - name: TomTom
         env:
           TT: ${{ secrets.TOMTOM_KEY }}
-        run: python3 scripts/diag/tt.py
+        run: echo pulado
       - name: Rotas do motor (3 modos)
         run: |
           JAR=$(ls brouter/build/libs/*.jar | head -1)
           python3 scripts/diag/riscos.py > riscos.txt; javac -cp $JAR -d out scripts/diag/RouteBatch.java
-          printf "rio_iguaba;-43.1729,-22.9050|-42.2220,-22.8390\\nrio_frontin;-43.1729,-22.9050|-43.6780,-22.5500\\ncaxias_iguaba;-43.3117,-22.7858|-42.2220,-22.8390\\ncaxias_cabofrio;-43.3117,-22.7858|-42.0286,-22.8894\\n" > sorteio.txt
-          ls parte_* | xargs -P 4 -I{} java -Xmx3g -cp $JAR:out RouteBatch seg prof/moto.brf riscos.txt {} saida
+          java -Xmx3g -cp $JAR:out RouteBatch seg prof/moto.brf riscos.txt scripts/diag/lupa.txt saida
           python3 scripts/diag/nomes.py saida
