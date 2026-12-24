@@ -29,5 +29,8 @@ jobs:
         run: |
           JAR=$(ls brouter/build/libs/*.jar | head -1)
           python3 scripts/diag/riscos.py > riscos.txt; javac -cp $JAR -d out scripts/diag/RouteBatch.java
-          java -Xmx3g -cp $JAR:out RouteBatch seg prof/moto.brf riscos.txt scripts/diag/lupa.txt saida
-          python3 scripts/diag/nomes.py saida
+          split -n l/2 scripts/diag/lupa.txt parte_
+          for v in 0 0.25 0.45; do mkdir -p p$v s$v; cp prof/* p$v/; python3 scripts/diag/varia.py p$v/moto.brf $v; done
+          for v in 0 0.25 0.45; do for f in parte_*; do echo "$v $f"; done; done | xargs -P 4 -L1 bash -c 'java -Xmx3g -cp '$JAR':out RouteBatch seg p$0/moto.brf riscos.txt $1 s$0 > /dev/null 2>&1'
+          for v in 0 0.25 0.45; do ls s$v | wc -l; done
+          python3 scripts/diag/compara.py s0 s0.25 s0.45
