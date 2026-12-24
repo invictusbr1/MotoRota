@@ -19,6 +19,18 @@ import kotlin.math.cos
 object TomTomRouter {
     private const val MAX_AREAS = 10 // limite da TomTom
 
+    /**
+     * Sempre "car": o modo moto da TomTom (beta) trata trechos da BR-040 como proibidos para motos. Medido em 23/12/2026:
+     * Caxias-Petrópolis dava 341 km de moto e 54 km de carro. As ruas são as mesmas.
+     */
+    private const val TRAVEL = "car"
+
+    /** A chave grátis aceita poucas consultas por segundo; os 3 modos juntos passavam do limite (429). */
+    private fun ask(url: String, method: String = "GET", body: String? = null, connectTimeoutMs: Int = 10_000, readTimeoutMs: Int = 15_000): com.motorota.data.HttpResult {
+        fun go() = Http.request(url, method, body = body, connectTimeoutMs = connectTimeoutMs, readTimeoutMs = readTimeoutMs)
+        return go().let { if (it.code == 429) { Thread.sleep(700); go() } else it }
+    }
+
     val available get() = Keys.tomtom.isNotBlank()
 
     suspend fun route(
@@ -38,14 +50,7 @@ object TomTomRouter {
             Mode.RAPIDA -> emptyList()
             else -> listOf("unpavedRoads")
         }
-        var travel = "motorcycle"
-        var sections = listOf("speedLimit", "motorway", "unpaved", "lanes")
-        var res = call(points, travel, avoid, sections, areas)
-        if (res.code == 400) {
-            // modo moto é "beta" na TomTom: se recusar, tenta como carro e sem seções extras
-            travel = "car"; sections = emptyList()
-            res = call(points, travel, avoid, sections, areas)
-        }
+        val res = call(points, avoid, listOf("speedLimit", "motorway", "unpaved", "lanes"), areas)
         if (!res.ok) {
             Http.report("rota-tomtom", "HTTP ${res.code} ${res.reason()} ${res.text.take(300)}")
             throw RouteException("TomTom: ${res.reason()}")
@@ -81,16 +86,14 @@ object TomTomRouter {
             "supportingPoints",
             JSONArray().apply { sup.forEach { put(JSONObject().put("latitude", it.lat).put("longitude", it.lon)) } },
         ).toString()
-        val locs = points.joinToString(":") { String.format(Locale.US, "%.6f,%.6f", it.lat, it.lon) }
-        fun req(travel: String, sections: Boolean) = Http.request(
+        // com pontos de apoio a TomTom não aceita paradas no meio; o caminho já passa por elas
+        val locs = listOf(points.first(), points.last()).joinToString(":") { String.format(Locale.US, "%.6f,%.6f", it.lat, it.lon) }
+        val res = ask(
             "https://api.tomtom.com/routing/1/calculateRoute/$locs/json?key=${Keys.tomtom}" +
-                "&travelMode=$travel&routeType=fastest&traffic=true&instructionsType=coded&language=pt-BR" +
-                "&routeRepresentation=polyline&computeTravelTimeFor=none" +
-                (if (sections) "&sectionType=speedLimit&sectionType=motorway&sectionType=unpaved&sectionType=lanes" else ""),
+                "&travelMode=$TRAVEL&routeType=fastest&traffic=true&instructionsType=coded&language=pt-BR" +
+                "&routeRepresentation=polyline&computeTravelTimeFor=none&sectionType=speedLimit&sectionType=motorway&sectionType=unpaved&sectionType=lanes",
             "POST", body = body, connectTimeoutMs = 4_000, readTimeoutMs = 6_000,
         )
-        var res = req("motorcycle", true)
-        if (res.code == 400) res = req("car", false)
         if (!res.ok) {
             Http.report("rota-tomtom", "refino HTTP ${res.code} ${res.reason()} ${res.text.take(300)}")
             return@withContext null
@@ -124,14 +127,12 @@ object TomTomRouter {
         val t0 = System.currentTimeMillis()
         // 1) caminho da própria TomTom (mapa novo) para comparar
         val locs = points.joinToString(":") { String.format(Locale.US, "%.6f,%.6f", it.lat, it.lon) }
-        fun req(travel: String) = Http.request(
+        val res = ask(
             "https://api.tomtom.com/routing/1/calculateRoute/$locs/json?key=${Keys.tomtom}" +
-                "&travelMode=$travel&routeType=fastest&traffic=false&instructionsType=coded&language=pt-BR" +
+                "&travelMode=$TRAVEL&routeType=fastest&traffic=false&instructionsType=coded&language=pt-BR" +
                 "&routeRepresentation=polyline&computeTravelTimeFor=none&sectionType=speedLimit&sectionType=motorway&sectionType=lanes",
             connectTimeoutMs = 4_000, readTimeoutMs = 6_000,
         )
-        var res = req("motorcycle")
-        if (res.code == 400) res = req("car")
         if (!res.ok) {
             Http.report("rota-desvio", "TomTom HTTP ${res.code} ${res.reason()}")
             return@withContext base
@@ -224,7 +225,7 @@ object TomTomRouter {
             sup.forEach { put(JSONObject().put("latitude", it.lat).put("longitude", it.lon)) }
         }).toString()
         val (a, b) = way.first() to way.last()
-        val res = Http.request(
+        val res = ask(
             "https://api.tomtom.com/routing/1/calculateRoute/" +
                 String.format(Locale.US, "%.6f,%.6f:%.6f,%.6f", a.lat, a.lon, b.lat, b.lon) +
                 "/json?key=${Keys.tomtom}&travelMode=car&routeType=fastest&traffic=true&sectionType=traffic&computeTravelTimeFor=none",
@@ -280,7 +281,7 @@ object TomTomRouter {
             String.format(Locale.US, "%.6f,%.6f:%.6f,%.6f", pa.lat, pa.lon, pb.lat, pb.lon) +
             "/json?key=${Keys.tomtom}&travelMode=car&routeType=fastest&traffic=false&instructionsType=coded" +
             "&language=pt-BR&routeRepresentation=polyline&computeTravelTimeFor=none&sectionType=speedLimit&sectionType=motorway&sectionType=lanes"
-        val res = Http.request(url, connectTimeoutMs = 4_000, readTimeoutMs = 5_000)
+        val res = ask(url, connectTimeoutMs = 4_000, readTimeoutMs = 5_000)
         if (!res.ok) return null
         val r = runCatching { parse(mode, res.text) }.getOrNull() ?: return null
         if (windowCache.size > 200) windowCache.clear()
@@ -438,14 +439,13 @@ object TomTomRouter {
 
     private fun call(
         points: List<GeoPoint>,
-        travel: String,
         avoid: List<String>,
         sections: List<String>,
         areas: List<Pair<GeoPoint, GeoPoint>>,
     ): com.motorota.data.HttpResult {
         val locs = points.joinToString(":") { String.format(Locale.US, "%.6f,%.6f", it.lat, it.lon) }
         val q = StringBuilder("https://api.tomtom.com/routing/1/calculateRoute/$locs/json?key=${Keys.tomtom}")
-        q.append("&travelMode=$travel&routeType=fastest&traffic=true&instructionsType=coded&language=pt-BR")
+        q.append("&travelMode=$TRAVEL&routeType=fastest&traffic=true&instructionsType=coded&language=pt-BR")
         q.append("&routeRepresentation=polyline&computeTravelTimeFor=none")
         avoid.forEach { q.append("&avoid=$it") }
         sections.forEach { q.append("&sectionType=$it") }
@@ -464,7 +464,7 @@ object TomTomRouter {
                 },
             ),
         ).toString()
-        return Http.request(q.toString(), if (body != null) "POST" else "GET", body = body, readTimeoutMs = 20_000)
+        return ask(q.toString(), if (body != null) "POST" else "GET", body = body, readTimeoutMs = 20_000)
     }
 
     /** Até 10 retângulos, os mais próximos do caminho; nunca um que cubra a partida, paradas ou destino. */

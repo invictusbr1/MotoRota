@@ -47,6 +47,25 @@ class JarvisTest {
         ).forEach { assertEquals(it, null, Quick.destination(it)) }
     }
 
+    @Test fun paradaSemIA() {
+        mapOf(
+            "para num posto aí" to "posto", "adiciona uma parada na Conecta Autopeças" to "Conecta Autopeças", "vamos parar no posto mais perto" to "posto",
+            "passa na Sabenauto antes" to "Sabenauto", "coloca uma parada em Itaipava" to "Itaipava", "quero parar num restaurante" to "restaurante",
+        ).forEach { (t, d) -> assertEquals(t, d, Quick.stop(t)) }
+        listOf("para a rota", "para a música", "passa pra próxima", "para na próxima", "vamos parar no meio do caminho", "para de falar", "me leva pra Xerém")
+            .forEach { assertEquals(it, null, Quick.stop(it)) }
+    }
+
+    @Test fun perguntasSemIA() {
+        mapOf(
+            "quanto falta pra chegar?" to Quick.Ask.REMAINING, "que horas eu chego?" to Quick.Ask.REMAINING, "Jarvis, quanto tempo falta" to Quick.Ask.REMAINING,
+            "tem radar na frente?" to Quick.Ask.RADARS, "onde é o próximo radar" to Quick.Ask.RADARS, "como tá o trânsito?" to Quick.Ask.TRAFFIC,
+            "onde eu tô?" to Quick.Ask.WHERE, "que lugar é esse" to Quick.Ask.WHERE, "cancela a rota" to Quick.Ask.END, "para a navegação" to Quick.Ask.END,
+        ).forEach { (t, d) -> assertEquals(t, d, Quick.ask(t)) }
+        listOf("quanto falta pro Natal", "como tá o trânsito na Dutra", "marca um radar aqui", "onde tá o meu pai", "que horas são", "para num posto")
+            .forEach { assertEquals(it, null, Quick.ask(it)) }
+    }
+
     @Test fun confirmacaoSemIA() {
         listOf("sim", "é", "isso, vai na segura", "é essa mesmo", "rápida", "pode ser", "bora", "desempenho")
             .forEach { assertEquals(it, true, Quick.answer(it)) }

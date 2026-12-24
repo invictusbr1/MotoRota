@@ -107,7 +107,7 @@ fun MapLibreMapView(
                 currentOnLongPress(GeoPoint(p.latitude, p.longitude))
                 true
             }
-            m.addOnMapClickListener { p ->
+            onSingleTap(m) { p ->
                 val tap = m.projection.toScreenLocation(p)
                 val geo = GeoPoint(p.latitude, p.longitude)
                 if (vm.editMode) {
@@ -120,16 +120,10 @@ fun MapLibreMapView(
                         if (d < limit && d < best) { best = d; hit = i }
                     }
                     currentOnTap(geo, hit)
-                    true
                 } else if (!vm.navigating && vm.routes.size > 1) {
                     // Permite tocar direto numa rota alternativa cinza no mapa para selecioná-la
                     val picked = pickAlternativeRoute(m, geo, vm.routes.keys - vm.mode, vm)
-                    if (picked != null) {
-                        vm.selectMode(picked)
-                        true
-                    } else false
-                } else {
-                    false
+                    if (picked != null) vm.selectMode(picked)
                 }
             }
             m.setStyle(Style.Builder().fromUri(MapLayers.STYLE_URL)) { s ->
@@ -444,4 +438,24 @@ private fun navZoom(speedKmh: Int, st: NavState?): Double {
     // o zoom que deixa a bifurcação inteira logo abaixo do cartão: cresce junto com a aproximação
     // (72160 = metros por dp no zoom 0 no Rio; 550 dp de chão = da moto até pouco antes do cartão, com o mapa deitado)
     return (ln(72_160 * 550 / (d + 45)) / ln(2.0)).coerceIn(base, 18.7)
+}
+
+/**
+ * Toque simples no mapa. O MapLibre, antes de avisar, pergunta à placa de vídeo se o toque caiu num marcador antigo
+ * (que o app não usa) e PARA a tela esperando a resposta: com o mapa carregando, congelava. Aqui o toque vem direto.
+ */
+private fun onSingleTap(m: MapLibreMap, tap: (LatLng) -> Unit) {
+    try {
+        val f = org.maplibre.android.gestures.BaseGesture::class.java.getDeclaredField("listener").apply { isAccessible = true }
+        val old = f.get(m.gesturesManager.standardGestureDetector) as org.maplibre.android.gestures.StandardGestureDetector.StandardOnGestureListener
+        m.gesturesManager.setStandardGestureListener(object : org.maplibre.android.gestures.StandardGestureDetector.StandardOnGestureListener by old {
+            override fun onSingleTapConfirmed(e: android.view.MotionEvent): Boolean {
+                tap(m.projection.fromScreenLocation(android.graphics.PointF(e.x, e.y)))
+                return true
+            }
+        })
+    } catch (e: Exception) { // biblioteca mudou por dentro: volta ao jeito normal dela
+        android.util.Log.w("MotoRota", "toque do mapa: $e")
+        m.addOnMapClickListener { tap(it); true }
+    }
 }

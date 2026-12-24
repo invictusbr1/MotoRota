@@ -33,13 +33,22 @@ class PlaceFinder(ctx: Context) {
     class Found(val sure: Place?, val options: List<Place> = emptyList(), val others: List<Place> = emptyList())
 
     suspend fun find(query: String, near: GeoPoint?): Found {
+        val city = Cities.find(query, near)
+        fun ofCity(l: List<Cities.City>, extra: List<Place> = emptyList()) =
+            Found(Geocoder.withDistance(l.first().place(), near), others = (l.drop(1).map { Geocoder.withDistance(it.place(), near) } + extra).take(2))
+        // disse a cidade e o estado: vale mais que um lugar guardado com esse apelido ("Gramado, RS" já foi parar no Rincão do Gramado)
+        if (city.sure) return ofCity(city.cities)
         findSaved(query)?.let { return Found(Place(it.name, it.detail, it.point)) }
+        // cidade da região com esse nome exato: nem precisa de internet
+        if (city.cities.isNotEmpty() && (near == null || near.distanceTo(city.cities[0].point) < NEARBY_M)) return ofCity(city.cities.take(1))
         val map = try { Geocoder.search(query, near) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { emptyList() }
         fun full(p: Place) = PlaceMatch.score(query, p.name, p.detail, p.area) == 1.0
         val onMap = map.filter { full(it) }
         // mesma cidade com vários homônimos longe ("Gramado"): o Google sabe qual é a conhecida
         val first = onMap.firstOrNull { !it.business }
-        val namesakes = first != null && near != null && near.distanceTo(first.point) > 150_000 &&
+        // nada com esse nome por perto (bairro "Penha", "Campo Grande"): é a cidade que está longe
+        if (city.cities.isNotEmpty() && (first == null || near != null && near.distanceTo(first.point) > NEARBY_M)) return ofCity(city.cities)
+        val namesakes = first != null && near != null && near.distanceTo(first.point) > NEARBY_M &&
             onMap.count { !it.business && norm(it.name) == norm(first.name) } > 1
         fun twins(p: Place) = onMap.filter { norm(it.name) == norm(p.name) && it.point.distanceTo(p.point) > 5_000 }.take(2)
         if (first != null && !namesakes) return Found(first, others = twins(first))
@@ -189,5 +198,6 @@ class PlaceFinder(ctx: Context) {
 
     companion object {
         const val BY_RIDER = "salvo pelo piloto"
+        const val NEARBY_M = 150_000.0
     }
 }

@@ -101,12 +101,6 @@ class RiskGridTest {
         }
     }
 
-    @Test fun buscaDeCidadeSemInternet() {
-        assertEquals("Petrópolis", g.startingWith("petropolis").first().name)
-        assertEquals("Juiz de Fora", g.startingWith("Juiz de").first().name)
-        assertTrue(g.startingWith("zzqqxxw").isEmpty() && g.startingWith("pe").isEmpty())
-    }
-
     @Test fun contornoDeAreaConhecida() {
         val quadrado = listOf(-22.80 to -43.30, -22.80 to -43.29, -22.79 to -43.29, -22.79 to -43.30).map { GeoPoint(it.first, it.second) }
         val k = KnownRisk(true, GeoPoint(-22.795, -43.295), 300, "x", "y", "z", listOf(quadrado))

@@ -44,6 +44,43 @@ object Quick {
     /** "me leva pra Xerém pela mais segura" -> "Xerém" */
     fun destination(text: String): String? = START.find(text.trim())?.let { place(it.groupValues[1]) }
 
+    private val STOP = Regex(
+        "^(?:(?:jarvis|agora|por favor|aí|então)[, ]+)*(?:" +
+            "(?:adiciona|coloca|bota|põe|inclui|faz|marca|quero)r? (?:uma |a )?parada (?:em|no|na|num|numa|para|pra|pro) |" +
+            "(?:(?:vamos|quero|preciso|dá pra|pode) )?(?:para|parar|passa|passar) (?:em|no|na|num|numa) )(?:um |uma |o |a |algum |alguma )?(.+)$",
+        RegexOption.IGNORE_CASE,
+    )
+
+    /** "para num posto", "adiciona uma parada na Conecta Autopeças" -> o lugar da parada */
+    fun stop(text: String): String? {
+        var d = STOP.find(text.trim())?.groupValues?.get(1)?.trimEnd('.', '!', '?', ',') ?: return null
+        repeat(2) { d = d.replace(POLITE, "").trim() }
+        d = d.replace(Regex("^(?:próxim[oa]|proxim[oa]|primeir[oa]) ", RegexOption.IGNORE_CASE), "")
+            .replace(Regex("[, ]+(?:(?:mais (?:perto|próxim[oa]))|no caminho|na rota|antes)$", RegexOption.IGNORE_CASE), "")
+        val n = norm(d)
+        return d.takeIf {
+            n.length >= 3 && n !in setOf("caminho", "rota", "proxima", "proximo", "frente", "meio", "carro", "moto") &&
+                (n in KIND || n.split(' ').first() in KIND || !NOT_A_NAME.containsMatchIn(n)) && !n.startsWith("meio ") && n.split(' ').size <= 7
+        }
+    }
+
+    enum class Ask { REMAINING, RADARS, TRAFFIC, WHERE, END }
+
+    private val ASKS = listOf(
+        Ask.REMAINING to "(quanto|quantos km|quantos quilometros|quanto tempo)( tempo)?( ainda)? faltam?( ainda)?( (pra|para)( (eu|a gente|nos))? chegar(mos)?)?( la)?|" +
+            "(que|a que) horas( (eu|a gente|nos))? (chego|chega|chegamos|vou chegar|vai chegar|vamos chegar)( la)?|falta muito( (pra|para) chegar)?",
+        Ask.RADARS to "((tem|quantos|qual( e)?|onde( e| tem| ta| esta)?|cade)( o| os| algum| mais)?( proximos?)? radar(es)?|radar(es)?)( tem)?( (a|na|pela) frente| no caminho| na rota)?",
+        Ask.TRAFFIC to "(como (ta|esta|que ta)( o)? transito|(tem|onde tem|onde ta|onde esta)( o| algum)? (transito|engarrafamento|congestionamento)|transito)( ta| esta)?( (a|na|pela|la na) frente| no caminho| na rota| agora)?",
+        Ask.WHERE to "(onde( que)?( (eu|a gente))? (to|tou|estou|ta|esta|estamos|tamo)|que (lugar|rua|bairro|cidade) (e|eh) (esse|essa|este|esta))( agora| aqui)?",
+        Ask.END to "(cancela|cancelar|encerra|encerrar|termina|terminar|finaliza|finalizar|para|parar|desliga)( a| o)? (rota|navegacao|trajeto|viagem|gps)",
+    ).map { it.first to Regex(it.second) }
+
+    /** as perguntas mais comuns em cima da moto; a frase inteira tem de ser a pergunta */
+    fun ask(text: String): Ask? {
+        val n = norm(text).replace(Regex("^((jarvis|me (fala|diz)|fala|ai|agora) )+"), "").replace(Regex(" (por favor|ai|jarvis)$"), "")
+        return ASKS.firstOrNull { it.second.matches(n) }?.first
+    }
+
     /** "não, é Paty do Alferes" -> "Paty do Alferes" */
     fun correction(text: String): String? =
         Regex("^(?:não|nao)(?:[, ]+(?:não|nao))*[, ]+(?:é|eh|era|quero ir)(?: (?:para|pra|pro|em|no|na|o|a))* (.+)$", RegexOption.IGNORE_CASE)
