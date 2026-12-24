@@ -158,11 +158,6 @@ class RiskGrid(input: InputStream, val cities: List<CityRisk>) {
     }
 
     /** Cidades cujo nome começa como o texto (busca sem internet), as maiores primeiro. */
-    fun startingWith(q: String): List<CityRisk> {
-        val k = norm(q); if (k.length < 3) return emptyList()
-        return cities.filter { norm(it.name).startsWith(k) }.sortedWith(compareByDescending<CityRisk> { norm(it.name) == k }.thenByDescending { it.robberies }).take(8)
-    }
-
     companion object {
         const val CELL = 0.01
 

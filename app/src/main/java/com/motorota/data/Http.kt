@@ -91,6 +91,8 @@ object Http {
 
     /** Manda um relatório de erro (nunca com chaves) para a central, para o desenvolvedor ver. */
     fun report(origem: String, texto: String) {
+        Log.i("MotoRota", "$origem: ${texto.take(300)}")
+        if (android.os.Build.HARDWARE in setOf("ranchu", "goldfish")) return // celular virtual dos testes: não suja o registro de uso real
         Thread {
             runCatching {
                 val body = org.json.JSONObject()

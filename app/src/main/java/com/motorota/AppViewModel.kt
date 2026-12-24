@@ -514,6 +514,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             update = Updater.check()
         }
         viewModelScope.launch(Dispatchers.IO) {
+            runCatching { com.motorota.data.Cities.load(app) }.onFailure { Log.w("MotoRota", "cidades: $it") }
             runCatching { KnownRisks.load(app) }.onFailure { Log.w("MotoRota", "areas de risco: $it") }
             runCatching { Corridors.load(app) }.onFailure { Log.w("MotoRota", "trechos perigosos: $it") }
             runCatching { RiskMap.load(app) }.onFailure { Log.w("MotoRota", "mapa de risco: $it") }
@@ -1151,21 +1152,28 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             delay(320)
             searching = true
             try {
-                val saved = listOfNotNull(placeFinder.findSaved(q)?.let { Geocoder.withDistance(Place(it.name, it.detail, it.point), myLocation) })
-                searchResults = saved
-                val map = Geocoder.search(q, myLocation)
-                searchResults = (saved + map).distinctBy { it.name + it.detail }
+                val saved = if (com.motorota.data.Cities.find(q, null).sure) emptyList() else listOfNotNull(placeFinder.findSaved(q)?.let { Geocoder.withDistance(Place(it.name, it.detail, it.point), myLocation) })
+                // cidade com esse nome: aparece na hora. A que está longe só vai para o topo se ele disse o estado
+                val hit = com.motorota.data.Cities.find(q, myLocation)
+                val (top, far) = hit.cities.map { Geocoder.withDistance(it.place(), myLocation) }
+                    .partition { hit.sure || (myLocation?.distanceTo(it.point) ?: 0.0) < com.motorota.data.PlaceFinder.NEARBY_M }
+                searchResults = saved + top + far
+                fun List<Place>.once() = fold(emptyList<Place>()) { l, p ->
+                    if (l.any { norm(it.name) == norm(p.name) && (it.detail == p.detail || it.area && p.area && it.point.distanceTo(p.point) < 15_000) }) l else l + p
+                }
+                val found = Geocoder.search(q, myLocation)
+                val map = top + found + far
+                searchResults = (saved + map).once()
                 // nenhum tem o nome digitado: pergunta ao Google (só depois que parar de digitar, para poupar a cota)
                 if (saved.isEmpty() && map.none { !it.business && com.motorota.data.PlaceMatch.score(q, it.name, it.detail, it.area) == 1.0 }) {
                     delay(900)
-                    searchResults = (placeFinder.googlePlaces(q, myLocation) + map).distinctBy { it.name + it.detail }
+                    searchResults = (placeFinder.googlePlaces(q, myLocation) + map).once()
                 }
                 if (searchResults.isEmpty()) message = "Nada encontrado para \"$q\"."
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                if (searchResults.isEmpty()) searchResults = RiskMap.grid?.startingWith(q).orEmpty()
-                    .map { Geocoder.withDistance(Place(it.name, "Cidade · ${it.uf}", it.point, area = true), myLocation) }
+                if (searchResults.isEmpty()) searchResults = com.motorota.data.Cities.startingWith(q, myLocation).map { Geocoder.withDistance(it.place(), myLocation) }
                 message = if (searchResults.isNotEmpty()) "Sem internet: só cidades e lugares salvos."
                 else if (!hasInternet()) "Sem internet para buscar. Toque e segure no mapa para marcar o destino."
                 else "A busca falhou (${e.message}). Tente de novo ou toque e segure no mapa."
@@ -2204,6 +2212,24 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             if (q.answer(text) == false) { pendingOptions = null; return "Então me diz a rua, o bairro ou a cidade." }
         }
         q.change(text)?.let { m -> if (destination != null) return jarvisMode(m.label) }
+        when (q.ask(text)) {
+            com.motorota.assistant.Quick.Ask.REMAINING -> return withContext(Dispatchers.Main) {
+                val st = navState?.takeIf { navigating } ?: return@withContext "Não tem rota andando agora."
+                val at = java.time.LocalTime.now().plusSeconds(st.remainingS.toLong())
+                "Faltam ${formatDistance(st.remainingM).replace("km", "quilômetros")}, uns ${formatDuration(st.remainingS).replace(" min", " minutos")}. Chegada às ${at.hour}h${at.minute.toString().padStart(2, '0')}."
+            }
+            com.motorota.assistant.Quick.Ask.RADARS -> return jarvisRadars(JSONObject(), 3).replace("radar(es)", "radares").replace(Regex("^1 radares"), "1 radar")
+            com.motorota.assistant.Quick.Ask.TRAFFIC -> return jarvisTraffic()
+            com.motorota.assistant.Quick.Ask.WHERE -> return jarvisWhereAmI()
+            com.motorota.assistant.Quick.Ask.END -> return withContext(Dispatchers.Main) {
+                if (navigating) { stopNavigation(); "Navegação encerrada." } else if (destination != null) null else "Não tem rota andando agora."
+            }
+            null -> {}
+        }
+        if (destination != null) q.stop(text)?.let { what ->
+            val r = jarvisAddStop(what)
+            return if (r.startsWith("Não")) null else r.removePrefix(SAY).replace(Regex(" \\([^)]*\\)"), "") // não teve certeza: a IA conhece os nomes
+        }
         val dest = q.correction(text)?.takeIf { waitingPlace() != null } ?: q.destination(text) ?: return null
         // o microfone manda outros jeitos de ouvir: se um deles é lugar que ele já usou, é esse
         val known = (listOf(dest) + alternatives.mapNotNull { q.destination(it) }).firstOrNull { placeFinder.findSaved(it) != null }
@@ -2294,7 +2320,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val rn = routeNow()
         if (rn != null && (RouteSearch.isCategory(place) || where != null)) {
             val (r, from) = rn
-            val found = RouteSearch.alongRoute(r, from, place)
+            // lugar com nome ("Conecta Autopeças"): só serve se for ele; outra loja do mesmo ramo no caminho não serve
+            val found = RouteSearch.alongRoute(r, from, place).filter {
+                RouteSearch.isCategory(place) || com.motorota.data.PlaceMatch.score(place, it.place.name, it.place.detail, it.place.area) > 0.5
+            }
             val best = RouteSearch.pick(found, from, r.cumDist.last(), where)
             Http.report(
                 "busca-rota",
@@ -2323,7 +2352,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         return "Parada em ${p.name} (${p.detail}) adicionada. A rota está sendo recalculada."
     }
 
-    private suspend fun jarvisRadars(a: JSONObject): String {
+    private suspend fun jarvisRadars(a: JSONObject, max: Int = 8): String {
         val km = if (a.has("distancia_km")) a.optDouble("distancia_km", -1.0) else -1.0
         val route = withContext(Dispatchers.Main) { currentRoute ?: navigator?.route }
         val fromM = withContext(Dispatchers.Main) { if (navigating) navState?.alongM ?: 0.0 else 0.0 }
@@ -2341,7 +2370,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             return if (ahead.isEmpty()) {
                 "Nenhum radar cadastrado $faixa. Se você conhece algum, quando passar por ele diga \"Jarvis, marca um radar aqui\"."
             } else {
-                "${ahead.size} radar(es) $faixa: " + ahead.take(8).joinToString("; ") {
+                "${ahead.size} radar(es) $faixa: " + ahead.take(max).joinToString("; ") {
                     "a ${formatDistance(it.posM - fromM)}" + if (it.limitKmh > 0) ", limite ${it.limitKmh}" else ""
                 } + "."
             }

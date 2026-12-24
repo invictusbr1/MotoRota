@@ -34,6 +34,12 @@ class PlaceMatchTest {
         assertEquals(1.0, s("Gramado, Rio Grande do Sul", "Gramado" to "1068 km · RS", area = true), 0.0)
     }
 
+    /** pediu parada na Conecta Autopeças e o app escolheu a loja do lado (23/12/2026) */
+    @Test fun outraLojaDoMesmoRamoNaoServe() {
+        assertEquals(0.0, s("Conecta Autopeças", "Rron Autopeças Xérem" to "Estrada de Xerém · Duque de Caxias"), 0.0)
+        assertEquals(1.0, s("conecta auto peças xerem", "Conecta Autopeças." to "1,5 km · Estr. de Xerém - Xerém, Duque de Caxias - RJ, 25241-390"), 0.0)
+    }
+
     @Test fun enderecoComNumero() {
         assertEquals(1.0, s("Rua Lemos 129", "Rua Lemos, 129" to "4,1 km · Duque de Caxias · RJ"), 0.0)
         assertTrue(s("Rua Lemos 129", "Rua Lemos, 12" to "4,1 km · Duque de Caxias · RJ") < 1.0)
