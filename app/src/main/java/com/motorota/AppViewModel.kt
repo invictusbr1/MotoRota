@@ -288,7 +288,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val tt = com.motorota.routing.TomTomRouter
         if (engine.hasAnyMap()) {
             val t0 = SystemClock.elapsedRealtime()
-            var base = engine.route(pts, m, blocked(), known(), corridors(), zones())
+            val safe = engine.route(pts, m, blocked(), known(), corridors(), zones())
+            var base = safe
             val offMs = SystemClock.elapsedRealtime() - t0
             if (freshMapOn && tt.available) {
                 // mapa offline desatualizado (obra/pista nova) faz o BRouter dar "volta esquisita": conserta pelo mapa novo
@@ -302,13 +303,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 Http.report("rota-tempo", "${m.label}: ${base.distanceM / 1000} km, motor $offMs ms, conferência ${SystemClock.elapsedRealtime() - t0 - offMs} ms")
                 try {
                     // conferência já demorou = internet ruim: não gasta mais tempo do piloto
-                    if (base.source != "TomTom" && SystemClock.elapsedRealtime() - t0 - offMs < 6_000) tt.refine(pts, base, blocked(), known(), zones())?.let { return it }
+                    if (base.source != "TomTom" && SystemClock.elapsedRealtime() - t0 - offMs < 6_000) tt.refine(pts, base, blocked(), known(), zones())?.let { base = it }
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     throw e
                 } catch (_: Throwable) {
                 }
             }
-            return base
+            return onStreets(base, safe)
         }
         if (tt.available) {
             val r = tt.route(pts, m, blocked(), known(), zones())
@@ -318,6 +319,27 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             )
         }
         throw RouteException("Baixe o mapa offline no menu para calcular rotas.")
+    }
+
+    /** Desenha a rota da TomTom em cima das ruas do mapa da tela (OpenStreetMap), que ficam metros ao lado das dela. */
+    private suspend fun onStreets(r: RouteResult, safe: RouteResult): RouteResult {
+        if (r.points === safe.points) return r // já é o desenho do OpenStreetMap
+        val fit = com.motorota.routing.StreetFit
+        return withContext(Dispatchers.Default) {
+            val near = fit.onStreets(r, safe)
+            if (fit.covered(near, safe) > 0.98) return@withContext near
+            // caminho diferente do seguro: o motor offline refaz o da TomTom só para pegar o desenho das ruas
+            try {
+                // no máximo 10 s: é só o desenho, não pode segurar o "Recalculando"
+                kotlinx.coroutines.withTimeoutOrNull(10_000) { engine.route(fit.guides(r), Mode.RAPIDA, emptyList()) }
+                    ?.let { fit.onStreets(near, it) } ?: near
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                Log.w("MotoRota", "desenho nas ruas falhou: $e")
+                near
+            }
+        }
     }
 
     fun known(): List<KnownRisk> = if (knownRisksOn) KnownRisks.all else emptyList()
