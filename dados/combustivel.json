@@ -2,109 +2,114 @@
  "fonte": "ANP - Levantamento de Preços de Combustíveis (semanal)",
  "estados": {
   "AC": {
-   "etanol": 4.88,
-   "aditivada": 7.38,
-   "comum": 7.37
+   "etanol": 4.95,
+   "aditivada": 7.4,
+   "comum": 7.39
   },
   "AL": {
-   "etanol": 4.86,
-   "aditivada": 6.72,
-   "comum": 6.46
+   "etanol": 4.98,
+   "aditivada": 6.7,
+   "comum": 6.43
+  },
+  "AP": {
+   "etanol": 5.76,
+   "aditivada": 6.63,
+   "comum": 6.24
   },
   "AM": {
-   "etanol": 4.64,
-   "aditivada": 6.55,
-   "comum": 6.45
+   "etanol": 4.6,
+   "aditivada": 6.36,
+   "comum": 6.3
   },
   "BA": {
-   "etanol": 4.69,
+   "etanol": 4.7,
+   "aditivada": 6.56,
+   "comum": 6.41
+  },
+  "CE": {
+   "etanol": 4.87,
+   "aditivada": 6.82,
+   "comum": 6.66
+  },
+  "DF": {
+   "etanol": 4.47,
    "aditivada": 6.61,
    "comum": 6.46
   },
-  "CE": {
-   "etanol": 4.86,
-   "aditivada": 6.89,
-   "comum": 6.73
-  },
-  "DF": {
-   "etanol": 4.46,
-   "aditivada": 6.64,
-   "comum": 6.5
-  },
   "ES": {
-   "etanol": 4.95,
-   "aditivada": 6.62,
-   "comum": 6.44
+   "etanol": 4.98,
+   "aditivada": 6.69,
+   "comum": 6.51
   },
   "GO": {
-   "etanol": 4.45,
-   "aditivada": 6.71,
-   "comum": 6.46
+   "etanol": 4.11,
+   "aditivada": 6.47,
+   "comum": 6.25
   },
   "MA": {
-   "etanol": 4.92,
-   "aditivada": 6.26,
-   "comum": 6.17
+   "etanol": 4.87,
+   "aditivada": 6.24,
+   "comum": 6.12
   },
   "MT": {
    "etanol": 4.29,
-   "aditivada": 6.88,
-   "comum": 6.7
+   "aditivada": 6.89,
+   "comum": 6.69
   },
   "MS": {
-   "etanol": 4.17,
+   "etanol": 4.2,
    "aditivada": 6.59,
-   "comum": 6.41
+   "comum": 6.42
   },
   "MG": {
-   "etanol": 4.4,
-   "aditivada": 6.61,
+   "etanol": 4.44,
+   "aditivada": 6.62,
    "comum": 6.36
   },
   "PA": {
-   "etanol": 4.65,
-   "aditivada": 6.66,
-   "comum": 6.34
+   "etanol": 4.58,
+   "aditivada": 6.52,
+   "comum": 6.26
   },
   "PB": {
-   "etanol": 4.43,
-   "aditivada": 6.47,
-   "comum": 6.23
+   "etanol": 4.48,
+   "aditivada": 6.46,
+   "comum": 6.22
   },
   "PR": {
-   "etanol": 4.49,
-   "aditivada": 6.83,
+   "etanol": 4.54,
+   "aditivada": 6.85,
    "comum": 6.67
   },
   "PE": {
-   "etanol": 4.92,
-   "aditivada": 6.83,
-   "comum": 6.64
-  },
-  "PI": {
-   "etanol": 4.69,
-   "aditivada": 6.67,
-   "comum": 6.47
-  },
-  "RJ": {
-   "etanol": 4.96,
-   "aditivada": 6.82,
+   "etanol": 4.94,
+   "aditivada": 6.78,
    "comum": 6.6
   },
+  "PI": {
+   "etanol": 4.71,
+   "aditivada": 6.65,
+   "comum": 6.43
+  },
+  "RJ": {
+   "etanol": 4.97,
+   "aditivada": 6.85,
+   "comum": 6.62
+  },
   "RN": {
-   "etanol": 4.6,
-   "aditivada": 6.03,
-   "comum": 5.99
+   "etanol": 4.57,
+   "aditivada": 5.93,
+   "comum": 5.97
   },
   "RS": {
-   "etanol": 4.84,
-   "aditivada": 6.52,
-   "comum": 6.32
+   "etanol": 4.87,
+   "aditivada": 6.57,
+   "comum": 6.37
   },
   "RO": {
-   "etanol": 5.13,
-   "aditivada": 7.5,
-   "comum": 7.4
+   "etanol": 5.09,
+   "aditivada": 7.49,
+   "comum": 7.39
   },
   "RR": {
    "etanol": 5.37,
@@ -112,34 +117,30 @@
    "comum": 7.57
   },
   "SC": {
-   "etanol": 4.66,
-   "aditivada": 6.48,
-   "comum": 6.33
+   "etanol": 4.67,
+   "aditivada": 6.46,
+   "comum": 6.31
   },
   "SP": {
-   "etanol": 4.23,
+   "etanol": 4.27,
    "aditivada": 6.68,
-   "comum": 6.37
+   "comum": 6.36
   },
   "SE": {
-   "etanol": 5.12,
-   "aditivada": 6.9,
-   "comum": 6.83
+   "etanol": 5.28,
+   "aditivada": 6.89,
+   "comum": 6.81
   },
   "TO": {
-   "etanol": 4.97,
-   "aditivada": 6.91,
-   "comum": 6.79
-  },
-  "AP": {
-   "aditivada": 6.73,
-   "comum": 6.44
+   "etanol": 5.07,
+   "aditivada": 7.09,
+   "comum": 6.95
   }
  },
  "brasil": {
-  "etanol": 4.52,
-  "aditivada": 6.69,
-  "comum": 6.46
+  "etanol": 4.54,
+  "aditivada": 6.68,
+  "comum": 6.45
  },
- "semana": "13/12 a 19/12/2026"
+ "semana": "20/12 a 26/12/2026"
 }
